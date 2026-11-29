@@ -210,6 +210,14 @@ Mouse: click a lane point and drag it (quarter beats; Alt: free), click elsewher
 
 Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward, so the waveform follows the hand); one wheel notch nudges 5 ms; Ctrl + wheel zooms between 2 and 32 s visible.
 
+## MIDI clock (P7-05)
+
+| Action | Default |
+| --- | --- |
+| MIDI clock settings | Options > MIDI clock |
+| MIDI clock: Start at the next downbeat | START in the MIDI clock window (no key by default) |
+| MIDI clock: Stop | STOP in the MIDI clock window (no key by default) |
+
 ## Edit mode (P7-04)
 
 | Action | Default |

@@ -249,7 +249,9 @@ namespace devildj::ui
     X(DeckLayerLeft, "4 decks: left hand plays deck A / C", false)                                                     \
     X(DeckLayerRight, "4 decks: right hand plays deck B / D", false)                                                   \
     X(MicOnOff, "Microphone on / off", false)                                                                          \
-    X(Talkover, "Microphone talkover on / off", false)
+    X(Talkover, "Microphone talkover on / off", false)                                                                 \
+    X(MidiClockStart, "MIDI clock: Start at the next downbeat", false)                                                 \
+    X(MidiClockStop, "MIDI clock: Stop", false)
 
 enum class DeckAction : std::uint16_t
 {

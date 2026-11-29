@@ -393,6 +393,18 @@ Waveform cache format `.wfm` (P2-17, `analysis/WaveformCache`): header (magic `D
 - `MainComponent` hosts layout areas: top (deck A, mixer, deck B), centre (waveforms), bottom (browser / Beat Maker / Code Beat tabs), side panels (sampler, FX, next-track).
 - Library browser (`ui::LibraryBrowser`): tree (Collection, Playlists, Smart playlists, History, Folders) + a `juce::TableListBox` fed by `ui::TrackTableModel`, which reads only the ordered id list on a sort / source change and the rows a page of 200 at a time when first painted (32 pages kept). It owns the UI's read-only connection and refreshes from the database change notifications (posted to the message thread). Imports run on a worker thread (`MainComponent::importToLibrary`). Search / filters (`ui::TrackFilter`) become one query: a join on `tracks_fts MATCH` (quoted prefix words) plus BPM / key / rating / colour / genre / tag conditions. Reader connections use memory-mapped reads, a 32 MB page cache and in-memory sorting. Smart playlists keep their rules as JSON in `playlists.rule_json` (`library::SmartRules`: field / operator / value, all or any); `library::toSql` turns them into a condition on `tracks t` each time the playlist is shown, so it is always current (track, tag and rule changes refresh it).
 - All user actions go through `ui::ActionDispatcher::perform(CommandId, ActionPhase)`; components, `KeyboardController`, MIDI Learn and the phone remote all call it.
+- As built (P7-05), tempo sync is MIDI clock. Ableton Link is GPL or commercial, so it waits for D1.
+  - `EngineState::blockEndMs` is when the last block ends, on the hi-res ms counter, stamped by the audio thread at the callback.
+  - A 100 Hz message-thread timer feeds `app::MidiClockOut` each new state. The beat is heard at `blockEndMs` + the device's output latency + the owner's offset.
+  - `MidiClockOut` keeps a smoothed beat-vs-time line, so callback jitter doesn't reach the ticks, and hands back the next 50 ms of messages with their times.
+  - They go through `juce::MidiOutput::sendBlockOfMessages`, whose own sender thread times them to about 1 ms. No new thread of ours, nothing on the audio thread.
+  - The tick count stays in phase with the master beat within a bar. After a jump, missing ticks go out at once or the next ones wait. Start goes out just before a downbeat's tick.
+  - "Start / stop with the decks": Start when a playing deck leads the clock, Stop when it stops.
+  - Follow mode:
+    - `MidiService` passes clock / Start / Stop on (stamped as they arrive, only while following).
+    - `MidiClockIn` averages two beats of ticks, smoothed over ~0.5 s, and sets the internal tempo with the clock source on Internal. The old source comes back 1 s after the clock stops.
+    - Tempo only, no phase.
+  - The clock output is a named device. It opens even without a controller (a virtual port), and is shared when it is also a controller's LED output.
 - As built (P7-04), Edit mode:
   - `app/TrackEdit`: an edit is a list of pieces, each a range `[start, end)` of the source's samples, played one after another. Cut / copy / paste / delete / INTRO + / OUTRO + are pure functions on output positions. The UI snaps every position to the output's bar lines (source downbeats inside a piece, rounded with `llround(grid.sampleAt(beat))`, plus the piece starts), so cuts are on downbeats.
   - `renderEdit` copies the pieces bit for bit. A join that isn't contiguous in the source gets a 64-sample linear crossfade *after* the cut: the new piece starts exactly at the cut, and the old piece's continuation fades out under it. A cut end gets a 64-sample fade-out. So cut points never move and no click is left.

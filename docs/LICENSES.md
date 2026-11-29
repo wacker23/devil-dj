@@ -48,7 +48,7 @@ Used only to build, format or test; nothing from them ends up in the app or inst
 | Item | Issue |
 | --- | --- |
 | ASIO SDK | Dual: GPLv3 or Steinberg's proprietary licence (free, requires signing). For closed source use the proprietary agreement (D7). |
-| Ableton Link | Check its licence terms against D1 before integrating (Phase 7). |
+| Ableton Link | Checked (P7-05): GPL-2.0-or-later, or a separate commercial licence from Ableton. Not usable under the closed-capable policy; it waits for D1. P7-05 uses MIDI clock instead (no dependency). |
 | Rubber Band | GPL or paid commercial licence; only if Signalsmith quality is not good enough. |
 | Auto-update libraries | Check licence when chosen (Phase 8). |
 | LAION CLAP music checkpoint (Track Matcher embeddings, Phase 7) | Model mirrors list the checkpoints as CC0-1.0; confirm at the original source and note that the training data mix includes third-party datasets. |

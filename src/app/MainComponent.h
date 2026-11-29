@@ -23,6 +23,8 @@
 #include "MidiService.h"
 #include "MicSettingsPanel.h"
 #include "EditModePanel.h"
+#include "MidiClock.h"
+#include "MidiClockPanel.h"
 #include "ui/NextTrackPanel.h"
 #include "ui/BeatChannelStrip.h"
 #include "ui/CodeChannelStrip.h"
@@ -541,6 +543,22 @@ private:
     std::unique_ptr<juce::FileChooser> midiChooser;
     MicSettings micSettings;                                  // P7-03
     juce::Component::SafePointer<MicSettingsPanel> micPanel; // in its own window while open
+    // MIDI clock (P7-05): a 100 Hz timer reads the master clock and hands the next 50 ms of ticks to the output's
+    // own sender thread; or measures incoming clock and sets the internal tempo.
+    void midiClockTick();
+    void sendClockEvents(double nowMs);
+    void stopFollowingClock();
+    MidiClockSettings clockSettings;
+    MidiClockOut clockOut;
+    MidiClockIn clockIn;
+    std::unique_ptr<juce::TimedCallback> clockTimer;
+    juce::Component::SafePointer<MidiClockPanel> clockPanel;
+    double clockLatencyMs = 0.0, clockLatencyAt = 0.0, lastBlockEndMs = 0.0;
+    double counterOffset = 0.0, counterOffsetAt = 0.0; // Time::getMillisecondCounter() - the hi-res counter
+    bool clockDeckPlaying = false, clockFollowing = false;
+    std::uint8_t clockSavedMode = 0;
+    std::int8_t clockSavedDeck = -1;
+    double clockFollowBpm = 0.0, clockAppliedBpm = 0.0, clockLastHeard = 0.0, clockNextApply = 0.0;
     SoakTest soak;
     bool quitAfterSoak = false;
     std::unique_ptr<juce::TimedCallback> soakWaiter;
@@ -625,6 +643,11 @@ public:
     void editMidi();
     // Microphone (P7-03): Options > Microphone (or a right-click on MIC); onMicSettingsChanged saves them.
     void showMicSettings();
+    // MIDI clock (P7-05): Options > MIDI clock; onMidiClockSettingsChanged saves them.
+    void showMidiClock();
+    void setMidiClockSettings(const MidiClockSettings& s);
+    std::function<void(const MidiClockSettings&)> onMidiClockSettingsChanged;
+    juce::String midiClockStatus() const;
     void setMicSettings(const MicSettings& s);
     std::function<void(const MicSettings&)> onMicSettingsChanged;
     void setMidiMapping(const std::string& json);

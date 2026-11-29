@@ -185,6 +185,7 @@ void AudioEngine::process(const float* const* inputs, int numInputs, float* cons
     }
 
     const auto elapsed = juce::Time::highResolutionTicksToSeconds(juce::Time::getHighResolutionTicks() - startTicks);
+    blockEndMs = juce::Time::highResolutionTicksToSeconds(startTicks) * 1000.0 + 1000.0 * numSamples / sampleRate;
     publish(numChannels, numSamples, elapsed);
 }
 
@@ -2740,6 +2741,7 @@ void AudioEngine::publish(int numChannels, int numSamples, double elapsedSeconds
     current.cuePeakL = cueMeter.peakLeft();
     current.cuePeakR = cueMeter.peakRight();
     current.sampleClock = clock.blockEnd();
+    current.blockEndMs = blockEndMs;
     current.masterBpm = clock.bpm();
     current.masterBeat = clock.beatAtBlockEnd();
     current.masterSource = static_cast<std::int8_t>(clock.sourceDeck());

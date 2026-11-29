@@ -300,6 +300,23 @@ public:
             settings->set(keys::micFeedbackReducer, mic.feedbackReducer);
         };
         menu->onMicrophone = [this] { mainComponent->showMicSettings(); };
+        // MIDI clock (P7-05).
+        {
+            MidiClockSettings clock;
+            clock.mode = static_cast<MidiClockSettings::Mode>(std::clamp(settings->get(keys::midiClockMode), 0, 2));
+            clock.output = settings->get(keys::midiClockOutput);
+            clock.offsetMs = std::clamp(settings->get(keys::midiClockOffsetMs), -100.0, 100.0);
+            clock.followDecks = settings->get(keys::midiClockFollowDecks);
+            mainComponent->setMidiClockSettings(clock);
+        }
+        mainComponent->onMidiClockSettingsChanged = [this](const MidiClockSettings& clock)
+        {
+            settings->set(keys::midiClockMode, static_cast<int>(clock.mode));
+            settings->set(keys::midiClockOutput, clock.output);
+            settings->set(keys::midiClockOffsetMs, clock.offsetMs);
+            settings->set(keys::midiClockFollowDecks, clock.followDecks);
+        };
+        menu->onMidiClock = [this] { mainComponent->showMidiClock(); };
         // MIDI Learn (P7-02).
         mainComponent->setMidiMapping(settings->get(keys::midiMapping).toStdString());
         mainComponent->onMidiMappingChanged = [this](const std::string& json)

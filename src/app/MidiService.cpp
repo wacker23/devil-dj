@@ -70,6 +70,21 @@ void MidiService::rescan()
                 added = true;
             }
 
+    // The clock output (P7-05): a controller's output when it is one, else its own.
+    const auto clockInfo = std::find_if(available.begin(), available.end(), [&](const auto& d) { return d.name == clockName; });
+    const bool shared = clockInfo != available.end() && outputs.count(clockInfo->identifier) > 0;
+    if (clockInfo == available.end() || shared)
+    {
+        if (ownClockOutput != nullptr && clockStarted == ownClockOutput.get())
+            clockStarted = nullptr;
+        ownClockOutput.reset();
+    }
+    else if (ownClockOutput == nullptr && clockName.isNotEmpty())
+    {
+        ownClockOutput = juce::MidiOutput::openDevice(clockInfo->identifier);
+        util::logInfo("MIDI: clock output {}{}", clockName.toStdString(), ownClockOutput != nullptr ? "" : " didn't open");
+    }
+
     if ((added || removed) && onDevicesChanged)
     {
         if (removed)
@@ -81,12 +96,17 @@ void MidiService::rescan()
 
 void MidiService::handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage& m)
 {
-    if (!(m.isNoteOnOrOff() || m.isController()))
-        return; // clock, active sensing, sysex, pitch bend... (P7-05 reads clock on its own)
+    const bool clock = m.isMidiClock() || m.isMidiStart() || m.isMidiStop() || m.isMidiContinue();
+    if (clock ? !clockIn.load() : !(m.isNoteOnOrOff() || m.isController()))
+        return; // active sensing, sysex, pitch bend... (and clock unless it is followed)
     {
         const std::scoped_lock guard(lock);
         if (pending.size() < 4096) // a flooding device can't grow this without bound
+        {
             pending.push_back(m);
+            if (clock)
+                pending.back().setTimeStamp(juce::Time::getMillisecondCounterHiRes() * 0.001);
+        }
     }
     triggerAsyncUpdate();
 }
@@ -98,8 +118,11 @@ void MidiService::handleAsyncUpdate()
         draining.swap(pending);
     }
     for (const auto& m : draining)
-        if (onMessage)
-            onMessage(m);
+    {
+        const bool clock = m.isMidiClock() || m.isMidiStart() || m.isMidiStop() || m.isMidiContinue();
+        if (clock ? static_cast<bool>(onClock) : static_cast<bool>(onMessage))
+            (clock ? onClock : onMessage)(m);
+    }
     draining.clear();
 }
 
@@ -107,6 +130,43 @@ void MidiService::send(const juce::MidiMessage& m)
 {
     for (auto& [id, out] : outputs)
         out->sendMessageNow(m);
+}
+
+void MidiService::setClockOutput(const juce::String& deviceName)
+{
+    if (deviceName == clockName)
+        return;
+    clockName = deviceName;
+    if (clockStarted != nullptr)
+        clockStarted->clearAllPendingMessages();
+    clockStarted = nullptr;
+    ownClockOutput.reset();
+    rescan();
+}
+
+juce::MidiOutput* MidiService::clockOutput() noexcept
+{
+    if (clockName.isEmpty())
+        return nullptr;
+    juce::MidiOutput* out = ownClockOutput.get();
+    for (auto& [id, o] : outputs)
+        if (o->getName() == clockName)
+            out = o.get();
+    if (out != nullptr && out != clockStarted)
+    {
+        out->startBackgroundThread(); // sends the time-stamped clock (sendBlockOfMessages)
+        clockStarted = out;
+    }
+    return out;
+}
+
+juce::StringArray MidiService::clockOutputNames()
+{
+    juce::StringArray names;
+    for (const auto& d : juce::MidiOutput::getAvailableDevices())
+        if (!isSoftwareSynth(d.name))
+            names.addIfNotAlreadyThere(d.name);
+    return names;
 }
 
 juce::String MidiService::description() const

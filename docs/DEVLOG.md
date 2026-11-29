@@ -11,6 +11,30 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P7-05 Tempo sync with other apps (MIDI clock)
+- Evaluation: Ableton Link is GPL-2.0-or-later or a commercial agreement, so it waits for D1 (noted in LICENSES). MIDI clock needs no dependency.
+- What changed:
+  - The engine publishes `blockEndMs`: when the last block ends, on the hi-res ms counter.
+  - `app/MidiClockOut` (24 ticks per beat):
+    - It follows the master clock with a smoothed beat-vs-time line (heard = block end + output latency + offset) and schedules 50 ms ahead through JUCE's MIDI output sender thread.
+    - The bar's phase is kept through jumps: a burst of the skipped ticks, or a wait. After a stall, whole bars are skipped.
+    - Start goes out just before a downbeat's tick; Stop at once.
+  - `app/MidiClockIn`: the tempo of incoming ticks (two beats). The app smooths it and sets the internal tempo with the clock source on Internal, and puts the source back 1 s after the clock stops.
+  - `MidiService`:
+    - Clock / Start / Stop / Continue go to `onClock` (stamped on arrival) while following.
+    - A named clock output opens even with no controller, and is shared when it is also a controller's output.
+  - Options > MIDI clock (`MidiClockPanel`): Off / Send / Follow, the output, an offset (±100 ms), "Start / stop with the decks", START / STOP, a status line. Saved in settings.
+  - Actions `MidiClockStart` / `MidiClockStop` (no default keys).
+- Tests:
+  - Steady 120 BPM with ±2 ms reading jitter: 480 ticks in 10 s, every interval within 0.5 ms of 20.83 ms, each tick at its beat.
+  - Start right before the downbeat's tick, and the 96th tick after it on the next bar's downbeat; Stop at once, only once.
+  - Jumps of +0.5, +8.25 and -0.25 beats keep the count in phase; 8.25 gives a few ticks, not 198.
+  - 120 -> 130 BPM bends the ticks without a burst. A 3 s stall skips a bar.
+  - Incoming 125 BPM with ±1 ms per tick reads 125 ± 0.3; it goes quiet after 0.5 s.
+  - The window's mode, output and offset.
+- My own instance still plays (Windows peak 0.97).
+- Not checked here: this PC has no MIDI port but Windows' GS synth, so the hidden `[midiloop]` test (real port, JUCE's sender thread, measured on the other end) and the DAW test are the owner's. The Done-when ("works with a DAW") is TESTPLAN Part N.
+
 ## 2026-11-29 · P7-04 Edit mode
 - What changed:
   - `app/TrackEdit` holds the edit: pieces of the source (sample ranges) played in order.

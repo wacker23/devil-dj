@@ -43,6 +43,12 @@ inline const SettingKey<int> micChannel{"micChannel", 0};
 inline const SettingKey<double> micTalkoverDepthDb{"micTalkoverDepthDb", -12.0};
 inline const SettingKey<bool> micFeedbackReducer{"micFeedbackReducer", true};
 
+// P7-05: MIDI clock - 0 off, 1 send, 2 follow; the output (a device name), the offset and Start / Stop with the decks.
+inline const SettingKey<int> midiClockMode{"midiClockMode", 0};
+inline const SettingKey<juce::String> midiClockOutput{"midiClockOutput", ""};
+inline const SettingKey<double> midiClockOffsetMs{"midiClockOffsetMs", 0.0};
+inline const SettingKey<bool> midiClockFollowDecks{"midiClockFollowDecks", true};
+
 // P7-01: 4-deck mode (off: the 2-deck app) and the crossfader sides of channels C and D (0 A, 1 THRU, 2 B).
 inline const SettingKey<bool> fourDecks{"fourDecks", false};
 inline const SettingKey<int> crossfaderAssignC{"crossfaderAssignC", 0};

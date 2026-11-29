@@ -319,6 +319,7 @@ private:
     // Microphone (P7-03): this block's device inputs, the chunk being rendered, the reducer and talkover.
     const float* const* blockInputs = nullptr;
     int blockNumInputs = 0, chunkOffset = 0;
+    double blockEndMs = 0.0; // P7-05
     juce::AudioBuffer<float> micScratch; // 2 x capacity
     dsp::FeedbackReducer feedback;
     bool micOn = false, talkoverOn = false;

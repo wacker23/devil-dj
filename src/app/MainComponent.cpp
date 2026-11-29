@@ -377,6 +377,16 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
         if (midiEditor != nullptr)
             midiEditor->repaint();
     };
+    midi->onClock = [this](const juce::MidiMessage& m) // P7-05
+    {
+        if (m.isMidiClock())
+            clockIn.clock(m.getTimeStamp());
+        else if (m.isMidiStart() || m.isMidiContinue())
+            clockIn.start();
+        else if (m.isMidiStop())
+            clockIn.stop();
+    };
+    clockTimer = std::make_unique<juce::TimedCallback>([this] { midiClockTick(); });
     midiLedTimer = std::make_unique<juce::TimedCallback>([this] { midiMap.refreshLeds(); });
     midiLedTimer->startTimerHz(15);
     // Track Matcher (P3-19).
@@ -1280,6 +1290,8 @@ void MainComponent::registerActions()
     onPress(ui::globalCommand(GA::DeckLayerLeft), [this] { setDeckLayer(0, !keyboard.deckLayer(0)); });
     onPress(ui::globalCommand(GA::DeckLayerRight), [this] { setDeckLayer(1, !keyboard.deckLayer(1)); });
     onPress(ui::globalCommand(GA::MicOnOff), [this] { mixer.toggleMic(); }); // P7-03
+    onPress(ui::globalCommand(GA::MidiClockStart), [this] { clockOut.requestStart(); }); // P7-05
+    onPress(ui::globalCommand(GA::MidiClockStop), [this] { clockOut.requestStop(); });
     onPress(ui::globalCommand(GA::Talkover), [this] { mixer.toggleTalkover(); });
     for (int stars = 1; stars <= 5; ++stars) // Ctrl+Shift+1..5 (P2-08)
         onPress(ui::globalCommand(static_cast<GA>(static_cast<int>(GA::Rate1) + stars - 1)),
@@ -1447,6 +1459,9 @@ void MainComponent::toggleKeyLock(engine::DeckId deck)
 
 MainComponent::~MainComponent()
 {
+    if (clockOut.running()) // P7-05: the other app stops with us
+        if (auto* out = midi != nullptr ? midi->clockOutput() : nullptr)
+            out->sendMessageNow(juce::MidiMessage::midiStop());
     if (careWindow != nullptr) // P6-12: its content is ours
         delete careWindow.getComponent();
     // P6-12: the personal ranker learns what was logged since it last trained (well under a second).
@@ -4708,6 +4723,172 @@ std::optional<bool> MainComponent::midiLed(ui::CommandId id) const
         if (action == pads[p] && padModes[static_cast<std::size_t>(deck)] == ui::PadMode::HotCue)
             return d.hotCueStart[static_cast<std::size_t>(hotCuePage * 8 + p)] >= 0.0;
     return std::nullopt;
+}
+
+void MainComponent::setMidiClockSettings(const MidiClockSettings& s)
+{
+    using Mode = MidiClockSettings::Mode;
+    const bool wasSending = clockSettings.mode == Mode::Send;
+    if (wasSending && (s.mode != Mode::Send || s.output != clockSettings.output))
+    {
+        clockOut.requestStop(); // a Stop to the old output before it goes
+        sendClockEvents(juce::Time::getMillisecondCounterHiRes());
+        clockOut.reset();
+        clockDeckPlaying = false;
+        lastBlockEndMs = 0.0;
+    }
+    if (clockSettings.mode == Mode::Follow && s.mode != Mode::Follow)
+        stopFollowingClock();
+    if (clockSettings.mode != s.mode)
+        clockIn.reset();
+    clockSettings = s;
+    if (midi != nullptr)
+    {
+        midi->setClockOutput(s.mode == Mode::Send ? s.output : juce::String());
+        midi->acceptClock(s.mode == Mode::Follow);
+    }
+    if (s.mode == Mode::Off)
+        clockTimer->stopTimer();
+    else if (!clockTimer->isTimerRunning())
+        clockTimer->startTimerHz(100);
+}
+
+void MainComponent::stopFollowingClock()
+{
+    if (clockFollowing)
+        engine.send(engine::SetClockSource{static_cast<engine::MasterClock::Mode>(clockSavedMode), clockSavedDeck});
+    clockFollowing = false;
+    clockFollowBpm = clockAppliedBpm = 0.0;
+}
+
+void MainComponent::sendClockEvents(double now)
+{
+    const auto events = clockOut.schedule(now, 50.0);
+    auto* out = midi != nullptr ? midi->clockOutput() : nullptr;
+    if (out == nullptr || events.empty())
+        return;
+    // The sender thread counts in Time::getMillisecondCounter() (whole ms); the offset to the hi-res counter is
+    // the largest seen in the last 10 s (each reading is up to 1 ms low).
+    const double reading = static_cast<double>(juce::Time::getMillisecondCounter()) - juce::Time::getMillisecondCounterHiRes();
+    counterOffset = now > counterOffsetAt ? reading : std::max(counterOffset, reading);
+    if (now > counterOffsetAt)
+        counterOffsetAt = now + 10000.0;
+    juce::MidiBuffer buffer;
+    for (const auto& e : events)
+        buffer.addEvent(e.message, static_cast<int>(std::lround((e.timeMs - now) * 10.0))); // 0.1 ms
+    out->sendBlockOfMessages(buffer, now + counterOffset, 10000.0);
+}
+
+void MainComponent::midiClockTick()
+{
+    using Mode = MidiClockSettings::Mode;
+    const auto& s = engine.readState();
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    if (clockSettings.mode == Mode::Send)
+    {
+        if (now > clockLatencyAt)
+        {
+            clockLatencyMs = audio.getStatus().totalOutputLatencyMs;
+            clockLatencyAt = now + 1000.0;
+        }
+        if (s.blockEndMs > 0.0 && s.blockEndMs != lastBlockEndMs)
+        {
+            lastBlockEndMs = s.blockEndMs;
+            clockOut.observe(s.blockEndMs + clockLatencyMs + clockSettings.offsetMs, s.masterBeat, s.masterBpm);
+        }
+        if (clockSettings.followDecks)
+        {
+            const bool playing = s.masterSource >= 0 && s.masterSource < engine::kMaxDecks &&
+                                 s.decks[static_cast<std::size_t>(s.masterSource)].playing;
+            if (playing != clockDeckPlaying)
+            {
+                clockDeckPlaying = playing;
+                playing ? clockOut.requestStart() : clockOut.requestStop();
+            }
+        }
+        sendClockEvents(now);
+    }
+    else if (clockSettings.mode == Mode::Follow)
+    {
+        if (const auto bpm = clockIn.bpm(now / 1000.0))
+        {
+            clockLastHeard = now;
+            clockFollowBpm = clockFollowBpm > 0.0 ? clockFollowBpm + 0.02 * (*bpm - clockFollowBpm) : *bpm; // ~0.5 s
+            if (!clockFollowing)
+            {
+                clockSavedMode = s.clockMode;
+                clockSavedDeck = s.clockMode == static_cast<std::uint8_t>(engine::MasterClock::Mode::Deck) ? s.masterSource
+                                                                                                           : std::int8_t{-1};
+                engine.send(engine::SetClockSource{engine::MasterClock::Mode::Internal, engine::MasterClock::kInternal});
+                clockFollowing = true;
+            }
+            if (now >= clockNextApply)
+            {
+                clockNextApply = now + 100.0;
+                const double rounded = std::round(clockFollowBpm * 100.0) / 100.0;
+                if (std::abs(rounded - clockAppliedBpm) >= 0.02)
+                {
+                    engine.send(engine::SetInternalTempo{rounded});
+                    clockAppliedBpm = rounded;
+                }
+            }
+        }
+        else if (clockFollowing && now - clockLastHeard > 1000.0)
+            stopFollowingClock(); // the clock stopped coming: the clock source goes back to what it was
+    }
+}
+
+juce::String MainComponent::midiClockStatus() const
+{
+    using Mode = MidiClockSettings::Mode;
+    switch (clockSettings.mode)
+    {
+        case Mode::Off:
+            return "MIDI clock is off";
+        case Mode::Send:
+        {
+            if (clockSettings.output.isEmpty())
+                return "Choose the output the clock goes to";
+            const auto state = clockOut.running()        ? juce::String("playing (Start sent)")
+                               : clockOut.startPending() ? juce::String("Start at the next downbeat")
+                                                         : juce::String("stopped");
+            return "Sending " + juce::String(clockOut.bpm(), 2) + " BPM to " + clockSettings.output + " - " + state;
+        }
+        case Mode::Follow:
+            return clockFollowing ? "Following " + juce::String(clockAppliedBpm, 2) + " BPM (the master clock is the internal tempo)" +
+                                        (clockIn.running() ? juce::String(", the other app is playing") : juce::String())
+                                  : juce::String("Waiting for MIDI clock on any MIDI input...");
+    }
+    return {};
+}
+
+void MainComponent::showMidiClock()
+{
+    if (clockPanel != nullptr)
+    {
+        clockPanel->toFront(true);
+        return;
+    }
+    auto* panel = new MidiClockPanel(clockSettings);
+    clockPanel = panel;
+    panel->outputNames = [] { return MidiService::clockOutputNames(); };
+    panel->refreshOutputs();
+    panel->status = [this] { return midiClockStatus(); };
+    panel->onStart = [this] { clockOut.requestStart(); };
+    panel->onStop = [this] { clockOut.requestStop(); };
+    panel->onChanged = [this](const MidiClockSettings& s)
+    {
+        setMidiClockSettings(s);
+        if (onMidiClockSettingsChanged)
+            onMidiClockSettingsChanged(s);
+    };
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned(panel);
+    options.dialogTitle = "MIDI clock";
+    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.useNativeTitleBar = true;
+    options.resizable = false;
+    options.launchAsync();
 }
 
 void MainComponent::setMicSettings(const MicSettings& s)

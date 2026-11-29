@@ -216,6 +216,7 @@ struct EngineState
 
     // Master clock (P2-18), at the end of the last block.
     std::int64_t sampleClock = 0; // samples rendered since prepare (the scheduler's time base)
+    double blockEndMs = 0.0;      // P7-05: the last block's callback time + its length (Time::getMillisecondCounterHiRes)
     double masterBpm = 120.0;
     double masterBeat = 0.0;
     std::int8_t masterSource = -1; // the leading deck, -1 = the internal tempo

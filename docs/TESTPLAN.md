@@ -162,6 +162,17 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part N — MIDI clock with a DAW (Phase 7, P7-05)
+
+To reach a DAW on the same PC you need a virtual MIDI port: Windows MIDI Services' loopback (newer Windows 11), or the free loopMIDI. In the DAW, enable that port's clock / sync input (e.g. "Sync" in its MIDI settings) and set the DAW to follow external clock.
+
+- [ ] **N1** Options > MIDI clock: "Send the master clock", Output = the virtual port. *Expect:* "Sending 120.00 BPM to ... - stopped". The DAW's tempo display follows Devil-DJ's master BPM.
+- [ ] **N2** Play a track. *Expect:* "Start at the next downbeat", then the DAW starts on that downbeat and stays on the beat. Change the tempo: the DAW follows within a second.
+- [ ] **N3** Stop the deck. *Expect:* the DAW stops. START / STOP in the window do the same by hand.
+- [ ] **N4** If the DAW's beat sits a little before or after the deck's, move Offset until they line up. Restart the app: the settings are kept.
+- [ ] **N5** "Follow another app's clock", the DAW sending clock to the port. *Expect:* "Following ... BPM"; synced decks play at the DAW's tempo. Stop the DAW's clock: after a second the master clock goes back to what it was.
+- [ ] **N6** Optional, without a DAW: `DevilDJTests.exe "MIDI clock: through a loopback port"` lists the MIDI devices. With `DEVILDJ_MIDI_LOOP_OUT` / `DEVILDJ_MIDI_LOOP_IN` set to the two ends of a loopback, it sends 4 s of 126 BPM through the port and measures it.
+
 ## Part M — Edit mode (Phase 7, P7-04)
 
 - [ ] **M1** Load an analyzed track, right-click its waveform > Edit mode. *Expect:* a window with the track's waveform, its bar lines and a palette of numbered sections (section . bars).
