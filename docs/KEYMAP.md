@@ -210,11 +210,12 @@ Mouse: click a lane point and drag it (quarter beats; Alt: free), click elsewher
 
 Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward, so the waveform follows the hand); one wheel notch nudges 5 ms; Ctrl + wheel zooms between 2 and 32 s visible.
 
-## Setup guide (P8-02)
+## Setup guide (P8-02) and user guide (P8-09)
 
 | Action | Default |
 | --- | --- |
 | The first-run setup guide again | Options > Setup guide |
+| The user guide (in the web browser) | Options > User guide, or Start menu > Devil-DJ user guide |
 | Next / back / skip | NEXT, BACK, SKIP SETUP (Esc closes it) |
 
 ## Bridge (P7-09)

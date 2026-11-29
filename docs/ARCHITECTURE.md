@@ -393,6 +393,10 @@ Waveform cache format `.wfm` (P2-17, `analysis/WaveformCache`): header (magic `D
 - `MainComponent` hosts layout areas: top (deck A, mixer, deck B), centre (waveforms), bottom (browser / Beat Maker / Code Beat tabs), side panels (sampler, FX, next-track).
 - Library browser (`ui::LibraryBrowser`): tree (Collection, Playlists, Smart playlists, History, Folders) + a `juce::TableListBox` fed by `ui::TrackTableModel`, which reads only the ordered id list on a sort / source change and the rows a page of 200 at a time when first painted (32 pages kept). It owns the UI's read-only connection and refreshes from the database change notifications (posted to the message thread). Imports run on a worker thread (`MainComponent::importToLibrary`). Search / filters (`ui::TrackFilter`) become one query: a join on `tracks_fts MATCH` (quoted prefix words) plus BPM / key / rating / colour / genre / tag conditions. Reader connections use memory-mapped reads, a 32 MB page cache and in-memory sorting. Smart playlists keep their rules as JSON in `playlists.rule_json` (`library::SmartRules`: field / operator / value, all or any); `library::toSql` turns them into a condition on `tracks t` each time the playlist is shown, so it is always current (track, tag and rule changes refresh it).
 - All user actions go through `ui::ActionDispatcher::perform(CommandId, ActionPhase)`; components, `KeyboardController`, MIDI Learn and the phone remote all call it.
+- As built (P8-09), the user guide:
+  - `docs/user-guide/*.md` is the source. `tools/make_user_guide.py` (no dependencies) writes the HTML pages into `build/installer/user-guide`, and the installer puts them in `{app}\user-guide` with a Start menu entry.
+  - Options > User guide opens the installed `index.html`, or in a build from source the generated pages, else the Markdown.
+  - `js/codebeat/tests/guide.test.js` runs every code block of the Code Beat tutorial on the real pattern engine.
 - As built (P8-04), reliability:
   - Decoding (`engine/TrackDecoder`):
     - `decodeTrack` never throws (an allocation failure or a length error becomes an error result; it runs on the loader and analysis threads).

@@ -199,7 +199,7 @@ void OnboardingWizard::paint(juce::Graphics& g)
                  "    2  Sound - where the music goes, and how you hear the next track in your headphones\n"
                  "    3  Music - add your music folder to the library\n"
                  "    4  Keys - the keys that play the decks\n\n"
-                 "Everything here can be changed later (Options > Audio settings, File > Import, Options > Edit keymap), "
+                 "Everything here can be changed later (Options > Audio settings, Decks > Add music folder, Options > Edit keymap), "
                  "and Options > Setup guide brings this back.",
                  180);
             break;

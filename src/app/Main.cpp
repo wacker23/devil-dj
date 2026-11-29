@@ -217,6 +217,7 @@ public:
         menu->onRelocate = [this] { mainComponent->relocateMissingFiles(); };
         menu->onAudioSettings = [this] { showAudioSettingsWindow(*audio, *engine, audioCallbacks(), mainWindow.get()); };
         menu->onSetupGuide = [this] { showSetupGuide(false); }; // P8-02
+        menu->onUserGuide = [this] { openUserGuide(); };        // P8-09
         menu->onToggleDebugOverlay = [this] { mainComponent->toggleDebugOverlay(); };
         menu->onToggleTestTone = [this] { mainComponent->toggleTestTone(); };
         menu->onLoadTrack = [this](int deck) { mainComponent->chooseTrackForDeck(static_cast<engine::DeckId>(deck)); };
@@ -371,6 +372,24 @@ public:
             juce::Timer::callAfterDelay(600, [this] { showSetupGuide(true); });
         else if (!unattended && touchpad::showAtStart(touchpad::readSensitivity(), settings->get(keys::touchpadTipDismissed)))
             juce::Timer::callAfterDelay(1500, [this] { showTouchpadTip(true); });
+    }
+
+    // P8-09: the user guide - installed next to the exe (user-guide\index.html); in a build from source, the
+    // generated pages under build\installer, else the Markdown in docs\user-guide.
+    void openUserGuide()
+    {
+        const auto exeDir = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        juce::File guide = exeDir.getChildFile("user-guide/index.html");
+        for (auto dir = exeDir; !guide.existsAsFile() && dir.getParentDirectory() != dir; dir = dir.getParentDirectory())
+        {
+            if (const auto built = dir.getChildFile("installer/user-guide/index.html"); built.existsAsFile())
+                guide = built;
+            else if (const auto source = dir.getChildFile("docs/user-guide/README.md"); source.existsAsFile())
+                guide = source;
+        }
+        if (!guide.existsAsFile() || !guide.startAsProcess())
+            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "User guide",
+                                                   "The user guide isn't installed with this copy of Devil-DJ.");
     }
 
     // The audio settings page's hooks (Options > Audio settings and the setup guide's Sound step).

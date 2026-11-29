@@ -15,6 +15,8 @@ if (-not $SkipBuild) {
 }
 python (Join-Path $root 'tools\make_notices.py') --build $build --out (Join-Path $build 'installer\THIRD_PARTY_NOTICES.txt')
 if ($LASTEXITCODE -ne 0) { throw 'make_notices failed (a shipped package without its licence text)' }
+python (Join-Path $root 'tools\make_user_guide.py') --out (Join-Path $build 'installer\user-guide')
+if ($LASTEXITCODE -ne 0) { throw 'make_user_guide failed' }
 
 $iscc = @(
     (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),

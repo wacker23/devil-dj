@@ -569,7 +569,7 @@ Spec: `docs/CODEBEAT_SPEC.md`. The pattern language is written from scratch in p
 - [x] **P8-06 Installer** — Inno Setup script, per-user install, file associations for `.ddjbeat`, uninstaller keeps the library unless asked.
 - [ ] **P8-07 Code signing** — sign exe and installer (certificate or cloud signing service); verify SmartScreen behaviour.
 - [ ] **P8-08 Updates** — update check against a release JSON on the website; optional auto-update library (licence check first).
-- [ ] **P8-09 User guide** — `docs/user-guide/` (getting started, keymap, Beat Maker, Code Beat tutorial).
+- [x] **P8-09 User guide** — `docs/user-guide/` (getting started, keymap, Beat Maker, Code Beat tutorial).
 - [ ] **P8-10 Crash reporting** — opt-in upload of minidumps + logs.
 - [ ] **P8-11 Release candidate** — 2-week beta with testers, fix-only branch, tag `v1.0.0`.
 

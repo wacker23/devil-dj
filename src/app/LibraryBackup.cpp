@@ -237,7 +237,7 @@ juce::String recoverDamaged(const juce::File& dbFile, const juce::File& folder)
         staged.deleteFile();
     }
     return what + "No usable backup was found, so Devil-DJ starts with an empty library. Your music files are "
-                  "untouched: import your music folder again (File > Import).";
+                  "untouched: import your music folder again (Decks > Add music folder to the library).";
 }
 
 juce::Result stageRestore(const juce::File& zipFile, const juce::File& dbFile, const juce::File& settingsFile)

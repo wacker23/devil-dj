@@ -32,3 +32,7 @@ The installer:
 - opens `.ddjbeat` files in Devil-DJ.
 
 The uninstaller asks before deleting the library and settings; a silent uninstall keeps them. `Documents\Devil-DJ` is never touched.
+
+## User guide
+
+[docs/user-guide](docs/user-guide/README.md): getting started, keys, the Beat Maker, a Code Beat tutorial, and a tour of the other features. `tools/make_user_guide.py` turns it into the HTML pages the installer ships, which Options > User guide opens.

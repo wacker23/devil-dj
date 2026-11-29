@@ -11,6 +11,23 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P8-09 User guide
+- What changed:
+  - `docs/user-guide`, written against the app as it is (menu names and keys checked in the code):
+    - the index;
+    - Getting started: install and where data lives, the setup guide, sound and headphone modes, adding music, the screen, a first mix step by step, troubleshooting;
+    - Keys: the first keys, pad modes, 4 decks, MIDI;
+    - Beat Maker: a first beat, sounds and samples, patterns and songs, synths, export;
+    - a Code Beat tutorial in 9 steps: sounds, mini-notation, stack and controls, notes / scales / chords, signals, change over time, named parts, following the decks, into the mix;
+    - Everything else: a tour of the rest.
+  - `tools/make_user_guide.py`: Markdown to HTML with no dependencies. `tools/build_installer.ps1` runs it, and the installer ships the pages with a Start menu entry.
+  - Options > User guide opens the pages.
+  - `js/codebeat/tests/guide.test.js`: every tutorial example runs on the real pattern engine and plays something, and mute / unmute work as the text says. JS tests: 133 pass.
+- Fixed on the way:
+  - The setup guide and the damaged-library message said "File > Import", but there is no File menu: it's Decks > Add music folder to the library.
+  - Code example 14 said its tempo follows deck A live, but the deck values are read when the code is evaluated. The comment now says so.
+- Checked here: the installer (silent install / uninstall) ships the 6 pages and the Start menu entry and removes them again. TESTPLAN Part T is the owner's read-through.
+
 ## 2026-11-29 · P8-04 Reliability pass
 - Decoder fuzz (`tests/engine/DecoderFuzzTests.cpp`):
   - Over 250 corrupt files, from the WAV / AIFF / FLAC / Ogg / MP3 test signals:

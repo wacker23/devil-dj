@@ -1,0 +1,82 @@
+# Getting started
+
+## Install
+
+Run `Devil-DJ-<version>-setup.exe`. Installation needs no administrator rights: it installs for your Windows user only, into `%LOCALAPPDATA%\Programs\Devil-DJ`. Windows may warn that the publisher is unknown. Choose **More info > Run anyway**; the installer isn't signed yet.
+
+Your data lives outside the program folder, so updating or reinstalling keeps it:
+
+| What | Where |
+| --- | --- |
+| The library (tracks, cues, grids, playlists, history) and settings | `%APPDATA%\Devil-DJ` |
+| Library backups (one a day, the newest 7 kept) | `%APPDATA%\Devil-DJ\backups` |
+| Logs and waveform caches | `%LOCALAPPDATA%\Devil-DJ` |
+| Your beats, edits, recordings, samples and keymaps | `Documents\Devil-DJ` |
+
+When you uninstall, Devil-DJ asks whether to delete the library and settings as well; the answer defaults to No. Your music and `Documents\Devil-DJ` are never touched.
+
+## The setup guide
+
+The first time Devil-DJ starts, the setup guide opens. You can bring it back with **Options > Setup guide**.
+
+1. **Sound**: choose where the music goes and how you hear the next track (see below). Use the test tones to check the speakers and the headphones.
+2. **Music**: add your music folder to the library.
+3. **Keys**: shows the keyboard map and the keys to learn first.
+
+## Sound and headphones
+
+Open **Options > Audio settings**. The page has three parts.
+
+1. **Sound card.** Pick the driver, the output device, the sample rate and the buffer size. The page shows the delay each buffer size gives.
+   - **Windows Audio** suits most laptops.
+   - **Windows Audio (Exclusive Mode)** and **(Low Latency Mode)** give less delay.
+   - Below about 12 ms, the timing feels immediate.
+2. **Headphones.** This sets how you hear the next track before the crowd does:
+   - **Speakers only**: no headphone cue.
+   - **Split cable**: one stereo output with a Y-splitter cable. The left ear carries the master in mono and the right ear the cue in mono. This works on any laptop.
+   - **4-channel**: an audio interface with two stereo outputs, master on 1/2 and headphones on 3/4.
+   - **Separate device**: the master on one device and the headphones on another, for example the laptop jack plus USB headphones.
+3. **Check.** Test tones, the latency, a glitch counter and the CPU load.
+
+If the output device is unplugged mid-set (a USB interface or Bluetooth headphones), Devil-DJ carries on through the laptop speakers. It returns to the device by itself when the device is back; the status line says what happened.
+
+## Your music
+
+Use **Decks > Add music folder to the library…**, or drag folders and files onto the library. Your files stay where they are. In the background, Devil-DJ finds each track's BPM, beatgrid, key, loudness, phrases and energy. Loading is then instant, and decks can sync.
+
+Supported files: WAV, AIFF, FLAC, Ogg Vorbis, MP3, AAC / M4A (and ALAC).
+
+Other sources:
+- **Decks > Import playlist (M3U / M3U8)…**
+- **Decks > Import library from other software (XML)…**: cues, grids and playlists come too.
+- **Options > Spotify**: playlists matched to the files you have. No audio comes from Spotify.
+
+If you move your music, use **Decks > Relocate missing files** to find it again.
+
+## The screen
+
+- **Decks** are at the top, with their waveforms: zoomed in at the playhead, plus an overview of the whole track. Each deck shows its BPM, key, pads, loop and cue controls.
+- The **mixer** is in the middle: trim, three-band EQ, filter, fader and the headphone CUE per channel. Below them are the crossfader and the master and headphone levels.
+- The **library browser** is at the bottom, beside the Next Track panel of suggestions. **Ctrl+Tab** switches the bottom panel between the browser, the Beat Maker, the transition editor (MIX) and the Code deck.
+- The **FX / SAMPLER / REC / AUTOMIX** tabs sit beside the browser.
+
+## Your first mix
+
+1. Select a track in the browser (arrow keys, or **Ctrl+F** to search). Press **Tab** to load it onto deck A.
+2. Press **X** to play deck A, and push the crossfader left with **G** (held, it glides) or **Shift+G** (snaps).
+3. Select the next track and press **Enter** to load it onto deck B.
+4. Press **Ctrl+O** to put deck B in your headphones (CUE), and **.** to SYNC it to deck A.
+5. Press **,** to start deck B on a downbeat. With Quantize on (the **`** key) it waits for the beat.
+6. Bring it in: glide the crossfader right with **H**, or press **T** for an automatic transition. Use the EQ kills while you do: **Ctrl+J / K / L** on deck B, **Ctrl+A / S / D** on deck A.
+7. Press **N** to load the Next Track panel's top suggestion onto the idle deck.
+
+## When something is wrong
+
+| Problem | What to try |
+| --- | --- |
+| No sound, but the meters move | Options > Audio settings: the right output device? Play the speaker test tone. Is Windows' volume mixer muting Devil-DJ? |
+| Crackles or dropouts | A larger buffer, or another driver; close heavy apps. F12 shows CPU use and glitches. |
+| The touchpad seems dead while you play pads from the keyboard | Windows mutes a precision touchpad while keys are pressed: Options > Touchpad and keyboard pads together… explains the fix. |
+| A track won't load | It may be damaged or not an audio file; the status line says why. |
+| "The library was damaged" at start | Devil-DJ has put back the newest backup; anything added after that backup needs adding again. The damaged file is kept beside it. |
+| Something else | The newest log in `%LOCALAPPDATA%\Devil-DJ\logs` says what happened (paste it into Explorer's address bar). |

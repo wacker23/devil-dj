@@ -180,6 +180,7 @@ juce::PopupMenu AppMenu::getMenuForIndex(int /*topLevelMenuIndex*/, const juce::
         menu.addItem(-1, "Hold Ctrl + / to see the keyboard map", false);
         menu.addItem(TouchpadTip, "Touchpad and keyboard pads together...");
         menu.addItem(SetupGuide, "Setup guide (sound, music, keys)...");
+        menu.addItem(UserGuide, "User guide (opens in your web browser)");
         menu.addSeparator();
         juce::PopupMenu soakMenu;
         soakMenu.addItem(Soak60, "Run for 60 minutes");
@@ -393,6 +394,11 @@ void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
             fourDecks = !fourDecks;
             if (onFourDecks)
                 onFourDecks(fourDecks);
+            break;
+
+        case UserGuide:
+            if (onUserGuide)
+                onUserGuide();
             break;
 
         case SetupGuide:

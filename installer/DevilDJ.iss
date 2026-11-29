@@ -59,11 +59,12 @@ Source: "{#BinDir}\onnxruntime.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\onnxruntime_providers_shared.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\DirectML.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildDir}\installer\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\docs\user-guide\*"; DestDir: "{app}\user-guide"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+Source: "{#BuildDir}\installer\user-guide\*"; DestDir: "{app}\user-guide"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{autoprograms}\Devil-DJ"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\Devil-DJ"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{autoprograms}\Devil-DJ user guide"; Filename: "{app}\user-guide\index.html"
 
 [Registry]
 ; .ddjbeat -> Devil-DJ (per user: HKCU\Software\Classes; removed by the uninstaller).

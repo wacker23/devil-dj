@@ -162,6 +162,13 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part T — User guide (Phase 8, P8-09)
+
+- [ ] **T1** Options > User guide (and, after installing, Start menu > Devil-DJ user guide). *Expect:* the guide opens in your web browser; its links go between the six pages.
+- [ ] **T2** Read Getting started and try "Your first mix" step by step. *Expect:* every key and menu named is there and does what it says. Note anything that doesn't match.
+- [ ] **T3** Code Beat tutorial: paste each example into the CODE panel and press Ctrl+Enter. *Expect:* each one plays as described.
+- [ ] **T4** Anything a first-time user would ask that the guide doesn't answer: tell me, and it goes in.
+
 ## Part S — Reliability (Phase 8, P8-04)
 
 - [ ] **S1** With a USB audio interface (or USB / Bluetooth headphones) as the output in Audio settings, play a track and pull the plug. *Expect:* within a second or two the music carries on from the laptop speakers, at the right speed. The status line says "... is gone - playing on ...; back to it as soon as it returns".
