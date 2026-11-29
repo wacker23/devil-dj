@@ -540,17 +540,22 @@ Spec: `docs/CODEBEAT_SPEC.md`. The pattern language is written from scratch in p
 
 ## Phase 7 — Pro extras (weeks 28–31)
 
+> **Scope for the 1.0 deadline (owner, 2026-11-29):** finish by the end of the week of 2026-11-29.
+> - Phase 7 builds the core six: P7-01 (done), 02, 03, 04, 05 (MIDI clock; Ableton Link waits for D1), 08 and 09.
+> - P7-06, 07, 10 and 11 move to the Backlog.
+> - Phase 8 builds P8-06 installer, P8-02 onboarding, P8-04 reliability and P8-09 user guide this week. The rest of Phase 8 comes after.
+
 - [x] **P7-01 4-deck mode** — decks C/D, 4-channel mixer layout, crossfader assign per channel. Done when: 4 decks + sampler + code deck play without xruns.
 - [ ] **P7-02 MIDI Learn** — map any `CommandId` or continuous parameter to MIDI CC/note; soft takeover; LED feedback; mapping files; presets for a couple of common generic controllers. Done when: mapping round-trip and soft-takeover tests.
 - [ ] **P7-03 Microphone** — mic input channel with EQ, talkover ducking, simple feedback reducer (notch on detected howl), mic to recording. Done when: manual test.
 - [ ] **P7-04 Edit mode** — single-track edit timeline on the beatgrid: cut/copy/paste/delete phrases, extend intro/outro, palette of sections, render to a new library track. Done when: rendered edit is sample-accurate at cut points.
 - [ ] **P7-05 Tempo sync with other apps** — evaluate Ableton Link (check its licence against D1 first) or MIDI clock out/in. Done when: one of them works with a DAW.
-- [ ] **P7-06 ASIO** — if D7 allows: enable JUCE ASIO support behind a build flag. Done when: works with a common USB interface.
-- [ ] **P7-07 Neural audio embeddings** — MATCHER_SPEC §8: evaluate the candidate models (**confirm weight licences first — owner decision**), export the winner to ONNX, background `EmbeddingJob` for whole/intro/outro, PCA to 128-d float16, f_sound switches to embeddings when present. Done when: evaluation report shows the effect on HitRate; fallback to v1 vector works.
+- [ ] ~~**P7-06 ASIO**~~ *(Backlog, 2026-11-29)* — if D7 allows: enable JUCE ASIO support behind a build flag. Done when: works with a common USB interface.
+- [ ] ~~**P7-07 Neural audio embeddings**~~ *(Backlog, 2026-11-29)* — MATCHER_SPEC §8: evaluate the candidate models (**confirm weight licences first — owner decision**), export the winner to ONNX, background `EmbeddingJob` for whole/intro/outro, PCA to 128-d float16, f_sound switches to embeddings when present. Done when: evaluation report shows the effect on HitRate; fallback to v1 vector works.
 - [ ] **P7-08 Energy arcs + Smart Sort** — MATCHER_SPEC §9.1–9.2: arc presets and custom curve; beam search + or-opt ordering into a new playlist; flow view with weakest transitions highlighted. Done when: n = 8 test within 2 % of brute force; 300-track playlist sorts in ≤ 2 s.
 - [ ] **P7-09 Bridge** — MATCHER_SPEC §9.3: background kNN graph (`track_neighbors`), Dijkstra paths of 1–3 hops to a chosen target, UI "Get me to…" from the browser context menu. Done when: hand-built graph test; paths shown within 200 ms.
-- [ ] **P7-10 Video out (stretch)** — second-window visualizer driven by beat phase and spectrum (no video files in v1). Done when: runs on a second monitor at 60 fps. Move to Backlog if the phase runs late.
-- [ ] **P7-11 Phone remote (stretch)** — local web server (WebSocket) with a touch controller page for crossfader/pads. Done when: phone on the same Wi-Fi controls the crossfader with < 30 ms latency. Move to Backlog if the phase runs late.
+- [ ] ~~**P7-10 Video out (stretch)**~~ *(Backlog, 2026-11-29)* — second-window visualizer driven by beat phase and spectrum (no video files in v1). Done when: runs on a second monitor at 60 fps. Move to Backlog if the phase runs late.
+- [ ] ~~**P7-11 Phone remote (stretch)**~~ *(Backlog, 2026-11-29)* — local web server (WebSocket) with a touch controller page for crossfader/pads. Done when: phone on the same Wi-Fi controls the crossfader with < 30 ms latency. Move to Backlog if the phase runs late.
 
 ---
 
@@ -573,6 +578,8 @@ Spec: `docs/CODEBEAT_SPEC.md`. The pattern language is written from scratch in p
 ---
 
 ## Backlog (after 1.0)
+
+- Moved from Phase 7 by the owner's 2026-11-29 deadline: **P7-06 ASIO** (waits for D7), **P7-07 Neural audio embeddings** (waits for the model-weight licences), **P7-10 Video out**, **P7-11 Phone remote**. Their full descriptions stay in Phase 7 above.
 
 Streaming integrations (need partner agreements), cloud library sync, DVS (timecode vinyl), lighting/DMX, CDJ/USB export (proprietary formats — likely never), macOS port (JUCE makes it feasible), plugin hosting (VST3 is MIT since 3.8), collaborative B2B over network, AI-assisted pattern suggestions in Code Beat, more Code Beat functions (tier 2/3 in spec), Track Matcher ranker v2 (GBDT/MLP in ONNX) and learned embedding projection (MATCHER_SPEC §7.3), research: transition model pre-trained on public DJ-mix analyses (dataset licences first).
 
