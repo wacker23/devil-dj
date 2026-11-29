@@ -260,3 +260,119 @@ TEST_CASE("Engine routes cue to outputs 3/4 on a 4-output device", "[engine][Aud
     CHECK(state.cueRouted);
     service.setAudioCallback(nullptr);
 }
+
+// ---- P8-04: the chosen device unplugged mid-set, and back ----
+
+namespace
+{
+struct Unplug
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    FakeAudioDeviceType* type = nullptr;
+    std::unique_ptr<AudioDeviceService> service = std::make_unique<AudioDeviceService>();
+    juce::StringArray notices;
+
+    explicit Unplug(juce::StringArray names = {"Speakers", "USB"})
+    {
+        auto t = std::make_unique<FakeAudioDeviceType>("Fake Shared", std::move(names));
+        type = t.get();
+        service->addDeviceType(std::move(t));
+        service->onNotice = [this](const juce::String& m) { notices.add(m); };
+    }
+    // The change messages JUCE posts (and the ones the service's own switching posts).
+    void settle()
+    {
+        for (int i = 0; i < 5; ++i)
+            service->getDeviceManager().dispatchPendingMessages();
+    }
+    juce::String current() const { return service->getStatus().deviceName; }
+    double rate() const { return service->getStatus().sampleRate; }
+};
+
+juce::String savedStateFor(const juce::String& device, double rate)
+{
+    return "<DEVICESETUP deviceType=\"Fake Shared\" audioOutputDeviceName=\"" + device +
+           "\" audioDeviceRate=\"" + juce::String(rate, 0) + "\"/>";
+}
+} // namespace
+
+TEST_CASE("Audio device: unplugged mid-set, the default plays on at the same rate; back when it returns",
+          "[engine][audio][unplug]")
+{
+    Unplug u;
+    REQUIRE(u.service->initialise({}).isEmpty());
+    REQUIRE(u.service->setOutputDevice("USB").isEmpty()); // the owner's choice
+    REQUIRE(u.service->setSampleRate(44100.0).isEmpty());
+    u.settle();
+    REQUIRE(u.current() == "USB");
+    CHECK(!u.service->onFallbackDevice());
+    CHECK(u.service->chosenDeviceName() == "USB");
+
+    u.type->unplug("USB");
+    u.settle();
+    CHECK(u.current() == "Speakers");
+    CHECK(u.service->onFallbackDevice());
+    CHECK(u.rate() == 44100.0); // kept: the tracks on the decks play at their speed
+    REQUIRE(u.notices.size() == 1);
+    CHECK(u.notices[0].contains("USB is gone - playing on Speakers"));
+    CHECK(!u.notices[0].contains("off-speed"));
+    CHECK(u.service->chosenDeviceName() == "USB"); // still the choice
+
+    u.type->plugIn("USB");
+    u.settle();
+    CHECK(u.current() == "USB");
+    CHECK(!u.service->onFallbackDevice());
+    CHECK(u.rate() == 44100.0);
+    REQUIRE(u.notices.size() == 2);
+    CHECK(u.notices[1] == "Back on USB");
+}
+
+TEST_CASE("Audio device: a fallback that can't run the rate says the tracks are off-speed", "[engine][audio][unplug]")
+{
+    Unplug u;
+    u.type->setRates("Speakers", {48000.0});
+    REQUIRE(u.service->initialise({}).isEmpty());
+    REQUIRE(u.service->setOutputDevice("USB").isEmpty());
+    REQUIRE(u.service->setSampleRate(44100.0).isEmpty());
+    u.settle();
+    u.type->unplug("USB");
+    u.settle();
+    CHECK(u.current() == "Speakers");
+    CHECK(u.rate() == 48000.0);
+    REQUIRE(u.notices.size() == 1);
+    CHECK(u.notices[0].contains("off-speed"));
+}
+
+TEST_CASE("Audio device: started without the chosen device, it switches to it when it's plugged in",
+          "[engine][audio][unplug]")
+{
+    Unplug u({"Speakers"});
+    REQUIRE(u.service->initialise(savedStateFor("USB", 44100.0)).isEmpty());
+    CHECK(u.current() == "Speakers");
+    CHECK(u.service->onFallbackDevice());
+    REQUIRE(u.notices.size() == 1);
+    CHECK(u.notices[0].contains("USB isn't connected"));
+    u.type->plugIn("USB");
+    u.settle();
+    CHECK(u.current() == "USB");
+    CHECK(u.rate() == 44100.0);
+    CHECK(!u.service->onFallbackDevice());
+}
+
+TEST_CASE("Audio device: choosing another device on purpose is the new choice, not a fallback",
+          "[engine][audio][unplug]")
+{
+    Unplug u({"Speakers", "USB", "Headphones"});
+    REQUIRE(u.service->initialise({}).isEmpty());
+    REQUIRE(u.service->setOutputDevice("USB").isEmpty());
+    u.settle();
+    REQUIRE(u.service->setOutputDevice("Headphones").isEmpty());
+    u.settle();
+    CHECK(u.current() == "Headphones");
+    CHECK(u.service->chosenDeviceName() == "Headphones");
+    u.type->unplug("USB"); // not in use: nothing happens
+    u.settle();
+    CHECK(u.current() == "Headphones");
+    CHECK(!u.service->onFallbackDevice());
+    CHECK(u.notices.isEmpty());
+}

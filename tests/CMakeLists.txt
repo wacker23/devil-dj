@@ -24,6 +24,7 @@ target_sources(DevilDJTests PRIVATE
     app/AudioSettingsTests.cpp
     app/HotCueStoreTests.cpp
     app/LibraryBackupTests.cpp
+    app/LibraryRecoveryTests.cpp
     app/MemoryCueTests.cpp
     app/PadFxTests.cpp
     app/CaptureTests.cpp
@@ -76,6 +77,7 @@ target_sources(DevilDJTests PRIVATE
     dsp/ResamplerTests.cpp
     dsp/SincResamplerTests.cpp
     engine/AudioDeviceServiceTests.cpp
+    engine/DecoderFuzzTests.cpp
     engine/VoicesTests.cpp
     engine/TransitionCurveTests.cpp
     engine/TransitionFxTests.cpp

@@ -11,6 +11,29 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P8-04 Reliability pass
+- Decoder fuzz (`tests/engine/DecoderFuzzTests.cpp`):
+  - Over 250 corrupt files, from the WAV / AIFF / FLAC / Ogg / MP3 test signals:
+    - truncated at 7 points;
+    - header bytes flipped (24 per format) and body blocks overwritten (8);
+    - each 4-byte field of the first 64 bytes set to 0xFFFFFFFF;
+    - the right bytes under the wrong extension;
+    - noise and empty files with every extension.
+  - Each must decode to finite stereo audio or be refused with a message, and the tag reader must survive it too. It runs in ~7 s.
+  - What it found, all fixed:
+    1. A WAV whose data size says 0xFFFFFFFF: the decoder trusted it, took 8.6 GB and minutes. Declared lengths are now held to what the file can hold.
+    2. A flipped AIFF rate (an 80-bit float): "vector too long". Rates outside 1 kHz - 768 kHz and more than 64 channels are refused.
+    3. Three damaged MP3 headers: `bad_alloc` from the reserve sized by the declared duration, now capped. And `decodeTrack` now never throws, since on the loader / analysis thread an exception would end the app.
+  - A float WAV with NaN / ±infinity / 1e30: silence and ±16 now, so a NaN can't silence the mix (the P7-01 no-sound bug, from the file side).
+- Library recovery (`backup::recoverDamaged`, before the library opens):
+  - `quick_check` on the live file. A damaged one is moved aside as library.db.damaged-<time>, and the newest good backup is restored; with none, an empty library. A message box says which.
+  - Tests: a sound library is left alone; a destroyed header, pages overwritten mid-file (open succeeds, the check finds it), the newest backup damaged too (the older one is used), and no backup at all.
+- Audio device unplugged:
+  - The service remembers the owner's choice, follows JUCE's fallback to the default device, keeps the rate when the fallback can (otherwise it says the loaded tracks now play off-speed), and switches back when the device is listed again. Main no longer saves the fallback as the choice. Started without the device, it switches to it when it is plugged in. Notices go to the status line.
+  - Tests (fake devices that can be unplugged): fallback at the same rate, then back; a fallback that can't run the rate; started without it; a deliberate change isn't a fallback.
+- In my own instance: "Library check: ok in 13 ms" at start, and sound plays (Windows peak 0.97).
+- Not done: corruption detected while the app runs (only at the next start), and the separate headphone device's own unplug. The real unplug and the damaged-library start are TESTPLAN Part S.
+
 ## 2026-11-29 · P8-02 Onboarding
 - What changed:
   - `app/OnboardingWizard`, the first-run setup guide, with step markers, BACK / NEXT / SKIP SETUP:

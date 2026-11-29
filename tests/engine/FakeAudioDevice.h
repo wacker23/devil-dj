@@ -8,6 +8,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <map>
 #include <thread>
 
 namespace devildj::test
@@ -16,9 +17,11 @@ namespace devildj::test
 class FakeAudioDevice final : public juce::AudioIODevice
 {
 public:
-    FakeAudioDevice(const juce::String& deviceName, const juce::String& typeName, int outputChannels = 2)
+    FakeAudioDevice(const juce::String& deviceName, const juce::String& typeName, int outputChannels = 2,
+                    juce::Array<double> sampleRates = {44100.0, 48000.0})
         : AudioIODevice(deviceName, typeName)
         , numOutputs(outputChannels)
+        , rates(std::move(sampleRates))
     {
     }
 
@@ -32,7 +35,7 @@ public:
         return names;
     }
     juce::StringArray getInputChannelNames() override { return {}; }
-    juce::Array<double> getAvailableSampleRates() override { return {44100.0, 48000.0}; }
+    juce::Array<double> getAvailableSampleRates() override { return rates; }
     juce::Array<int> getAvailableBufferSizes() override { return {128, 256, 512}; }
     int getDefaultBufferSize() override { return 256; }
 
@@ -109,6 +112,7 @@ private:
     }
 
     int numOutputs = 2;
+    juce::Array<double> rates;
     double sampleRate = 48000.0;
     int bufferSamples = 256;
     juce::BigInteger activeOutputs;
@@ -145,12 +149,29 @@ public:
         const auto name = outputName.isNotEmpty() ? outputName : inputName;
         if (!names.contains(name))
             return nullptr;
-        return new FakeAudioDevice(name, getTypeName(), numOutputs); // JUCE takes ownership
+        const auto r = rates.find(name);
+        return new FakeAudioDevice(name, getTypeName(), numOutputs,
+                                   r != rates.end() ? r->second : juce::Array<double>{44100.0, 48000.0}); // JUCE owns it
+    }
+
+    // P8-04: a device that only runs at these rates.
+    void setRates(const juce::String& name, juce::Array<double> r) { rates[name] = std::move(r); }
+    // P8-04: a device pulled out / plugged back in (the list changes and JUCE is told, as a driver would).
+    void unplug(const juce::String& name)
+    {
+        names.removeString(name);
+        callDeviceChangeListeners();
+    }
+    void plugIn(const juce::String& name)
+    {
+        names.addIfNotAlreadyThere(name);
+        callDeviceChangeListeners();
     }
 
 private:
     juce::StringArray names;
     int numOutputs;
+    std::map<juce::String, juce::Array<double>> rates;
 };
 
 } // namespace devildj::test

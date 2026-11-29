@@ -393,6 +393,20 @@ Waveform cache format `.wfm` (P2-17, `analysis/WaveformCache`): header (magic `D
 - `MainComponent` hosts layout areas: top (deck A, mixer, deck B), centre (waveforms), bottom (browser / Beat Maker / Code Beat tabs), side panels (sampler, FX, next-track).
 - Library browser (`ui::LibraryBrowser`): tree (Collection, Playlists, Smart playlists, History, Folders) + a `juce::TableListBox` fed by `ui::TrackTableModel`, which reads only the ordered id list on a sort / source change and the rows a page of 200 at a time when first painted (32 pages kept). It owns the UI's read-only connection and refreshes from the database change notifications (posted to the message thread). Imports run on a worker thread (`MainComponent::importToLibrary`). Search / filters (`ui::TrackFilter`) become one query: a join on `tracks_fts MATCH` (quoted prefix words) plus BPM / key / rating / colour / genre / tag conditions. Reader connections use memory-mapped reads, a 32 MB page cache and in-memory sorting. Smart playlists keep their rules as JSON in `playlists.rule_json` (`library::SmartRules`: field / operator / value, all or any); `library::toSql` turns them into a condition on `tracks t` each time the playlist is shown, so it is always current (track, tag and rule changes refresh it).
 - All user actions go through `ui::ActionDispatcher::perform(CommandId, ActionPhase)`; components, `KeyboardController`, MIDI Learn and the phone remote all call it.
+- As built (P8-04), reliability:
+  - Decoding (`engine/TrackDecoder`):
+    - `decodeTrack` never throws (an allocation failure or a length error becomes an error result; it runs on the loader and analysis threads).
+    - A declared length is held to what the file can hold: an uncompressed file's bytes, 50 frames per byte for compressed, 4 hours at most. The MP3 / AAC reserve is capped the same way.
+    - A sample rate outside 1 kHz - 768 kHz, or more than 64 channels, is refused.
+    - Decoded samples that aren't finite become silence, and values beyond ±16 are clamped, before resampling.
+  - The library at start (`backup::recoverDamaged`):
+    - SQLite's `quick_check` runs on the live file. A damaged one moves aside with its -wal / -shm, and the newest backup that passes the full integrity check takes its place. With none, the library starts empty.
+    - A newer schema isn't damage. The owner gets a message box saying what happened.
+    - Corruption found while running is not handled yet (SQLite returns errors; the next start checks).
+  - The audio device (`AudioDeviceService`):
+    - The owner's choice (device, type, rate, buffer, channels) is remembered from the setters and the saved state. JUCE's own fallback to the default device on removal is followed: the chosen rate is kept if the fallback can run it, and it says so through `onNotice` (the status line).
+    - When the chosen device is listed again, the service switches back. Main doesn't save the device state while on a fallback.
+    - Started without the chosen device, the same applies.
 - As built (P8-02), the setup guide:
   - `app/OnboardingWizard` has five steps: Welcome, Sound, Music, Keys, Done.
     - Sound embeds the real `AudioSettingsComponent` (the same hooks as Options > Audio settings).

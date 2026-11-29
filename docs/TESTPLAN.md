@@ -162,6 +162,14 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part S — Reliability (Phase 8, P8-04)
+
+- [ ] **S1** With a USB audio interface (or USB / Bluetooth headphones) as the output in Audio settings, play a track and pull the plug. *Expect:* within a second or two the music carries on from the laptop speakers, at the right speed. The status line says "... is gone - playing on ...; back to it as soon as it returns".
+- [ ] **S2** Plug it back in. *Expect:* the sound moves back to it by itself ("Back on ..."). Restart Devil-DJ: it opens on the interface, not the speakers.
+- [ ] **S3** Start Devil-DJ with the interface unplugged, then plug it in. *Expect:* it plays on the speakers first, then switches to the interface.
+- [ ] **S4** Import a folder with a damaged audio file (e.g. a download that stopped half way, or a .mp3 renamed from a text file). *Expect:* the app keeps running; that track shows an error, or plays as much as there is.
+- [ ] **S5** Only with a fresh backup (Options > Back up library now): quit Devil-DJ, open `%APPDATA%\Devil-DJ\library.db` in a hex editor (or Notepad, which breaks it) and overwrite the start of the file, then start Devil-DJ. *Expect:* "The library was damaged" with the backup's date, your tracks back as of that backup, and the broken file kept as library.db.damaged-....
+
 ## Part R — Setup guide (Phase 8, P8-02)
 
 - [ ] **R1** Options > Setup guide. *Expect:* Welcome, then NEXT through Sound, Music, Keys, Done. BACK works; SKIP SETUP and Esc close it.

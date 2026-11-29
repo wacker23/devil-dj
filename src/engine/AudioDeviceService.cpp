@@ -53,7 +53,108 @@ juce::String AudioDeviceService::initialise(const juce::String& savedStateXml)
 
     lastLoggedDescription = describeStatus(getStatus());
     util::logInfo("Audio: {}", lastLoggedDescription.toStdString());
+
+    // P8-04: the owner's choice is the saved device, even when JUCE had to open another one (not plugged in yet).
+    rememberChoice();
+    if (state != nullptr)
+    {
+        const auto savedDevice = state->getStringAttribute("audioOutputDeviceName");
+        const auto savedType = state->getStringAttribute("deviceType");
+        auto* device = deviceManager.getCurrentAudioDevice();
+        if (savedDevice.isNotEmpty() && (device == nullptr || device->getName() != savedDevice))
+        {
+            chosen.outputDeviceName = savedDevice;
+            if (savedType.isNotEmpty())
+                chosenType = savedType;
+            chosen.sampleRate = state->getDoubleAttribute("audioDeviceRate", chosen.sampleRate);
+            chosen.bufferSize = state->getIntAttribute("audioDeviceBufferSize", chosen.bufferSize);
+            fallback = true;
+            notice(savedDevice + " isn't connected - playing on " +
+                   (device != nullptr ? device->getName() : juce::String("no device")) + "; Devil-DJ switches to it when it is.");
+        }
+    }
     return error;
+}
+
+void AudioDeviceService::rememberChoice()
+{
+    chosen = deviceManager.getAudioDeviceSetup();
+    chosenType = deviceManager.getCurrentAudioDeviceType();
+    fallback = false;
+}
+
+bool AudioDeviceService::chosenAvailable()
+{
+    for (auto* type : deviceManager.getAvailableDeviceTypes())
+        if (type->getTypeName() == chosenType)
+            return type->getDeviceNames(false).contains(chosen.outputDeviceName);
+    return false;
+}
+
+void AudioDeviceService::notice(const juce::String& message)
+{
+    util::logInfo("Audio: {}", message.toStdString());
+    if (onNotice)
+        onNotice(message);
+}
+
+void AudioDeviceService::followChoice()
+{
+    if (switching || chosen.outputDeviceName.isEmpty())
+        return;
+    auto* device = deviceManager.getCurrentAudioDevice();
+    const auto onChosen = [&]
+    {
+        device = deviceManager.getCurrentAudioDevice();
+        return device != nullptr && device->getName() == chosen.outputDeviceName &&
+               deviceManager.getCurrentAudioDeviceType() == chosenType;
+    };
+    if (onChosen())
+    {
+        if (std::exchange(fallback, false))
+            notice("Back on " + chosen.outputDeviceName);
+        return;
+    }
+    // Not on it: back to it if it's there (it was plugged in again).
+    if (chosenAvailable())
+    {
+        const juce::ScopedValueSetter<bool> busy(switching, true);
+        if (deviceManager.getCurrentAudioDeviceType() != chosenType)
+            deviceManager.setCurrentAudioDeviceType(chosenType, true);
+        const auto error = deviceManager.setAudioDeviceSetup(chosen, true);
+        if (error.isEmpty() && onChosen())
+        {
+            if (std::exchange(fallback, false))
+                notice("Back on " + chosen.outputDeviceName);
+            return;
+        }
+        util::logWarning("Audio: {} is back but didn't open: {}", chosen.outputDeviceName.toStdString(), error.toStdString());
+    }
+    if (fallback)
+        return; // said already
+    fallback = true;
+    juce::String message = chosen.outputDeviceName + " is gone";
+    if (device != nullptr)
+    {
+        // The tracks on the decks were resampled to the chosen device's rate: keep it if this device can.
+        if (chosen.sampleRate > 0.0 && device->getCurrentSampleRate() != chosen.sampleRate &&
+            device->getAvailableSampleRates().contains(chosen.sampleRate))
+        {
+            const juce::ScopedValueSetter<bool> busy(switching, true);
+            auto setup = deviceManager.getAudioDeviceSetup();
+            setup.sampleRate = chosen.sampleRate;
+            deviceManager.setAudioDeviceSetup(setup, true);
+            device = deviceManager.getCurrentAudioDevice();
+        }
+        message << " - playing on " << (device != nullptr ? device->getName() : juce::String("?"));
+        if (device != nullptr && chosen.sampleRate > 0.0 && device->getCurrentSampleRate() != chosen.sampleRate)
+            message << " at " << juce::String(device->getCurrentSampleRate(), 0)
+                    << " Hz (the tracks on the decks now play off-speed: load them again)";
+        message << "; back to it as soon as it returns.";
+    }
+    else
+        message << " and no other output is there: plug in a device.";
+    notice(message);
 }
 
 juce::String AudioDeviceService::getStateXml() const
@@ -95,6 +196,7 @@ juce::String AudioDeviceService::setDeviceType(const juce::String& typeName)
     deviceManager.setCurrentAudioDeviceType(typeName, true);
     if (deviceManager.getCurrentAudioDevice() == nullptr)
         return "Couldn't open a device of type " + typeName;
+    rememberChoice(); // P8-04: the owner picked it
     return {};
 }
 
@@ -104,7 +206,10 @@ juce::String AudioDeviceService::setOutputDevice(const juce::String& deviceName)
     setup.outputDeviceName = deviceName;
     setup.inputDeviceName = {};
     setup.useDefaultOutputChannels = true;
-    return applySetup(setup);
+    const auto error = applySetup(setup);
+    if (error.isEmpty())
+        rememberChoice();
+    return error;
 }
 
 juce::String AudioDeviceService::setSampleRate(double sampleRate)
@@ -114,7 +219,10 @@ juce::String AudioDeviceService::setSampleRate(double sampleRate)
 
     auto setup = deviceManager.getAudioDeviceSetup();
     setup.sampleRate = sampleRate;
-    return applySetup(setup);
+    const auto error = applySetup(setup);
+    if (error.isEmpty())
+        rememberChoice();
+    return error;
 }
 
 juce::String AudioDeviceService::setBufferSize(int samples)
@@ -124,7 +232,10 @@ juce::String AudioDeviceService::setBufferSize(int samples)
 
     auto setup = deviceManager.getAudioDeviceSetup();
     setup.bufferSize = samples;
-    return applySetup(setup);
+    const auto error = applySetup(setup);
+    if (error.isEmpty())
+        rememberChoice();
+    return error;
 }
 
 juce::String AudioDeviceService::setOutputChannelCount(int count)
@@ -135,7 +246,10 @@ juce::String AudioDeviceService::setOutputChannelCount(int count)
     setup.outputChannels.setRange(0, juce::jlimit(1, juce::jmax(1, getMaxOutputChannelCount()), count), true);
     if (setup.outputChannels == deviceManager.getAudioDeviceSetup().outputChannels)
         return {};
-    return applySetup(setup);
+    const auto error = applySetup(setup);
+    chosen.outputChannels = setup.outputChannels; // P8-04: the layout goes with the chosen device too
+    chosen.useDefaultOutputChannels = false;
+    return error;
 }
 
 juce::String AudioDeviceService::setMicInput(const juce::String& deviceName, int channel)
@@ -149,7 +263,11 @@ juce::String AudioDeviceService::setMicInput(const juce::String& deviceName, int
     const auto now = deviceManager.getAudioDeviceSetup();
     if (setup.inputDeviceName == now.inputDeviceName && setup.inputChannels == now.inputChannels)
         return {};
-    return applySetup(setup);
+    const auto error = applySetup(setup);
+    chosen.inputDeviceName = setup.inputDeviceName; // P8-04
+    chosen.useDefaultInputChannels = false;
+    chosen.inputChannels = setup.inputChannels;
+    return error;
 }
 
 juce::StringArray AudioDeviceService::getInputDeviceNames()
@@ -256,6 +374,7 @@ void AudioDeviceService::setAudioCallback(juce::AudioIODeviceCallback* callback)
 
 void AudioDeviceService::changeListenerCallback(juce::ChangeBroadcaster*)
 {
+    followChoice(); // P8-04
     const auto description = describeStatus(getStatus());
     if (description != lastLoggedDescription)
     {

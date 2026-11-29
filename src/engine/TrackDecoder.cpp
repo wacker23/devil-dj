@@ -2,11 +2,14 @@
 
 #include "dsp/SincResampler.h"
 #include "engine/Mp3Gapless.h"
+#include "util/Log.h"
 #include "util/ThreadPriority.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include <cmath>
 #include <future>
+#include <limits>
 #include <span>
 #include <vector>
 
@@ -85,17 +88,28 @@ util::Result<RawAudio> decodeWithJuce(const juce::File& file, const DecodeOption
     std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(file));
     if (reader == nullptr)
         return util::Result<RawAudio>::fail("Not a readable audio file: " + file.getFileName().toStdString());
-    if (reader->sampleRate <= 0.0 || reader->numChannels == 0 || reader->lengthInSamples < 0)
+    // P8-04: a damaged header can hold any rate (AIFF's is an 80-bit float) or channel count.
+    if (!(reader->sampleRate >= 1000.0 && reader->sampleRate <= 768000.0) || reader->numChannels == 0 ||
+        reader->numChannels > 64 || reader->lengthInSamples < 0)
         return util::Result<RawAudio>::fail("Audio file has no usable audio: " + file.getFileName().toStdString());
-    if (reader->lengthInSamples > std::numeric_limits<int>::max())
-        return util::Result<RawAudio>::fail("Audio file is too long: " + file.getFileName().toStdString());
 
     RawAudio raw;
     raw.sampleRate = reader->sampleRate;
     raw.sourceChannels = static_cast<int>(reader->numChannels);
     raw.formatName = reader->getFormatName();
     const int keep = std::min(2, raw.sourceChannels);
-    const auto length = static_cast<int>(reader->lengthInSamples);
+    // P8-04: a corrupt header can declare billions of samples (a WAV data size of 0xFFFFFFFF); the reader would fill
+    // them with zeros after the real data, gigabytes of them. The length is held to what the file can hold:
+    // uncompressed, its bytes; FLAC / Ogg, 50 frames per byte (about 7 kbps - no real file is that small); any, 4 hours.
+    const auto bytes = std::max<std::int64_t>(0, file.getSize());
+    const bool pcm = raw.formatName.containsIgnoreCase("WAV") || raw.formatName.containsIgnoreCase("AIFF");
+    const auto frameBytes = static_cast<std::int64_t>(raw.sourceChannels) * std::max(1, static_cast<int>(reader->bitsPerSample) / 8);
+    std::int64_t fits = pcm ? bytes / std::max<std::int64_t>(1, frameBytes) : bytes * 50;
+    fits = std::min<std::int64_t>(fits, static_cast<std::int64_t>(4 * 3600 * reader->sampleRate));
+    if (reader->lengthInSamples > fits)
+        util::logWarning("Decode: {} declares {} samples, the file can hold {}; reading {}", file.getFileName().toStdString(),
+                         reader->lengthInSamples, fits, fits);
+    const auto length = static_cast<int>(std::min<std::int64_t>(reader->lengthInSamples, std::min<std::int64_t>(fits, std::numeric_limits<int>::max())));
     raw.channels.assign(static_cast<std::size_t>(keep), std::vector<float>(static_cast<std::size_t>(length)));
 
     juce::AudioBuffer<float> chunk(raw.sourceChannels, kChunkSamples);
@@ -241,7 +255,10 @@ util::Result<RawAudio> decodeWithMediaFoundation(const juce::File& file, const D
                                                    &duration)))
     {
         raw.containerSeconds = static_cast<double>(duration.uhVal.QuadPart) * 1e-7;
-        const auto expected = static_cast<std::size_t>(raw.containerSeconds * rate) + 4096;
+        // P8-04: a corrupt header can declare any duration; reserve no more than the file can hold (50 frames per
+        // byte, about 7 kbps; 4 hours at most). Decoding still reads what is really there.
+        const double fits = std::min(50.0 * static_cast<double>(std::max<juce::int64>(0, file.getSize())), 4.0 * 3600.0 * rate);
+        const auto expected = static_cast<std::size_t>(std::clamp(raw.containerSeconds * rate, 0.0, fits)) + 4096;
         for (auto& ch : raw.channels)
             ch.reserve(expected);
     }
@@ -307,7 +324,34 @@ bool isSupportedTrackFile(const juce::File& file)
     return supportedTrackExtensions().contains(file.getFileExtension().toLowerCase());
 }
 
+namespace
+{
+DecodeResult decodeOrThrow(const juce::File& file, const DecodeOptions& options);
+}
+
+// P8-04: no exception leaves the decoder (it runs on the loader and the analysis threads, where one would end the
+// app): a damaged file that still makes an allocation fail or a vector overflow is refused like any other.
 DecodeResult decodeTrack(const juce::File& file, const DecodeOptions& options)
+{
+    try
+    {
+        return decodeOrThrow(file, options);
+    }
+    catch (const std::bad_alloc&)
+    {
+        util::logWarning("Decode: {}: out of memory (a damaged file?)", file.getFullPathName().toStdString());
+        return DecodeResult::fail("Can't decode " + file.getFileName().toStdString() + ": not enough memory (is the file damaged?)");
+    }
+    catch (const std::exception& e)
+    {
+        util::logWarning("Decode: {}: {}", file.getFullPathName().toStdString(), e.what());
+        return DecodeResult::fail("Can't decode " + file.getFileName().toStdString() + " (the file looks damaged)");
+    }
+}
+
+namespace
+{
+DecodeResult decodeOrThrow(const juce::File& file, const DecodeOptions& options)
 {
     if (!file.existsAsFile())
         return DecodeResult::fail("File not found: " + file.getFullPathName().toStdString());
@@ -326,6 +370,18 @@ DecodeResult decodeTrack(const juce::File& file, const DecodeOptions& options)
     auto& audio = raw.value();
     if (audio.channels.empty() || audio.channels[0].empty())
         return DecodeResult::fail("Audio file is empty: " + file.getFileName().toStdString());
+    // P8-04: a corrupt float file can hold NaN / infinity (one would silence the whole mix through the effects and
+    // the limiter) or absurd values: silence and +-16 (+24 dB) instead. Before resampling, which would spread a NaN.
+    std::size_t fixed = 0;
+    for (auto& ch : audio.channels)
+        for (auto& v : ch)
+            if (!std::isfinite(v) || std::abs(v) > 16.0f)
+            {
+                v = std::isfinite(v) ? std::copysign(16.0f, v) : 0.0f;
+                ++fixed;
+            }
+    if (fixed > 0)
+        util::logWarning("Decode: {}: {} unusable samples (NaN, infinity or beyond +24 dB) replaced", file.getFileName().toStdString(), fixed);
     if (audio.channels.size() == 1)
         audio.channels.push_back(audio.channels[0]); // mono -> both sides
 
@@ -371,5 +427,6 @@ DecodeResult decodeTrack(const juce::File& file, const DecodeOptions& options)
     report(options, 1.0);
     return DecodeResult::ok(std::move(track));
 }
+} // namespace
 
 } // namespace devildj::engine

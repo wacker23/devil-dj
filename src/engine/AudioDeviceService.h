@@ -90,17 +90,33 @@ public:
     // Called on the message thread after any device change (type, device, rate, buffer, device lost).
     std::function<void()> onDeviceChanged;
 
+    // P8-04: the device the owner chose, and what happens when it goes. Unplugged mid-set, JUCE opens the default
+    // device; this keeps the chosen device's sample rate on it when it can (so the loaded tracks keep their pitch),
+    // says so through onNotice, and goes back to the chosen device as soon as it is there again. While on a fallback
+    // device, getStateXml() isn't the owner's choice: don't save it (see onFallbackDevice()). Started without the
+    // chosen device (the interface not plugged in yet), it is the same: back to it when it appears.
+    bool onFallbackDevice() const noexcept { return fallback; }
+    juce::String chosenDeviceName() const { return chosen.outputDeviceName; }
+    std::function<void(const juce::String& message)> onNotice;
+
     // For JUCE's device selector component.
     juce::AudioDeviceManager& getDeviceManager() noexcept { return deviceManager; }
 
 private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     juce::String applySetup(const juce::AudioDeviceManager::AudioDeviceSetup& setup);
+    void rememberChoice();      // the current device and setup become the owner's choice (P8-04)
+    bool chosenAvailable();     // the chosen device is in its type's list
+    void followChoice();        // after a device change: fall back, keep the rate, or go back
+    void notice(const juce::String& message);
 
     juce::AudioDeviceManager deviceManager;
     juce::AudioIODeviceCallback* currentCallback = nullptr;
     bool customTypesAdded = false;
     juce::String lastLoggedDescription;
+    juce::AudioDeviceManager::AudioDeviceSetup chosen; // P8-04
+    juce::String chosenType;
+    bool fallback = false, switching = false;
 };
 
 } // namespace devildj::engine

@@ -109,6 +109,8 @@ public:
     // P8-02 (the setup guide): the keymap in use, and "1,234 tracks - analyzing 12 of 300".
     const std::vector<ui::KeyBinding>& keyBindings() const noexcept { return keyboard.currentBindings(); }
     juce::String librarySummary();
+    // P8-04: a short notice for the owner (the audio device went / came back) in the status line, and logged.
+    void showNotice(const juce::String& text);
     int libraryTrackCount();
     void importToLibrary(const juce::Array<juce::File>& filesOrFolders,
                          std::optional<std::int64_t> playlistParent = std::nullopt);

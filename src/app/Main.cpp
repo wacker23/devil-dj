@@ -75,6 +75,8 @@ public:
         const auto restored = backup::applyPendingRestore(libraryFile(), Settings::defaultFile());
         if (restored.isNotEmpty())
             util::logInfo("{}", restored.toStdString());
+        // P8-04: a damaged library is moved aside and the newest good backup takes its place.
+        const auto recovered = backup::recoverDamaged(libraryFile(), backup::defaultFolder());
 
         settings = std::make_unique<Settings>();
         util::logInfo("Settings: {}", settings->getFile().getFullPathName().toStdString());
@@ -87,6 +89,8 @@ public:
         mainComponent = content.get();
         mainWindow = std::make_unique<MainWindow>(getApplicationName(), *settings, std::move(content));
         mainComponent->grabKeyboardFocus();
+        if (pendingAudioNotice.isNotEmpty())
+            mainComponent->showNotice(std::exchange(pendingAudioNotice, {}));
         if (const juce::File folder(settings->get(keys::browserFolder)); folder.isDirectory())
             mainComponent->browser().setFolder(folder);
         mainComponent->browser().onFolderChanged = [this](const juce::File& folder)
@@ -351,6 +355,8 @@ public:
 
         if (restored.isNotEmpty())
             juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Library restored", restored);
+        if (recovered.isNotEmpty())
+            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "The library was damaged", recovered);
         startAutomaticBackup();
         // Not for unattended runs (a soak test or an import from the command line).
         const bool unattended = commandLine.contains("--soak") || commandLine.contains("--import");
@@ -720,6 +726,13 @@ private:
     {
         engine = std::make_unique<engine::AudioEngine>();
         audio = std::make_unique<engine::AudioDeviceService>();
+        audio->onNotice = [this](const juce::String& message) // P8-04
+        {
+            if (mainComponent != nullptr)
+                mainComponent->showNotice(message);
+            else
+                pendingAudioNotice = message; // at start, before the window exists
+        };
         audio->initialise(settings->get(keys::audioDeviceState));
         cueDevice = std::make_unique<engine::CueDevice>(*audio, engine->separateCueOutput());
         applyOutputLayout(currentLayout(), false);
@@ -730,7 +743,8 @@ private:
         loader = std::make_unique<engine::TrackLoader>(*engine, *registry, loaderOptions);
         audio->onDeviceChanged = [this]
         {
-            if (const auto state = audio->getStateXml(); state.isNotEmpty())
+            // P8-04: on a fallback device (the chosen one unplugged) the state isn't the owner's choice.
+            if (const auto state = audio->getStateXml(); state.isNotEmpty() && !audio->onFallbackDevice())
                 settings->set(keys::audioDeviceState, state);
             // Another master device (or driver): the headphone device follows.
             if (currentLayout() == engine::OutputLayout::SeparateCueDevice)
@@ -746,6 +760,7 @@ private:
     }
 
     bool reopeningMic = false; // P7-03
+    juce::String pendingAudioNotice; // P8-04
 
     engine::OutputLayout currentLayout() const
     {

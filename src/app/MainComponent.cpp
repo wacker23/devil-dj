@@ -3084,6 +3084,11 @@ void MainComponent::beatProjectChanged()
     }
 }
 
+void MainComponent::showNotice(const juce::String& text)
+{
+    libraryBrowser->setStatus(text);
+}
+
 int MainComponent::libraryTrackCount()
 {
     if (gridReader == nullptr)

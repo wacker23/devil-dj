@@ -3,6 +3,7 @@
 #include "library/Connection.h"
 #include "library/Database.h"
 #include "library/Migrations.h"
+#include "util/Log.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -161,6 +162,82 @@ juce::File runAutomatic(library::Database& db, const juce::File& settingsFile, c
     }
     pruneAutomatic(folder);
     return zip;
+}
+
+namespace
+{
+// The library entry of a backup zip unpacked to `target`.
+bool unpackLibrary(const juce::File& zipFile, const juce::File& target)
+{
+    juce::ZipFile zip(zipFile);
+    const auto* entry = zip.getEntry(kDbEntry);
+    if (entry == nullptr)
+        return false;
+    std::unique_ptr<juce::InputStream> in(zip.createStreamForEntry(*entry));
+    if (in == nullptr)
+        return false;
+    target.deleteFile();
+    juce::FileOutputStream out(target);
+    if (!out.openedOk() || out.writeFromInputStream(*in, -1) != static_cast<juce::int64>(entry->uncompressedSize))
+        return false;
+    out.flush();
+    return out.getStatus().wasOk();
+}
+} // namespace
+
+juce::String quickCheck(const juce::File& dbFile)
+{
+    auto opened = library::Connection::open(toPath(dbFile), library::Connection::Mode::ReadOnly);
+    if (!opened)
+        return "it can't be opened (" + juce::String::fromUTF8(opened.error().c_str()) + ")";
+    auto& c = *opened.value();
+    const auto result = c.queryText("PRAGMA quick_check");
+    if (!result)
+        return "it can't be read";
+    if (*result != "ok")
+        return juce::String::fromUTF8(result->c_str()).upToFirstOccurrenceOf("\n", false, false);
+    return {};
+}
+
+juce::String recoverDamaged(const juce::File& dbFile, const juce::File& folder)
+{
+    if (!dbFile.existsAsFile())
+        return {};
+    const auto started = juce::Time::getMillisecondCounterHiRes();
+    const auto problem = quickCheck(dbFile);
+    util::logInfo("Library check: {} in {:.0f} ms", problem.isEmpty() ? std::string("ok") : problem.toStdString(),
+                  juce::Time::getMillisecondCounterHiRes() - started);
+    if (problem.isEmpty())
+        return {};
+    util::logError("Library: {} is damaged: {}", dbFile.getFullPathName().toStdString(), problem.toStdString());
+
+    // Aside, with its side files (they belong to it).
+    const auto damaged = sibling(dbFile, ".damaged-" + juce::Time::getCurrentTime().formatted("%Y%m%d-%H%M%S"));
+    if (!dbFile.moveFileTo(damaged))
+        return "The library is damaged (" + problem + ") and can't be moved aside: close other programs using it and "
+               "restart Devil-DJ.";
+    for (const char* suffix : {"-wal", "-shm"})
+        if (const auto side = sibling(dbFile, suffix); side.existsAsFile())
+            side.moveFileTo(sibling(damaged, suffix));
+
+    juce::String what = "The library was damaged (" + problem + "). It was moved aside as " + damaged.getFileName() + ".\n\n";
+    const auto staged = sibling(dbFile, ".recover");
+    for (const auto& b : list(folder))
+    {
+        const bool ok = unpackLibrary(b.file, staged) && checkDatabase(staged).isEmpty();
+        for (const char* suffix : {"-wal", "-shm"})
+            sibling(staged, suffix).deleteFile();
+        if (ok && staged.moveFileTo(dbFile))
+        {
+            util::logInfo("Library: restored from {}", b.file.getFullPathName().toStdString());
+            return what + "Devil-DJ restored the backup of " + b.when.formatted("%d %b %Y, %H:%M") +
+                   ": changes made after it (new tracks, cues, playlists) are lost; import new music again if it's missing.";
+        }
+        util::logWarning("Library: the backup {} can't be used", b.file.getFileName().toStdString());
+        staged.deleteFile();
+    }
+    return what + "No usable backup was found, so Devil-DJ starts with an empty library. Your music files are "
+                  "untouched: import your music folder again (File > Import).";
 }
 
 juce::Result stageRestore(const juce::File& zipFile, const juce::File& dbFile, const juce::File& settingsFile)

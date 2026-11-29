@@ -51,5 +51,14 @@ bool restorePending(const juce::File& dbFile);
 // Before the library is opened: swaps staged files in. Returns what it did (empty when nothing was staged).
 juce::String applyPendingRestore(const juce::File& dbFile, const juce::File& settingsFile);
 
+// P8-04: before the library opens, a quick check of the live file (SQLite's quick_check). A damaged one (it won't
+// open as a database, or the check fails) is moved aside as library.db.damaged-<time> (its -wal / -shm with it),
+// and the newest backup in `folder` that passes the full check takes its place; the settings are left alone.
+// With no good backup, the app starts with an empty library. A library from a newer Devil-DJ isn't "damaged":
+// it's left for Database::open to refuse. Returns what happened for the owner (empty when nothing was wrong).
+juce::String recoverDamaged(const juce::File& dbFile, const juce::File& folder);
+// The quick check alone: empty when fine, else what's wrong.
+juce::String quickCheck(const juce::File& dbFile);
+
 } // namespace backup
 } // namespace devildj::app
