@@ -374,11 +374,12 @@ std::vector<KeyBinding> defaultKeymap()
         deckKey(0, r.a, r.mods, r.action);
         deckKey(1, r.b, r.mods, r.action);
     }
-    // Loading (browser keys; for now they open the file chooser): Tab / Enter = A / B, with Shift = C / D.
+    // Loading: Tab / Enter = the left / right hand's deck (A / B, or C / D on the 4-deck layers).
     deckKey(0, Tab, mods::None, DA::Load);
     deckKey(1, Enter, mods::None, DA::Load);
-    deckKey(2, Tab, mods::Shift, DA::Load);
-    deckKey(3, Enter, mods::Shift, DA::Load);
+    // P7-01: the hands' deck layers - Shift+Tab flips the left hand A <-> C, Shift+Enter the right hand B <-> D.
+    key(Tab, mods::Shift, GA::DeckLayerLeft);
+    key(Enter, mods::Shift, GA::DeckLayerRight);
 
     // Mixer, FX and global.
     key(G, mods::None, GA::CrossfaderLeft);
@@ -614,11 +615,25 @@ bool KeyboardController::handle(const KeyEvent& e, KeyContext focus, bool textIn
         command = lookup({e.scanCode, e.modifiers}, focus);
     if (!command)
         return false;
+    command = route(*command); // the deck layers (P7-01): kept in `held`, so the release goes to the same deck
     if (const auto it = held.find(e.scanCode); it != held.end()) // missed release (focus change): end it first
         dispatcher.perform(it->second, ActionPhase::Release);
     held[e.scanCode] = *command;
     dispatcher.perform(*command, ActionPhase::Press);
     return true;
+}
+
+void KeyboardController::setDeckLayer(int hand, bool upper) noexcept
+{
+    layers[hand == 0 ? 0 : 1] = upper;
+}
+
+CommandId KeyboardController::route(CommandId id) const noexcept
+{
+    const int deck = commandDeck(id);
+    if ((deck == 0 || deck == 1) && layers[deck])
+        return deckCommand(deck + 2, commandDeckAction(id));
+    return id;
 }
 
 void KeyboardController::setBindings(std::vector<KeyBinding> newBindings)

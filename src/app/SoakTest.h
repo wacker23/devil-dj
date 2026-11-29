@@ -59,7 +59,11 @@ public:
     const std::vector<Minute>& minutes() const noexcept { return perMinute; }
     juce::String statusLine() const; // for the overlay
     juce::String report() const;     // after it finished
-    bool passed() const noexcept { return totalXruns() == 0; }
+    // Passed: no glitches, and the decks were heard (their channel meters, before the fader and master, moved -
+    // silent mode too). A run where everything "plays" but nothing sounds is a failure (the P7-01 NaN trim).
+    bool passed() const noexcept { return totalXruns() == 0 && heard(); }
+    bool heard() const noexcept { return loudestDeck > kHeardPeak; }
+    static constexpr float kHeardPeak = 1.0e-3f; // -60 dBFS
 
     std::function<void(const juce::String& report)> onFinished;
 
@@ -81,6 +85,7 @@ private:
     double cpuSum = 0.0;
     int cpuSamples = 0;
     float cpuPeak = 0.0f;
+    float loudestDeck = 0.0f; // the loudest channel meter of decks A / B during the run
     std::vector<Minute> perMinute;
     engine::AudioDeviceStatus deviceAtStart;
     juce::String startedAt;

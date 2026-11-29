@@ -59,6 +59,7 @@ juce::String SoakTest::start(Options o, bool useTimer)
     cpuSum = 0.0;
     cpuSamples = 0;
     cpuPeak = 0.0f;
+    loudestDeck = 0.0f;
     startedAt = juce::Time::getCurrentTime().toString(true, true, true, true);
 
     const double tempo[] = {3.0, -2.0};
@@ -128,6 +129,9 @@ void SoakTest::tick()
     cpuSum += s.cpuLoad;
     ++cpuSamples;
     cpuPeak = std::max({cpuPeak, s.cpuLoad, s.cpuLoadPeak});
+    for (std::size_t d = 0; d < 2; ++d)
+        if (const auto& ch = s.channels[d]; std::isfinite(ch.peakL) && std::isfinite(ch.peakR))
+            loudestDeck = std::max({loudestDeck, ch.peakL, ch.peakR});
     automate(now - startTime, s);
     if (now - minuteStart >= 60.0)
         closeMinute(now, s, hooks.deviceStatus());
@@ -204,8 +208,13 @@ juce::String SoakTest::report() const
       << juce::String(d.totalOutputLatencyMs, 1) << " ms\n"
       << "Load:     decks A and B playing with key lock (+3 % / -2 %), EQ, filter and crossfader moving\n\n"
       << "Result:   "
-      << (ok ? "PASS - no glitches" : "FAIL - " + juce::String(static_cast<int>(totalXruns())) + " glitches") << "\n";
-    if (!ok)
+      << (ok                 ? juce::String("PASS - no glitches")
+          : totalXruns() > 0 ? "FAIL - " + juce::String(static_cast<int>(totalXruns())) + " glitches"
+                             : juce::String("FAIL - no sound: the decks played but their meters stayed at zero"))
+      << "\n";
+    if (!heard() && totalXruns() > 0)
+        r << "          No sound either: the decks played but their meters stayed at zero.\n";
+    if (totalXruns() > 0)
         r << "          Try a bigger buffer (" << suggestedBuffer(d.bufferSize)
           << " samples) in Options > Audio settings and run it again.\n";
     float worstPeak = 0.0f, meanSum = 0.0f;

@@ -124,6 +124,8 @@ juce::PopupMenu AppMenu::getMenuForIndex(int /*topLevelMenuIndex*/, const juce::
         menu.addSeparator();
         menu.addItem(HighQualityResampling, "High-quality resampling (sinc)", true, highQuality);
         menu.addItem(TouchMode, "Touch mode (larger controls)", true, touchMode);
+        menu.addItem(FourDecks, "4 decks (C below A, D below B; Shift+Tab / Shift+Enter switch the hands)", true,
+                     fourDecks);
         juce::PopupMenu layout; // P3-23
         layout.addItem(LayoutHorizontal, "Waveforms across (one above the other)", true, layoutWaves == 0);
         layout.addItem(LayoutVertical, "Waveforms upright (beside the mixer)", true, layoutWaves == 1);
@@ -366,6 +368,12 @@ void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
         case EditKeymap:
             if (onEditKeymap)
                 onEditKeymap();
+            break;
+
+        case FourDecks:
+            fourDecks = !fourDecks;
+            if (onFourDecks)
+                onFourDecks(fourDecks);
             break;
 
         case TouchpadTip:

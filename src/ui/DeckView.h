@@ -122,6 +122,15 @@ public:
     juce::Slider& tempoSlider() noexcept { return tempo; }
     Overview& overview() noexcept { return *overviewView; }
 
+    // P7-01: 4-deck mode stacks two decks a side, so each gets shorter rows and smaller type (~210 px instead of
+    // ~330). The overview shrinks first; nothing is hidden.
+    void setCompact(bool on);
+    bool isCompact() const noexcept { return compact; }
+    static constexpr int kCompactHeight = 224;
+    // The keyboard's hand plays this deck (4-deck layers): an accent outline. Off in 2-deck mode.
+    void setKeyFocus(bool on);
+    bool hasKeyFocus() const noexcept { return keyFocus; }
+
 private:
     engine::AudioEngine& engine;
     engine::DeckId deck;
@@ -146,6 +155,7 @@ private:
     juce::VBlankAttachment vblank;
 
     juce::Rectangle<int> headerArea, infoArea;
+    bool compact = false, keyFocus = false;
     std::array<std::unique_ptr<PadButton>, 8> pads;
     int padPage = 0;
     PadMode padModeNow = PadMode::HotCue;

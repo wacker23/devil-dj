@@ -107,6 +107,13 @@ public:
     bool handle(const KeyEvent& event, KeyContext focus = KeyContext::Main, bool textInputFocused = false);
 
     bool isHeld(CommandId id) const; // pressed and not yet released
+
+    // P7-01 deck layers: the keys bound to deck A (the left hand) play deck C while the left layer is on, those
+    // bound to deck B play deck D while the right one is. A key's release goes to the deck its press went to,
+    // whatever the layer is by then. Keys bound to decks C / D themselves are never moved.
+    void setDeckLayer(int hand, bool upper) noexcept; // hand 0 = left (A / C), 1 = right (B / D)
+    bool deckLayer(int hand) const noexcept { return layers[hand == 0 ? 0 : 1]; }
+    CommandId route(CommandId id) const noexcept; // the deck an action plays now, after the layers
     void releaseAll();               // focus lost / window deactivated: release every held action
     std::optional<CommandId> lookup(const KeyChord& chord, KeyContext focus) const;
     const std::vector<KeyBinding>& currentBindings() const noexcept { return bindings; }
@@ -116,6 +123,7 @@ private:
     ActionDispatcher& dispatcher;
     std::vector<KeyBinding> bindings;
     std::unordered_map<std::uint16_t, CommandId> held; // scan code -> action its press started
+    bool layers[2] = {false, false};
 };
 
 // Windows: a keyboard hook on the UI thread reads the hardware scan code of every key message for this thread

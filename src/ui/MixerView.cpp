@@ -126,6 +126,17 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
             send(param(P::Cue), on ? 0.0 : 1.0);
         };
 
+        // Crossfader side (P7-01): A -> THRU -> B; the engine's value is shown every frame.
+        c.assign = std::make_unique<juce::TextButton>("A");
+        c.assign->setColour(juce::TextButton::buttonColourId, kPanel);
+        c.assign->setWantsKeyboardFocus(false);
+        c.assign->setTooltip("Crossfader side of this channel: A, THRU (not on the crossfader) or B - click to change");
+        c.assign->onClick = [this, param, ch]
+        {
+            const int now = engine.readState().channels[static_cast<std::size_t>(ch)].crossfaderAssign;
+            send(param(P::CrossfaderAssign), nextAssign(now));
+        };
+
         c.meter = std::make_unique<LevelMeterView>(
             [this, ch]
             {
@@ -135,8 +146,8 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
 
         for (auto* comp :
              std::initializer_list<juce::Component*>{c.trim.get(), c.hi.get(), c.mid.get(), c.low.get(), c.filter.get(),
-                                                     c.fader.get(), c.cue.get(), c.meter.get()})
-            addAndMakeVisible(comp);
+                                                     c.fader.get(), c.cue.get(), c.assign.get(), c.meter.get()})
+            addChildComponent(comp);
     }
 
     xfader = std::make_unique<ValueControl>("", S::HorizontalFader, 0.5);
@@ -186,10 +197,37 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
     for (auto* comp : std::initializer_list<juce::Component*>{xfader.get(), masterLevel.get(), cueMix.get(),
                                                               phonesLevel.get(), masterMeter.get()})
         addAndMakeVisible(comp);
+    setFourChannels(false); // shows A and B (needs every control made: it lays them out)
     refresh();
 }
 
 MixerView::~MixerView() = default;
+
+void MixerView::setFourChannels(bool on)
+{
+    fourChannels = on;
+    for (int ch = 0; ch < kChannels; ++ch)
+    {
+        auto& c = channels[static_cast<std::size_t>(ch)];
+        const bool visible = ch < 2 || on;
+        for (auto* comp : std::initializer_list<juce::Component*>{c.trim.get(), c.hi.get(), c.mid.get(), c.low.get(),
+                                                                  c.filter.get(), c.fader.get(), c.cue.get(),
+                                                                  c.assign.get(), c.meter.get()})
+            comp->setVisible(visible);
+    }
+    resized();
+    repaint();
+}
+
+std::vector<int> MixerView::columnOrder() const
+{
+    return fourChannels ? std::vector<int>{2, 0, 1, 3} : std::vector<int>{0, 1};
+}
+
+juce::String MixerView::assignText(int assign)
+{
+    return assign == 0 ? "A" : assign == 2 ? "B" : "THRU";
+}
 
 void MixerView::send(engine::ParamId id, double value)
 {
@@ -249,6 +287,8 @@ void MixerView::refresh()
         show(*c.filter, st.filter);
         show(*c.fader, st.fader);
         c.cue->setToggleState(st.cue, juce::dontSendNotification);
+        if (const auto text = assignText(st.crossfaderAssign); c.assign->getButtonText() != text)
+            c.assign->setButtonText(text);
         c.meter->repaint();
     }
     if (s.colorFx != shownColor) // the FILTER knobs' label follows the color FX
@@ -264,8 +304,8 @@ void MixerView::refresh()
     show(*cueMix, s.cueMix);
     show(*phonesLevel, levelKnob(s.headphoneLevelDb));
     masterMeter->repaint();
-    repaint(headers[0]);
-    repaint(headers[1]);
+    for (const auto& h : headers)
+        repaint(h);
 }
 
 void MixerView::resized()
@@ -275,28 +315,36 @@ void MixerView::resized()
     xfader->setBounds(bottom.withSizeKeepingCentre(std::min(240, bottom.getWidth()), 30));
     area.removeFromBottom(6);
 
-    const int column = area.getWidth() / 3;
-    for (int ch = 0; ch < kChannels; ++ch)
+    // Columns: A | centre | B, or C A | centre | B D (P7-01) - the centre as wide as a channel.
+    const auto order = columnOrder();
+    const int perSide = static_cast<int>(order.size()) / 2;
+    const int column = area.getWidth() / (static_cast<int>(order.size()) + 1);
+    for (int i = 0; i < static_cast<int>(order.size()); ++i)
     {
-        auto col = ch == 0 ? area.withWidth(column) : area.withLeft(area.getRight() - column);
+        const int ch = order[static_cast<std::size_t>(i)];
+        const bool leftSide = i < perSide;
+        const int x = leftSide ? area.getX() + i * column : area.getRight() - (static_cast<int>(order.size()) - i) * column;
+        auto col = area.withX(x).withWidth(column);
         auto& c = channels[static_cast<std::size_t>(ch)];
         headers[static_cast<std::size_t>(ch)] = col.removeFromTop(14);
         // Knob rows shrink on short windows (42 px down to 30) so the fader keeps at least ~70 px.
-        const int knobRow = std::clamp((col.getHeight() - 32 - 70) / 5, 30, 42);
+        const int knobRow = std::clamp((col.getHeight() - 32 - 22 - 70) / 5, 30, 42);
         for (auto* knob : {c.trim.get(), c.hi.get(), c.mid.get(), c.low.get(), c.filter.get()})
             knob->setBounds(
                 col.removeFromTop(knobRow).withSizeKeepingCentre(std::min(100, col.getWidth()), knobRow - 2));
         col.removeFromTop(4);
-        c.cue->setBounds(col.removeFromTop(24).reduced(10, 0));
+        c.cue->setBounds(col.removeFromTop(24).reduced(std::min(10, column / 8), 0));
+        col.removeFromTop(2);
+        c.assign->setBounds(col.removeFromTop(18).reduced(std::min(14, column / 6), 0)); // crossfader side (P7-01)
         col.removeFromTop(4);
         // Fader with the channel meter on the side facing the middle.
         auto faderArea = col;
-        auto meterArea = ch == 0 ? faderArea.removeFromRight(12) : faderArea.removeFromLeft(12);
+        auto meterArea = leftSide ? faderArea.removeFromRight(12) : faderArea.removeFromLeft(12);
         c.meter->setBounds(meterArea.withTrimmedBottom(13).reduced(1, 10));
-        c.fader->setBounds(faderArea.withSizeKeepingCentre(48, faderArea.getHeight()));
+        c.fader->setBounds(faderArea.withSizeKeepingCentre(std::min(48, faderArea.getWidth()), faderArea.getHeight()));
     }
 
-    auto centre = area.withTrimmedLeft(column).withWidth(area.getWidth() - 2 * column);
+    auto centre = area.withTrimmedLeft(perSide * column).withWidth(area.getWidth() - 2 * perSide * column);
     centre.removeFromTop(14);
     const int centreKnob = std::clamp((centre.getHeight() - 80) / 3, 36, 48);
     masterLevel->setBounds(centre.removeFromTop(centreKnob).withSizeKeepingCentre(56, centreKnob));
@@ -315,7 +363,7 @@ void MixerView::paint(juce::Graphics& g)
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
     const auto& s = engine.readState();
     g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
-    for (int ch = 0; ch < kChannels; ++ch)
+    for (const int ch : columnOrder())
     {
         const bool iso = s.channels[static_cast<std::size_t>(ch)].eqMode == 1;
         g.setColour(kText);

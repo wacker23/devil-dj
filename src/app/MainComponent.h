@@ -148,8 +148,8 @@ private:
     void sendCrossfader();
     double crossfader = 0.5;
     void sendFilter(int channel);
-    std::array<double, 2> filterKnob{0.5, 0.5};
-    std::array<bool, 2> filterSweeping{};
+    std::array<double, engine::kMaxDecks> filterKnob{0.5, 0.5, 0.5, 0.5};
+    std::array<bool, engine::kMaxDecks> filterSweeping{};
     bool crossfaderGliding = false;
     double lastSweepSeconds = 0.0;
     juce::VBlankAttachment heldKeySweep{this, [this] { sweepHeldKeys(); }};
@@ -158,11 +158,19 @@ private:
     engine::AudioDeviceService& audio;
     engine::TrackLoader& loader;
     engine::BufferRegistry& registry;
-    std::array<juce::String, 2> deckStatus{"empty", "empty"};
+    std::array<juce::String, engine::kMaxDecks> deckStatus{"empty", "empty", "empty", "empty"};
     std::unique_ptr<juce::FileChooser> chooser;
-    // Deck views (P1-13), left = A, right = B.
+    // Deck views (P1-13), left = A, right = B; P7-01: C below A, D below B in 4-deck mode.
     ui::DeckView deckA{engine, 0, [this](engine::BufferId id) { return registry.get(id); }};
     ui::DeckView deckB{engine, 1, [this](engine::BufferId id) { return registry.get(id); }};
+    ui::DeckView deckC{engine, 2, [this](engine::BufferId id) { return registry.get(id); }};
+    ui::DeckView deckD{engine, 3, [this](engine::BufferId id) { return registry.get(id); }};
+    ui::DeckView& deckView(engine::DeckId d) noexcept { return *std::array{&deckA, &deckB, &deckC, &deckD}[d & 3]; }
+    // P7-01: 4-deck mode (Options > 4 decks; off = the 2-deck app as before). The hands' layers live in `keyboard`.
+    bool fourDecks = false;
+    int deckCount() const noexcept { return fourDecks ? engine::kMaxDecks : 2; }
+    void setDeckLayer(int hand, bool upper);
+    void showKeyFocus();
     ui::MixerView mixer{engine}; // P1-15, between the decks
     ui::FxPanel fxPanel{engine}; // P3-09, between the waveforms and the browser
     // The sampler (P3-13) in the same place: FX / SAMPLER tabs.
@@ -368,6 +376,11 @@ private:
                            [this] { return outputLatencySeconds(); }};
     ui::WaveformView waveB{engine, 1, [this](engine::BufferId id) { return registry.get(id); },
                            [this] { return outputLatencySeconds(); }};
+    ui::WaveformView waveC{engine, 2, [this](engine::BufferId id) { return registry.get(id); },
+                           [this] { return outputLatencySeconds(); }};
+    ui::WaveformView waveD{engine, 3, [this](engine::BufferId id) { return registry.get(id); },
+                           [this] { return outputLatencySeconds(); }};
+    ui::WaveformView& waveView(engine::DeckId d) noexcept { return *std::array{&waveA, &waveB, &waveC, &waveD}[d & 3]; }
     library::Database* libraryDb;
     std::unique_ptr<ui::LibraryBrowser> libraryBrowser; // P2-04, bottom
     std::unique_ptr<juce::Thread> importJob;
@@ -403,9 +416,9 @@ private:
     CueHabits cueHabits;
     CueAnswers cueAnswers;
     int answersSinceTraining = 0;
-    std::array<std::vector<CueCandidate>, 2> cueSuggestions;
-    std::array<std::array<int, 8>, 2> suggestionPads{};
-    std::array<std::vector<double>, 2> rejectedHere; // this session's rejections (the library's are read too)
+    std::array<std::vector<CueCandidate>, engine::kMaxDecks> cueSuggestions;
+    std::array<std::array<int, 8>, engine::kMaxDecks> suggestionPads{};
+    std::array<std::vector<double>, engine::kMaxDecks> rejectedHere; // this session's rejections (the library's are read too)
     void trainCueHabits();
     void updateCueSuggestions(engine::DeckId deck);
     void answerSuggestion(engine::DeckId deck, int pad, bool accept);
@@ -420,12 +433,13 @@ private:
     double autoGainTarget = -10.0;
     bool quantize = false;
     double quantizeBeats = 1.0;
-    std::array<int, 2> jumpSizeIndex{kDefaultJumpSize, kDefaultJumpSize};
+    std::array<int, engine::kMaxDecks> jumpSizeIndex{kDefaultJumpSize, kDefaultJumpSize, kDefaultJumpSize,
+                                                     kDefaultJumpSize};
     bool keySyncCompatible = false;
     void applyAutoGain(engine::DeckId deck, bool atLoad);
     util::KeyNotation keyNotation = util::KeyNotation::Musical;
     void showDeckKey(engine::DeckId deck);
-    std::array<DeckGrid, 2> deckGrids;
+    std::array<DeckGrid, engine::kMaxDecks> deckGrids;
     std::unique_ptr<library::Connection> gridReader; // message thread
     int gridListener = 0;
     std::shared_ptr<std::atomic<bool>> gridsChanged = std::make_shared<std::atomic<bool>>(false);
@@ -452,8 +466,8 @@ private:
     std::shared_ptr<std::atomic<std::int64_t>> historySession = std::make_shared<std::atomic<std::int64_t>>(0);
     void trackHistory();
     // Hot cues (P3-01): the loaded tracks' cues as the library has them; saved when the engine's change.
-    std::array<HotCues, 2> hotCues{};
-    std::array<bool, 2> hotCuesInEngine{}; // the engine shows this track's cues (not the last track's) yet
+    std::array<HotCues, engine::kMaxDecks> hotCues{};
+    std::array<bool, engine::kMaxDecks> hotCuesInEngine{}; // the engine shows this track's cues (not the last track's) yet
     int hotCuePage = 0;                    // 0 = pads A-H, 1 = I-P
     void loadHotCues(engine::DeckId deck);
     void syncHotCues();
@@ -462,8 +476,9 @@ private:
     void showHotCueMenu(engine::DeckId deck, int pad);
     void setHotCuePage(int page);
     // The pad grid (P3-06): each deck's mode; a pad press / release in it; the mode menu.
-    std::array<ui::PadMode, 2> padModes{ui::PadMode::HotCue, ui::PadMode::HotCue};
-    std::array<double, 2> slicerBeats{8.0, 8.0}; // P3-07
+    std::array<ui::PadMode, engine::kMaxDecks> padModes{ui::PadMode::HotCue, ui::PadMode::HotCue, ui::PadMode::HotCue,
+                                                        ui::PadMode::HotCue};
+    std::array<double, engine::kMaxDecks> slicerBeats{8.0, 8.0, 8.0, 8.0}; // P3-07
     // Pad FX (P3-12): the presets, the bank on the pads, its effects installed behind both decks' pads.
     app::PadFxPresets padFxPresets = app::defaultPadFxPresets();
     int padFxBank = 0;
@@ -474,8 +489,8 @@ private:
     void padAction(engine::DeckId deck, int pad, bool alternate, bool release);
     void showPadModeMenu(engine::DeckId deck);
     // Memory cues and loops (P3-02).
-    std::array<std::vector<MemoryCue>, 2> memoryCues;
-    std::array<juce::Component::SafePointer<ui::MemoryCuePanel>, 2> memoryPanels;
+    std::array<std::vector<MemoryCue>, engine::kMaxDecks> memoryCues;
+    std::array<juce::Component::SafePointer<ui::MemoryCuePanel>, engine::kMaxDecks> memoryPanels;
     void loadMemoryCues(engine::DeckId deck);
     void showMemoryCues(engine::DeckId deck); // markers and the open list
     void addMemoryCue(engine::DeckId deck);
@@ -548,6 +563,10 @@ public:
     // P3-23: the layout (0 horizontal waveforms, 1 vertical) and the enlarged browser; changes reported to save.
     void setLayout(int waveforms, bool bigBrowser);
     void setNextTrackPanel(bool show); // P3-24
+    // P7-01: 4-deck mode. Off: decks C and D stop, their views and channels hide, both hands back on A / B.
+    void setFourDecks(bool on);
+    bool fourDeckMode() const noexcept { return fourDecks; }
+    std::function<void(bool on)> onFourDecksChanged;
     // P4-20: Spotify sign-in (the Client ID and port from the settings).
     void setSpotifyApp(const juce::String& clientId, int redirectPort);
     void spotifyMenu(int op); // 0 the Client ID (asks), 1 sign in, 2 sign out, 3 import playlists (P4-21)

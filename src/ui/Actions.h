@@ -244,7 +244,9 @@ namespace devildj::ui
     X(CodePreviousBuffer, "Code Beat: previous buffer", false)                                                         \
     X(CodeAutocomplete, "Code Beat: autocomplete", false)                                                              \
     X(BrowserBigger, "Browser: bigger / smaller", false)                                                               \
-    X(BrowserRemove, "Browser: remove from playlist", false)
+    X(BrowserRemove, "Browser: remove from playlist", false)                                                           \
+    X(DeckLayerLeft, "4 decks: left hand plays deck A / C", false)                                                     \
+    X(DeckLayerRight, "4 decks: right hand plays deck B / D", false)
 
 enum class DeckAction : std::uint16_t
 {

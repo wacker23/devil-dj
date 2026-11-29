@@ -129,6 +129,8 @@ public:
             mainComponent->setCrossfaderCurve(std::clamp(curve, 0, 2));
             mainComponent->setCrossfaderAssign(0, std::clamp(assignA, 0, 2));
             mainComponent->setCrossfaderAssign(1, std::clamp(assignB, 0, 2));
+            mainComponent->setCrossfaderAssign(2, std::clamp(settings->get(keys::crossfaderAssignC), 0, 2)); // P7-01
+            mainComponent->setCrossfaderAssign(3, std::clamp(settings->get(keys::crossfaderAssignD), 0, 2));
             menu->setMixerState(cueMix, level, curve, assignA, assignB);
         }
         {
@@ -279,6 +281,15 @@ public:
             settings->set(keys::nextTrackPanel, show);
             mainComponent->setNextTrackPanel(show);
         };
+        // 4-deck mode (P7-01).
+        menu->setFourDecks(settings->get(keys::fourDecks));
+        mainComponent->setFourDecks(settings->get(keys::fourDecks));
+        mainComponent->onFourDecksChanged = [this](bool on)
+        {
+            settings->set(keys::fourDecks, on);
+            menu->setFourDecks(on);
+        };
+        menu->onFourDecks = [this](bool on) { mainComponent->setFourDecks(on); };
         menu->onTouchMode = [this](bool on)
         {
             settings->set(keys::touchMode, on);
@@ -654,6 +665,8 @@ private:
         settings->set(keys::crossfaderCurve, static_cast<int>(s.crossfaderCurve));
         settings->set(keys::crossfaderAssignA, static_cast<int>(s.channels[0].crossfaderAssign));
         settings->set(keys::crossfaderAssignB, static_cast<int>(s.channels[1].crossfaderAssign));
+        settings->set(keys::crossfaderAssignC, static_cast<int>(s.channels[2].crossfaderAssign));
+        settings->set(keys::crossfaderAssignD, static_cast<int>(s.channels[3].crossfaderAssign));
     }
 
     // P2-25: the saved headphone device, or the first other output of the driver. Error, or empty.

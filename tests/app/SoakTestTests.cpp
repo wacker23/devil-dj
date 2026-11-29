@@ -18,7 +18,7 @@ namespace
 constexpr double kRate = 48000.0;
 constexpr int kBlock = 256;
 
-std::unique_ptr<engine::TrackBuffer> tone(double seconds, double hz)
+std::unique_ptr<engine::TrackBuffer> tone(double seconds, double hz, double level = 0.3)
 {
     auto t = std::make_unique<engine::TrackBuffer>();
     t->sampleRate = kRate;
@@ -26,7 +26,7 @@ std::unique_ptr<engine::TrackBuffer> tone(double seconds, double hz)
     t->audio.setSize(2, n);
     for (int i = 0; i < n; ++i)
         for (int ch = 0; ch < 2; ++ch)
-            t->audio.setSample(ch, i, static_cast<float>(0.3 * std::sin(6.283185307 * hz * i / kRate)));
+            t->audio.setSample(ch, i, static_cast<float>(level * std::sin(6.283185307 * hz * i / kRate)));
     return t;
 }
 
@@ -62,9 +62,9 @@ struct Rig
                                   [this](const engine::EngineCommand& c) { engine.send(c); },
                                   [] { return util::processMemory().privateMb; }, [this] { return clock; }}};
 
-    explicit Rig(double trackSeconds = 90.0)
-        : a(tone(trackSeconds, 220.0))
-        , b(tone(trackSeconds, 330.0))
+    explicit Rig(double trackSeconds = 90.0, double level = 0.3)
+        : a(tone(trackSeconds, 220.0, level))
+        , b(tone(trackSeconds, 330.0, level))
     {
         engine.prepare(kRate, kBlock);
         engine.send(engine::LoadTrack{0, a.get(), 1});
@@ -186,6 +186,26 @@ TEST_CASE("Soak test: a clean run passes; stopping early still reports", "[app][
     CHECK(SoakTest::suggestedBuffer(256) == 512);
     CHECK(SoakTest::suggestedBuffer(200) == 256);
     CHECK(SoakTest::suggestedBuffer(64) == 128);
+}
+
+TEST_CASE("Soak test: decks that play without a sound fail the run", "[app][soak]")
+{
+    // Regression (P7-01): every trim was NaN, the decks "played" for the whole soak and it passed in silence.
+    Rig rig(90.0, 0.0);
+    REQUIRE(rig.soak.start({60.0, false}, false).isEmpty());
+    rig.run(20.0, false);
+    rig.soak.stop();
+    CHECK(rig.soak.totalXruns() == 0);
+    CHECK_FALSE(rig.soak.heard());
+    CHECK_FALSE(rig.soak.passed());
+    CHECK(rig.soak.report().contains("FAIL - no sound"));
+
+    Rig loud; // and the same run with sound passes (silent mode too: the meters are before the master)
+    REQUIRE(loud.soak.start({60.0, true}, false).isEmpty());
+    loud.run(20.0, false);
+    loud.soak.stop();
+    CHECK(loud.soak.heard());
+    CHECK(loud.soak.passed());
 }
 
 TEST_CASE("Process memory is reported", "[util][soak]")

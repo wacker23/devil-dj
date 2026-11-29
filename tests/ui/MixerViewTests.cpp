@@ -168,6 +168,60 @@ TEST_CASE("Mixer view: shows changes made elsewhere (keys, menu)", "[ui][mixer]"
     CHECK(rig.mixer->channel(0).fader->getValue() == 1.0);
 }
 
+TEST_CASE("Mixer view: four channels C A | B D, each channel's crossfader side on a button (P7-01)",
+          "[ui][mixer][4deck]")
+{
+    Rig rig;
+    auto& m = *rig.mixer;
+    // 2-deck mode: A and B only.
+    CHECK(m.columnOrder() == std::vector<int>{0, 1});
+    CHECK(m.channel(0).fader->isVisible());
+    CHECK_FALSE(m.channel(2).fader->isVisible());
+    CHECK_FALSE(m.channel(3).assign->isVisible());
+
+    m.setFourChannels(true);
+    m.setSize(MixerView::kPreferredWidth4, MixerView::kPreferredHeight);
+    CHECK(m.columnOrder() == std::vector<int>{2, 0, 1, 3});
+    for (int ch = 0; ch < 4; ++ch)
+        CHECK(m.channel(ch).fader->isVisible());
+    // Left to right: C, A, (master), B, D - and nothing overlaps.
+    const auto x = [&](int ch) { return m.channel(ch).fader->getBounds().getCentreX(); };
+    CHECK(x(2) < x(0));
+    CHECK(x(0) < m.master().getBounds().getCentreX());
+    CHECK(m.master().getBounds().getCentreX() < x(1));
+    CHECK(x(1) < x(3));
+    for (int a = 0; a < 4; ++a)
+        for (int b = a + 1; b < 4; ++b)
+            CHECK_FALSE(m.channel(a).fader->getBounds().intersects(m.channel(b).fader->getBounds()));
+    CHECK(m.channel(3).fader->getHeight() >= 70);
+
+    // Defaults A / B / THRU / THRU (the engine's); a click goes A -> THRU -> B -> A.
+    rig.run();
+    m.refresh();
+    CHECK(m.channel(0).assign->getButtonText() == "A");
+    CHECK(m.channel(1).assign->getButtonText() == "B");
+    CHECK(m.channel(2).assign->getButtonText() == "THRU");
+    m.channel(2).assign->onClick(); // THRU -> B
+    rig.run();
+    m.refresh();
+    CHECK(rig.ch(2).crossfaderAssign == 2);
+    CHECK(m.channel(2).assign->getButtonText() == "B");
+    m.channel(2).assign->onClick(); // B -> A
+    rig.run();
+    CHECK(rig.ch(2).crossfaderAssign == 0);
+    // Decks C and D's controls reach their own channels.
+    m.channel(3).low->dragBy(-ValueControl::kKnobPixelsPerRange, false);
+    m.channel(2).cue->onClick();
+    rig.run();
+    CHECK(rig.ch(3).eqDb[0] == -26.0f);
+    CHECK(rig.ch(2).cue);
+    CHECK(MixerView::assignText(1) == "THRU");
+    CHECK(MixerView::nextAssign(2) == 0);
+
+    m.setFourChannels(false);
+    CHECK_FALSE(m.channel(2).fader->isVisible());
+}
+
 TEST_CASE("Mixer screenshot", "[.screenshot]")
 {
     juce::ScopedJuceInitialiser_GUI gui;

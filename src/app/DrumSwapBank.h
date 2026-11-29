@@ -29,7 +29,7 @@ struct DrumSwapSlot
 class DrumSwapBank
 {
 public:
-    static constexpr int kDecks = 2;
+    static constexpr int kDecks = 4; // A-D (P7-01: C and D in 4-deck mode)
     static constexpr int kSlots = 8;
     static constexpr int kCaptureBeats[] = {4, 8, 16, 32};
 

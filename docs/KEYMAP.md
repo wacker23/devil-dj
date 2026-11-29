@@ -1,6 +1,6 @@
 # Devil-DJ — Default Keymap
 
-Left hand plays Deck A, right hand plays Deck B. Bindings use **physical key positions** (scan codes on a US-layout keyboard), so they work with any input language, including the Korean IME. Every binding can be changed in the keymap editor and exported as JSON.
+Left hand plays Deck A, right hand plays Deck B. In 4-deck mode (Options > 4 decks, P7-01) each hand has a layer key - Shift+Tab flips the left hand between A and C, Shift+Enter the right hand between B and D, so A and D (or C and B) can be played at once; every deck key below then plays that hand's deck. A key held while its layer flips still lets go of the deck it pressed. Bindings use **physical key positions** (scan codes on a US-layout keyboard), so they work with any input language, including the Korean IME. Every binding can be changed in the keymap editor and exported as JSON.
 
 Hold **Ctrl + /** to see the current map drawn on a keyboard. **Options > Edit keymap...** (P3-20) changes it: pick an action, SET KEY, press the key (if another action had it, that one loses it and the editor says so); CLEAR, DEFAULT, the presets *Default* and *Laptop compact* (the F-key actions on Alt + the number row: F1 -> Alt+1 ... F10 -> Alt+0, Shift+F1 -> Alt+Shift+1 ...), IMPORT / EXPORT a keymap JSON, SAVE. To change keys before the keymap editor exists, put a `keymap.json` in `Documents\Devil-DJ\Keymaps` (Options > Open keymap folder creates the folder and a `keymap.example.json`), then Options > Reload keymap. Each entry moves one action to a new key, e.g. `{ "action": "deckA.Cue", "key": "C" }`; `"key": ""` removes a key. Action names are `deckA.` / `deckB.` + the deck action (Cue, Play, BendDown, KillLow, ...) or `global.` + the global action (CrossfaderCentre, Quantize, ...), as listed in `src/ui/Actions.h`.
 
@@ -105,8 +105,8 @@ The same tools are on each deck's GRID button (and TAP); editing a grid locks it
 | Bigger browser (over the waveforms) / back | Ctrl+B |
 | Remove selected tracks from the shown playlist | Delete |
 | Select several tracks | Ctrl+click / Shift+click |
-| Load selected track to Deck A / B | Tab / Enter |
-| Load to Deck C / D (4-deck mode) | Shift+Tab / Shift+Enter |
+| Load selected track to the left / right hand's deck (A / B; C / D on the 4-deck layers) | Tab / Enter |
+| 4-deck mode (P7-01): the left hand plays deck A / C, the right hand B / D - the deck the keys play has a red outline | Shift+Tab / Shift+Enter |
 | Rate selected track(s) 1–5 / clear | Ctrl+Shift+1…5 / Ctrl+Shift+0 (or click a star; the same star again clears) |
 | Preview selected track in headphones (hold) | Ctrl+Space |
 | Switch bottom panel: Browser → Beat Maker → MIX (transition editor) → CODE (code deck) | Ctrl+Tab |

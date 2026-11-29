@@ -240,3 +240,49 @@ TEST_CASE("Hook: installs on the UI thread and removes itself", "[ui][keys]")
     CHECK(again.isInstalled());
 }
 #endif
+
+TEST_CASE("Keyboard controller: deck layers send each hand's keys to deck C / D (P7-01)", "[ui][keys][4deck]")
+{
+    Recorder r;
+    KeyboardController k(r.dispatcher);
+    using DA = DeckAction;
+    // The layer keys themselves.
+    CHECK(k.lookup({scan::Tab, mods::Shift}, KeyContext::Main) == globalCommand(GlobalAction::DeckLayerLeft));
+    CHECK(k.lookup({scan::Enter, mods::Shift}, KeyContext::Main) == globalCommand(GlobalAction::DeckLayerRight));
+
+    // Left layer on: Z (deck A's cue) cues deck C; the right hand still plays B.
+    k.setDeckLayer(0, true);
+    CHECK(k.deckLayer(0));
+    CHECK_FALSE(k.deckLayer(1));
+    k.handle(down(scan::Z));
+    k.handle(up(scan::Z));
+    k.handle(down(scan::M));
+    k.handle(up(scan::M));
+    REQUIRE(r.log.size() == 4);
+    CHECK(r.log[0] == std::pair{deckCommand(2, DA::Cue), ActionPhase::Press});
+    CHECK(r.log[1] == std::pair{deckCommand(2, DA::Cue), ActionPhase::Release});
+    CHECK(r.log[2] == std::pair{deckCommand(1, DA::Cue), ActionPhase::Press});
+
+    // Both layers: A's and B's keys play C and D at once; Tab / Enter load to C / D.
+    k.setDeckLayer(1, true);
+    CHECK(k.route(deckCommand(1, DA::Pad3)) == deckCommand(3, DA::Pad3));
+    CHECK(k.route(deckCommand(0, DA::Load)) == deckCommand(2, DA::Load));
+    CHECK(k.route(deckCommand(1, DA::Load)) == deckCommand(3, DA::Load));
+    CHECK(k.route(globalCommand(GlobalAction::CrossfaderCentre)) == globalCommand(GlobalAction::CrossfaderCentre));
+    CHECK(k.route(deckCommand(2, DA::Cue)) == deckCommand(2, DA::Cue)); // bound to C itself: never moved
+    CHECK(k.route(deckCommand(3, DA::Cue)) == deckCommand(3, DA::Cue));
+
+    // A key held across a layer flip releases the deck it pressed: hold A's pad 1 on C, flip back, let go.
+    r.log.clear();
+    k.handle(down(scan::Q));
+    CHECK(k.isHeld(deckCommand(2, DA::Pad1)));
+    k.setDeckLayer(0, false);
+    k.handle(up(scan::Q));
+    REQUIRE(r.log.size() == 2);
+    CHECK(r.log[1] == std::pair{deckCommand(2, DA::Pad1), ActionPhase::Release});
+    CHECK_FALSE(k.isHeld(deckCommand(2, DA::Pad1)));
+    // ... and the next press is deck A's again.
+    k.handle(down(scan::Q));
+    CHECK(k.isHeld(deckCommand(0, DA::Pad1)));
+    k.releaseAll();
+}

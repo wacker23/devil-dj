@@ -209,6 +209,8 @@ Cue bus = Σ (pre-fader channels with CUE on) mixed with master (after master ga
 
 Strip = trim → EQ/Isolator → Color FX (filter etc.) → [FX unit insert if targeted] → fader. FX units targeting "master" process the master bus before the limiter.
 
+As built (P7-01): the engine always had four deck slots and strips; 4-deck mode is the UI's. `MainLayout` stacks A over C and B over D (`DeckView::setCompact`, ~224 px each) with four waveform lanes across (upright waveforms stay 2-deck); `MixerView` shows C A | master | B D with each channel's crossfader side (A / THRU / B) on a button under its CUE (C on A and D on B by default, saved). The keyboard's deck layers are `KeyboardController::setDeckLayer` / `route`: a key bound to deck A or B plays deck C or D while its hand's layer is on, decided at the press (kept in `held`, so the release goes to the same deck). Turning 4-deck mode off pauses C and D and puts both hands on A / B. Automix, the Track Matcher's idle deck, the choice log and the two FX units stay A / B.
+
 Stems past the effects (P6-04): a deck's dry stems (FX send off) get their own `ChannelStrip` with the channel's trim / EQ / filter settings (copied each block while it runs, reset when it starts) and join the channel after its FX units (color FX, pad FX, release FX, the units on the deck), before the meter, cue send and fader.
 
 Color FX as built (P3-10): `dsp::fx::ColorFx` per channel, right after the strip's filter (before the FX units); the engine routes each channel's FILTER parameter to the strip's filter (character Filter) or to its color FX (the strip's filter then goes to its centre over 20 ms); `SetColorFx{type}` chooses for all channels; the state's channel `filter` is the knob either way.

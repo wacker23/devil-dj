@@ -206,6 +206,10 @@ std::string commandShortName(CommandId id)
             return "Big";
         case GA::BrowserRemove:
             return "Remove";
+        case GA::DeckLayerLeft:
+            return "A / C";
+        case GA::DeckLayerRight:
+            return "B / D";
         case GA::PreviewTrack:
             return "Preview";
         case GA::SwitchPanel:

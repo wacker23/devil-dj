@@ -143,6 +143,14 @@ Ctrl+Tab switches the bottom panel: Browser → Beat Maker → MIX → CODE.
 - [ ] **G20** **Phase 6 gate, part 2:** Drum Swap a Beat Maker pattern into a track (G8 counts).
 - [ ] **G21** **Phase 6 gate, part 3:** Automix uses phrase-aware mix points (G13 counts).
 
+## Part J — 4 decks (Phase 7, P7-01)
+
+- [ ] **J1** Options > **4 decks**. *Expect:* C below A, D below B, the mixer C A | master | B D, four waveform lanes; A and B have a red outline (the keys play them).
+- [ ] **J2** Load tracks on all four decks (drag from the browser onto each deck, or Shift+Tab / Shift+Enter then Tab / Enter). Play all four with the sampler playing a loop and a Code Beat pattern running. *Expect:* no crackles or dropouts; the debug overlay (F12) shows no xruns.
+- [ ] **J3** Shift+Tab. *Expect:* the outline moves to C; Z / X cue and play deck C while M / , still play B. Shift+Enter: the right hand is on D. Hold a pad key on C, press Shift+Tab, let go of the pad: *expect* deck C's pad lets go (nothing stuck).
+- [ ] **J4** Each channel's button under CUE: click it through A -> THRU -> B. *Expect:* with the crossfader hard left, B-side channels go silent, THRU ones don't. Restart the app: the sides are kept.
+- [ ] **J5** Options > 4 decks off while C plays. *Expect:* C and D stop, their decks hide, the keys play A / B again.
+
 ## Part H — Logged sets and the Track Matcher evaluation (Phase 6 gate, P6-13)
 
 These need real DJing. Make sure Options > Track Matcher log > **Log my choices** is ticked.

@@ -5,6 +5,7 @@
 #include "MainLayout.h"
 #include "engine/AudioEngine.h"
 #include "engine/TrackBuffer.h"
+#include "ui/DeckView.h"
 #include "ui/WaveformView.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -54,6 +55,56 @@ TEST_CASE("Layouts: horizontal, vertical and the enlarged browser fit the window
             CHECK(big.browser.getHeight() > v.browser.getHeight());
         }
     }
+}
+
+TEST_CASE("Layouts: 4-deck mode stacks A over C and B over D, four lanes across, nothing overlaps (P7-01)",
+          "[app][layout][4deck]")
+{
+    CHECK(app::LayoutSizes{}.compactDeckHeight == ui::DeckView::kCompactHeight);
+    for (const auto size : {juce::Rectangle<int>(0, 0, 1440, 900), juce::Rectangle<int>(0, 0, 1280, 720),
+                            juce::Rectangle<int>(0, 0, 1920, 1080), juce::Rectangle<int>(0, 0, 1640, 920)})
+    {
+        INFO(size.toString());
+        for (const auto layout : {app::WaveLayout::Horizontal, app::WaveLayout::Vertical})
+        {
+            const auto f = app::computeLayout(size, layout, false, {}, false, true);
+            CHECK(f.fourDecks);
+            CHECK_FALSE(f.wavesVertical); // upright waveforms are 2-deck only
+            CHECK(f.deckA.getBottom() <= f.deckC.getY()); // A above C
+            CHECK(f.deckB.getBottom() <= f.deckD.getY()); // B above D
+            CHECK(f.deckA.getX() == f.deckC.getX());
+            CHECK(f.deckB.getRight() == f.deckD.getRight());
+            CHECK(f.deckA.getRight() < f.mixer.getX());
+            CHECK(f.mixer.getRight() < f.deckB.getX());
+            CHECK(f.mixer.getHeight() >= f.deckA.getHeight() * 2); // the mixer runs down beside both decks
+            // A big window gives each deck its compact height; small ones shrink them a little.
+            if (size.getHeight() >= 900)
+                CHECK(f.deckA.getHeight() >= ui::DeckView::kCompactHeight);
+            CHECK(f.deckA.getHeight() >= 150);
+            // Four lanes across, in order, each at least 30 px; the browser keeps room for rows.
+            const juce::Rectangle<int> lanes[] = {f.waveA, f.waveB, f.waveC, f.waveD};
+            for (int i = 0; i < 4; ++i)
+            {
+                CHECK(lanes[i].getHeight() >= 29); // 4 x 30 less the rounding of the split
+                CHECK(lanes[i].getWidth() > lanes[i].getHeight());
+                if (i > 0)
+                    CHECK(lanes[i - 1].getBottom() <= lanes[i].getY());
+            }
+            CHECK(f.browser.getHeight() >= 100);
+            noOverlaps({f.deckA, f.deckB, f.deckC, f.deckD, f.mixer, f.waveA, f.waveB, f.waveC, f.waveD, f.panel,
+                        f.browser});
+            CHECK(size.contains(f.browser));
+            CHECK(size.contains(f.deckD));
+        }
+        const auto big = app::computeLayout(size, app::WaveLayout::Horizontal, true, {}, false, true);
+        CHECK_FALSE(big.wavesVisible);
+        CHECK(big.deckC.getHeight() > 0);
+        noOverlaps({big.deckA, big.deckB, big.deckC, big.deckD, big.mixer, big.browser});
+    }
+    // 2-deck mode is as before: no C / D.
+    const auto two = app::computeLayout({0, 0, 1440, 900}, app::WaveLayout::Horizontal, false);
+    CHECK(two.deckC.isEmpty());
+    CHECK(two.waveC.isEmpty());
 }
 
 TEST_CASE("Layouts: an upright waveform's column maps down the column onto its time axis; switching while playing",

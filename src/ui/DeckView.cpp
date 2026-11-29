@@ -306,13 +306,34 @@ void DeckView::refresh()
     repaint();
 }
 
+void DeckView::setCompact(bool on)
+{
+    if (compact == on)
+        return;
+    compact = on;
+    resized();
+    repaint();
+}
+
+void DeckView::setKeyFocus(bool on)
+{
+    if (keyFocus == on)
+        return;
+    keyFocus = on;
+    repaint();
+}
+
 void DeckView::resized()
 {
-    auto area = getLocalBounds().reduced(kMargin);
-    tempo.setBounds(area.removeFromRight(kTempoWidth));
-    area.removeFromRight(kMargin);
-    headerArea = area.removeFromTop(46);
-    infoArea = area.removeFromTop(26);
+    // Row heights: full size, or compact for 4-deck mode (P7-01).
+    const int margin = compact ? 5 : kMargin, headerH = compact ? 32 : 46, infoH = compact ? 22 : 26,
+              buttonsH = compact ? 32 : 52, stemsH = compact ? 18 : 24, loopH = compact ? 22 : 28,
+              padH = compact ? 20 : 26, gap = compact ? 3 : 4;
+    auto area = getLocalBounds().reduced(margin);
+    tempo.setBounds(area.removeFromRight(compact ? 34 : kTempoWidth));
+    area.removeFromRight(margin);
+    headerArea = area.removeFromTop(headerH);
+    infoArea = area.removeFromTop(infoH);
     {
         auto tools = infoArea;
         tap.setBounds(tools.removeFromRight(48).reduced(0, 2));
@@ -321,14 +342,14 @@ void DeckView::resized()
         tools.removeFromRight(4);
         mem.setBounds(tools.removeFromRight(52).reduced(0, 2));
     }
-    area.removeFromTop(4);
-    auto buttons = area.removeFromBottom(52);
-    area.removeFromBottom(kMargin);
-    stems.setBounds(area.removeFromBottom(24)); // stems (P6-04)
-    area.removeFromBottom(kMargin);
+    area.removeFromTop(gap);
+    auto buttons = area.removeFromBottom(buttonsH);
+    area.removeFromBottom(margin);
+    stems.setBounds(area.removeFromBottom(stemsH)); // stems (P6-04)
+    area.removeFromBottom(margin);
     {
-        auto loopRow = area.removeFromBottom(28); // loops (P3-03)
-        area.removeFromBottom(kMargin);
+        auto loopRow = area.removeFromBottom(loopH); // loops (P3-03)
+        area.removeFromBottom(margin);
         const int widths[] = {46, 52, 0, 34, 34, 70, 30}; // 0: the rest (LOOP n)
         int fixed = 0;
         for (const int w : widths)
@@ -341,15 +362,15 @@ void DeckView::resized()
         }
     }
     {
-        auto padArea = area.removeFromBottom(2 * 26 + 4); // the pad grid, 2 x 4 like the keys (P3-06)
-        area.removeFromBottom(kMargin);
+        auto padArea = area.removeFromBottom(2 * padH + gap); // the pad grid, 2 x 4 like the keys (P3-06)
+        area.removeFromBottom(margin);
         modeButton.setBounds(padArea.removeFromLeft(72));
         padArea.removeFromLeft(4);
         const int pw = (padArea.getWidth() - 3 * 4) / 4;
         for (int row = 0; row < 2; ++row)
         {
-            auto r = padArea.removeFromTop(26);
-            padArea.removeFromTop(4);
+            auto r = padArea.removeFromTop(padH);
+            padArea.removeFromTop(gap);
             for (int c = 0; c < 4; ++c)
             {
                 pads[static_cast<std::size_t>(row * 4 + c)]->setBounds(r.removeFromLeft(pw));
@@ -359,20 +380,20 @@ void DeckView::resized()
     }
     overviewView->setBounds(area);
 
-    const int w = std::min(96, (buttons.getWidth() - 7 * kMargin - 120) / 6);
+    const int w = std::min(96, (buttons.getWidth() - 7 * margin - 120) / 6);
     cue->setBounds(buttons.removeFromLeft(w));
-    buttons.removeFromLeft(kMargin);
+    buttons.removeFromLeft(margin);
     play.setBounds(buttons.removeFromLeft(w));
-    buttons.removeFromLeft(kMargin);
+    buttons.removeFromLeft(margin);
     sync.setBounds(buttons.removeFromLeft(w));
     reverse.setBounds(buttons.removeFromRight(w));
-    buttons.removeFromRight(kMargin);
+    buttons.removeFromRight(margin);
     slip.setBounds(buttons.removeFromRight(w));
-    buttons.removeFromRight(kMargin);
+    buttons.removeFromRight(margin);
     keyLock.setBounds(buttons.removeFromRight(w + 16));
     // Beat jump between them: < size >.
-    buttons.removeFromLeft(kMargin);
-    buttons.removeFromRight(kMargin);
+    buttons.removeFromLeft(margin);
+    buttons.removeFromRight(margin);
     auto jump = buttons.withSizeKeepingCentre(std::min(buttons.getWidth(), 150), buttons.getHeight());
     const int arrow = jump.getWidth() * 3 / 10;
     jumpBack.setBounds(jump.removeFromLeft(arrow));
@@ -385,26 +406,32 @@ void DeckView::paint(juce::Graphics& g)
     g.setColour(kBackground);
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
 
+    if (keyFocus) // the keyboard's hand plays this deck (P7-01)
+    {
+        g.setColour(kAccent.withAlpha(0.85f));
+        g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), 8.0f, 2.0f);
+    }
+    const float scale = compact ? 0.78f : 1.0f; // P7-01: smaller type on the compact deck
     auto header = headerArea;
     // Deck letter badge.
-    auto badge = header.removeFromLeft(40).reduced(0, 4).toFloat();
+    auto badge = header.removeFromLeft(compact ? 32 : 40).reduced(0, compact ? 2 : 4).toFloat();
     g.setColour(state.playing ? kAccent : kPanel.brighter(0.15f));
     g.fillRoundedRectangle(badge, 6.0f);
     g.setColour(juce::Colours::white);
-    g.setFont(juce::FontOptions(24.0f, juce::Font::bold));
+    g.setFont(juce::FontOptions(24.0f * scale, juce::Font::bold));
     g.drawText(juce::String::charToString(static_cast<juce::juce_wchar>(engine::deckLetter(deck))),
                badge.toNearestInt(), juce::Justification::centred);
     header.removeFromLeft(kMargin);
 
     // BPM block on the right.
-    auto bpmArea = header.removeFromRight(120);
+    auto bpmArea = header.removeFromRight(compact ? 100 : 120);
     g.setColour(kText);
-    g.setFont(juce::FontOptions(26.0f, juce::Font::bold));
+    g.setFont(juce::FontOptions(26.0f * scale, juce::Font::bold));
     // The grid's BPM once the track is analyzed (P2-13 / P2-14), else the tag's.
     g.drawText(formatBpm(state.hasGrid ? state.gridBpm : track ? track->tagBpm : 0.0, state.tempoPercent),
-               bpmArea.removeFromTop(28), juce::Justification::centredRight);
+               bpmArea.removeFromTop(compact ? 20 : 28), juce::Justification::centredRight);
     g.setColour(state.tempoPercent == 0.0 ? kDim : kText);
-    g.setFont(juce::FontOptions(13.0f));
+    g.setFont(juce::FontOptions(13.0f * (compact ? 0.85f : 1.0f)));
     g.drawText(juce::String(state.tempoPercent >= 0.0 ? "+" : "") + juce::String(state.tempoPercent, 2) + " %  (" +
                    juce::String(juce::roundToInt(state.tempoRangePercent)) + ")",
                bpmArea, juce::Justification::centredRight);
@@ -413,10 +440,10 @@ void DeckView::paint(juce::Graphics& g)
     if (const auto key = keyText(); key.isNotEmpty())
     {
         auto keyArea = header.removeFromRight(juce::GlyphArrangement::getStringWidthInt(
-                                                  juce::FontOptions(20.0f, juce::Font::bold), key) + 8);
+                                                  juce::FontOptions(20.0f * scale, juce::Font::bold), key) + 8);
         g.setColour(kText);
-        g.setFont(juce::FontOptions(20.0f, juce::Font::bold));
-        g.drawText(key, keyArea.removeFromTop(28), juce::Justification::centredRight);
+        g.setFont(juce::FontOptions(20.0f * scale, juce::Font::bold));
+        g.drawText(key, keyArea.removeFromTop(compact ? 20 : 28), juce::Justification::centredRight);
         g.setColour(kDim);
         g.setFont(juce::FontOptions(11.0f));
         g.drawText("KEY", keyArea, juce::Justification::centredRight);
@@ -425,13 +452,13 @@ void DeckView::paint(juce::Graphics& g)
 
     // Title / artist.
     g.setColour(kText);
-    g.setFont(juce::FontOptions(18.0f, juce::Font::bold));
+    g.setFont(juce::FontOptions(18.0f * (compact ? 0.85f : 1.0f), juce::Font::bold));
     g.drawText(preview ? previewTitle + "  (loading)"
                : track ? displayTitle(*track)
                        : juce::String("No track - Decks menu to load"),
-               header.removeFromTop(26), juce::Justification::centredLeft, true);
+               header.removeFromTop(compact ? 18 : 26), juce::Justification::centredLeft, true);
     g.setColour(kDim);
-    g.setFont(juce::FontOptions(14.0f));
+    g.setFont(juce::FontOptions(14.0f * (compact ? 0.85f : 1.0f)));
     g.drawText(track ? track->artist : juce::String(), header, juce::Justification::centredLeft, true);
 
     // Times and key lock indicator.
@@ -439,7 +466,7 @@ void DeckView::paint(juce::Graphics& g)
     const double length = state.lengthSamples / sampleRate;
     const double position = state.positionSamples / sampleRate;
     // Monospaced digits so the running time doesn't jitter.
-    g.setFont(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 19.0f, juce::Font::bold));
+    g.setFont(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), compact ? 16.0f : 19.0f, juce::Font::bold));
     g.setColour(kText);
     g.drawText(track ? formatTime(position, false) : juce::String("--:--.-"), info.removeFromLeft(110),
                juce::Justification::centredLeft);

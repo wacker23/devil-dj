@@ -2041,6 +2041,9 @@ void AudioEngine::finishBuses(int numSamples) noexcept
 
 void AudioEngine::apply(const SetParam& command) noexcept
 {
+    // A NaN or infinite value (a UI bug) would silence the channel or the master for good: it is ignored.
+    if (!std::isfinite(command.value))
+        return;
     switch (command.param)
     {
         case ParamId::Crossfader:

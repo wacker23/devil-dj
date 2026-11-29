@@ -1,4 +1,4 @@
-﻿# One Catch2 test executable; sources mirror the src/ module folders.
+# One Catch2 test executable; sources mirror the src/ module folders.
 # Catch2WithMain supplies main(). Tests are registered with ctest per TEST_CASE.
 
 include(Catch)
@@ -88,6 +88,7 @@ target_sources(DevilDJTests PRIVATE
     engine/HeadphoneCueTests.cpp
     engine/HotCueTests.cpp
     engine/LoopTests.cpp
+    engine/FourDeckTests.cpp
     engine/StemPlaybackTests.cpp
     engine/DrumSwapTests.cpp
     engine/SlipTests.cpp

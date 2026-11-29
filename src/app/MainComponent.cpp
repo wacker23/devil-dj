@@ -277,9 +277,13 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
 {
     addAndMakeVisible(deckA);
     addAndMakeVisible(deckB);
+    addChildComponent(deckC); // P7-01: shown in 4-deck mode
+    addChildComponent(deckD);
     addAndMakeVisible(mixer);
     addAndMakeVisible(waveA);
     addAndMakeVisible(waveB);
+    addChildComponent(waveC);
+    addChildComponent(waveD);
     // FX (P3-09): FX1 on deck A, FX2 on deck B, three effects each to start.
     addAndMakeVisible(fxPanel);
     fxPanel.onEffect = [this](int unit, int slot, int type) { chooseEffect(unit, slot, type); };
@@ -598,7 +602,7 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
             const auto& drums = beatProject.patterns[static_cast<std::size_t>(padPattern)].drums;
             for (std::size_t i = 0; i < 8 && i < drums.size(); ++i)
                 padNames[i] = juce::String::fromUTF8(drums[i].name.c_str());
-            for (auto* deck : {&deckA, &deckB})
+            for (auto* deck : {&deckA, &deckB, &deckC, &deckD})
             {
                 deck->setBeatPatternLooks(pos.pattern, queuedPattern);
                 deck->setBeatPadNames(padNames, beatPanel.grid().recording());
@@ -668,8 +672,8 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
     };
     samplerPanel.onBank = [this](int bank)
     {
-        deckA.setSamplerBank(bank);
-        deckB.setSamplerBank(bank);
+        for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
+            deckView(d).setSamplerBank(bank);
         showSequenceLooks();
     };
     mixer.onColorFx = [this](int type)
@@ -709,12 +713,14 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
     libraryBrowser->onSearchDone = [this] { grabKeyboardFocus(); }; // the decks' keys work again
     libraryBrowser->onImportPlaylist = [this](std::optional<std::int64_t> parent) { importPlaylistFile(parent); };
     libraryBrowser->onCheckMissing = [this] { checkMissingFiles(false); };
-    deckA.onGridMenu = [this] { showGridMenu(0); };
-    deckB.onGridMenu = [this] { showGridMenu(1); };
-    deckA.onBeatJump = [this](int direction) { beatJump(0, direction); };
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
     {
-        auto& view = d == 0 ? deckA : deckB;
+        auto& view = deckView(d);
+        view.onGridMenu = [this, d] { showGridMenu(d); };
+        view.onBeatJump = [this, d](int direction) { beatJump(d, direction); };
+        view.onJumpSizeMenu = [this, d] { showJumpSizeMenu(d); };
+        view.onTap = [this, d] { tapTempo(d); };
+        waveView(d).setGridSource([this, d] { return deckGrid(d); });
         view.onHotCuePad = [this, d](int pad, bool down) { padAction(d, pad, false, !down); };
         view.onPadModeMenu = [this, d] { showPadModeMenu(d); };
         view.onPadFxMenu = [this, d](int pad) { showPadFxMenu(d, pad); };
@@ -723,13 +729,6 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
         view.onMemoryPanel = [this, d] { openMemoryPanel(d); };
         view.onLoopButton = [this, d](ui::DeckView::LoopButton b) { loopButton(d, b); };
     }
-    deckB.onBeatJump = [this](int direction) { beatJump(1, direction); };
-    deckA.onJumpSizeMenu = [this] { showJumpSizeMenu(0); };
-    deckB.onJumpSizeMenu = [this] { showJumpSizeMenu(1); };
-    deckA.onTap = [this] { tapTempo(0); };
-    deckB.onTap = [this] { tapTempo(1); };
-    waveA.setGridSource([this] { return deckGrid(0); });
-    waveB.setGridSource([this] { return deckGrid(1); });
     if (libraryDb != nullptr)
     {
         if (auto r = libraryDb->openReader())
@@ -749,7 +748,7 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
                     {
                         flag->store(false);
                         if (safe != nullptr)
-                            for (engine::DeckId d = 0; d < 2; ++d)
+                            for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
                                 safe->reloadGrid(d);
                     });
             });
@@ -798,9 +797,10 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
                                             if (safe != nullptr)
                                                 safe->checkMissingFiles(true); // at start, in the background
                                         });
-    for (auto [target, deck] :
-         {std::pair<ui::TrackDropTarget*, engine::DeckId>{&deckA, 0}, {&deckB, 1}, {&waveA, 0}, {&waveB, 1}})
-        target->onTrackDropped = [this, deck = deck](const juce::File& file) { loadFile(deck, file); };
+    for (engine::DeckId deck = 0; deck < engine::kMaxDecks; ++deck)
+        for (ui::TrackDropTarget* target : {static_cast<ui::TrackDropTarget*>(&deckView(deck)),
+                                            static_cast<ui::TrackDropTarget*>(&waveView(deck))})
+            target->onTrackDropped = [this, deck](const juce::File& file) { loadFile(deck, file); };
     overlay.setExtraLines([this] { return statusLines(); });
     addChildComponent(overlay);       // on top of the decks and waveforms
     addChildComponent(keymapOverlay); // above everything while Ctrl+/ is held
@@ -830,17 +830,17 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
     loader.callbacks.onWaveformPreview = [this](engine::DeckId deck, const juce::File& file,
                                                 std::shared_ptr<const analysis::Waveform> waveform, double)
     {
-        if (deck > 1)
+        if (deck >= engine::kMaxDecks)
             return;
-        (deck == 0 ? waveA : waveB).showPreview(waveform);
-        (deck == 0 ? deckA : deckB).showPreview(waveform, file.getFileNameWithoutExtension());
+        waveView(deck).showPreview(waveform);
+        deckView(deck).showPreview(waveform, file.getFileNameWithoutExtension());
     };
     loader.callbacks.onError = [this](engine::DeckId deck, const juce::File& file, const juce::String& error)
     {
-        if (deck <= 1)
+        if (deck < engine::kMaxDecks)
         {
-            (deck == 0 ? waveA : waveB).clearPreview();
-            (deck == 0 ? deckA : deckB).clearPreview();
+            waveView(deck).clearPreview();
+            deckView(deck).clearPreview();
         }
         if (deck < deckStatus.size())
             deckStatus[deck] = "failed: " + file.getFileName() + " - " + error;
@@ -863,12 +863,13 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
         },
         [](engine::DeckId deck, const juce::String& error)
         { util::logWarning("Stems: deck {}: {}", engine::deckLetter(deck), error.toStdString()); });
-    for (auto* w : {&waveA, &waveB})
-        w->setStemLookup([this](engine::BufferId id) { return registry.getStems(id); });
-    waveA.onContextMenu = [this](double sample) { showPhraseMenu(0, sample); }; // P6-06
-    waveB.onContextMenu = [this](double sample) { showPhraseMenu(1, sample); };
-    deckA.stemStrip().onWaveView = [this](bool on) { waveA.setStemView(on); };
-    deckB.stemStrip().onWaveView = [this](bool on) { waveB.setStemView(on); };
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
+    {
+        auto& w = waveView(d);
+        w.setStemLookup([this](engine::BufferId id) { return registry.getStems(id); });
+        w.onContextMenu = [this, d](double sample) { showPhraseMenu(d, sample); }; // P6-06
+        deckView(d).stemStrip().onWaveView = [this, d](bool on) { waveView(d).setStemView(on); };
+    }
     // Drum Swap (P6-05): the banks need the device rate; loaded as soon as the engine has one.
     drumSwaps = std::make_unique<DrumSwapBank>(DrumSwapBank::defaultFolder());
     drumSwapLoader = std::make_unique<juce::TimedCallback>([this] { loadDrumSwaps(); });
@@ -964,7 +965,7 @@ void MainComponent::registerActions()
                                    mixEditor.perform(static_cast<GA>(a));
                            });
 
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
     {
         const auto cmd = [d](DA a) { return ui::deckCommand(d, a); };
         actions.setHandler(cmd(DA::Cue),
@@ -1043,7 +1044,7 @@ void MainComponent::registerActions()
                                {
                                    if (p == Phase::Repeat)
                                        return;
-                                   (d == 0 ? deckA : deckB).setPadHeld(pad, p == Phase::Press);
+                                   deckView(d).setPadHeld(pad, p == Phase::Press);
                                    padAction(d, pad, false, p == Phase::Release);
                                });
             onPress(cmd(static_cast<DA>(static_cast<int>(DA::PadAlt1) + pad)),
@@ -1206,7 +1207,7 @@ void MainComponent::registerActions()
             {
                 if (padModes[0] == ui::PadMode::HotCue && padModes[1] == ui::PadMode::HotCue)
                     setHotCuePage(1 - hotCuePage);
-                for (engine::DeckId d = 0; d < 2; ++d)
+                for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
                     setPadMode(d, ui::PadMode::HotCue);
             });
     for (const auto [action, mode] : {std::pair{GA::PadModeBeatLoop, ui::PadMode::BeatLoop},
@@ -1219,7 +1220,7 @@ void MainComponent::registerActions()
         onPress(ui::globalCommand(action),
                 [this, mode = mode]
                 {
-                    for (engine::DeckId d = 0; d < 2; ++d)
+                    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
                         setPadMode(d, mode);
                 });
     onPress(ui::globalCommand(GA::Quantize),
@@ -1249,6 +1250,9 @@ void MainComponent::registerActions()
     onPress(ui::globalCommand(GA::BrowserBigger), [this] { toggleBrowserSize(); });
     onPress(ui::globalCommand(GA::BrowserSearch), [this] { libraryBrowser->focusSearch(); });
     onPress(ui::globalCommand(GA::BrowserRemove), [this] { libraryBrowser->removeSelectedFromPlaylist(); });
+    // P7-01: each hand's deck layer (A / C on the left, B / D on the right) - 4-deck mode only.
+    onPress(ui::globalCommand(GA::DeckLayerLeft), [this] { setDeckLayer(0, !keyboard.deckLayer(0)); });
+    onPress(ui::globalCommand(GA::DeckLayerRight), [this] { setDeckLayer(1, !keyboard.deckLayer(1)); });
     for (int stars = 1; stars <= 5; ++stars) // Ctrl+Shift+1..5 (P2-08)
         onPress(ui::globalCommand(static_cast<GA>(static_cast<int>(GA::Rate1) + stars - 1)),
                 [this, stars] { libraryBrowser->rateSelected(stars); });
@@ -1277,7 +1281,7 @@ void MainComponent::registerActions()
             [this]
             {
                 keyboard.releaseAll(); // ends cue previews, bends, glides
-                for (engine::DeckId d = 0; d < 2; ++d)
+                for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
                 {
                     engine.send(engine::PitchBend{d, 0.0});
                     engine.send(engine::ScratchEnd{d});
@@ -1309,7 +1313,7 @@ void MainComponent::sweepHeldKeys()
     }
 
     // Filter sweep (Shift+3 / Shift+4, Shift+9 / Shift+0 held): half the knob range per second.
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
     {
         const int dir = (keyboard.isHeld(ui::deckCommand(d, DA::FilterToHighPass)) ? 1 : 0) -
                         (keyboard.isHeld(ui::deckCommand(d, DA::FilterToLowPass)) ? 1 : 0);
@@ -1385,7 +1389,7 @@ void MainComponent::resetTempo(engine::DeckId deck)
 
 void MainComponent::setTempoRange(double rangePercent)
 {
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
         engine.send(engine::SetTempoRange{d, rangePercent});
 }
 
@@ -1528,7 +1532,7 @@ void MainComponent::exportLoop(engine::DeckId deck)
 
 void MainComponent::loadMemoryCues(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& d = deckGrids[deck];
     const double fileRate = d.fileRate > 0.0 ? d.fileRate : d.bufferRate;
@@ -1553,8 +1557,8 @@ void MainComponent::showMemoryCues(engine::DeckId deck)
             label = juce::String(c.length / rate, 2) + " s";
         rows.push_back({time, c.loop, label, c.colour});
     }
-    (deck == 0 ? deckA : deckB).setMemoryCues(markers);
-    (deck == 0 ? waveA : waveB).setMemoryCues(markers);
+    deckView(deck).setMemoryCues(markers);
+    waveView(deck).setMemoryCues(markers);
     if (auto* panel = memoryPanels[deck].getComponent())
         panel->setRows(std::move(rows), juce::String("Deck ") + engine::deckLetter(deck) + ": memory cues and loops");
 }
@@ -1580,7 +1584,7 @@ void MainComponent::editMemoryCue(engine::DeckId deck, std::function<void(librar
 
 void MainComponent::addMemoryCue(engine::DeckId deck)
 {
-    if (deck >= 2 || !engine.readState().decks[deck].loaded)
+    if (deck >= engine::kMaxDecks || !engine.readState().decks[deck].loaded)
         return;
     const auto& d = deckGrids[deck];
     if (d.trackId == 0)
@@ -1628,7 +1632,7 @@ void MainComponent::callMemoryCue(engine::DeckId deck, const MemoryCue& cue)
 
 void MainComponent::callAdjacentMemoryCue(engine::DeckId deck, int direction)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& s = engine.readState().decks[deck];
     if (!s.loaded)
@@ -1643,7 +1647,7 @@ void MainComponent::callAdjacentMemoryCue(engine::DeckId deck, int direction)
 
 void MainComponent::openMemoryPanel(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     auto panel = std::make_unique<ui::MemoryCuePanel>();
     panel->onCall = [this, deck](int row)
@@ -1679,14 +1683,14 @@ void MainComponent::openMemoryPanel(engine::DeckId deck)
                            true);
     };
     memoryPanels[deck] = panel.get();
-    auto& view = deck == 0 ? deckA : deckB;
+    auto& view = deckView(deck);
     juce::CallOutBox::launchAsynchronously(std::move(panel), view.memButton().getScreenBounds(), nullptr);
     showMemoryCues(deck);
 }
 
 void MainComponent::loadHotCues(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& d = deckGrids[deck];
     const double fileRate = d.fileRate > 0.0 ? d.fileRate : d.bufferRate;
@@ -1701,7 +1705,7 @@ void MainComponent::loadHotCues(engine::DeckId deck)
 void MainComponent::syncHotCues()
 {
     const auto& s = engine.readState();
-    for (engine::DeckId deck = 0; deck < 2; ++deck)
+    for (engine::DeckId deck = 0; deck < engine::kMaxDecks; ++deck)
     {
         const auto& st = s.decks[deck];
         auto& known = hotCues[deck];
@@ -1749,15 +1753,15 @@ void MainComponent::showHotCueLooks(engine::DeckId deck)
         colours[i] = hotCues[deck][i].set ? hotCues[deck][i].colour : defaultHotCueColour(static_cast<int>(i));
         labels[i] = juce::String::fromUTF8(hotCues[deck][i].label.c_str());
     }
-    (deck == 0 ? deckA : deckB).setHotCueLooks(colours, labels);
-    (deck == 0 ? waveA : waveB).setHotCueColours(colours);
+    deckView(deck).setHotCueLooks(colours, labels);
+    waveView(deck).setHotCueColours(colours);
 }
 
 void MainComponent::setHotCuePage(int page)
 {
     hotCuePage = std::clamp(page, 0, 1);
-    deckA.setHotCuePage(hotCuePage);
-    deckB.setHotCuePage(hotCuePage);
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
+        deckView(d).setHotCuePage(hotCuePage);
 }
 
 void MainComponent::chooseEffect(int unit, int slot, int type)
@@ -1773,17 +1777,17 @@ void MainComponent::chooseEffect(int unit, int slot, int type)
 
 void MainComponent::setPadMode(engine::DeckId deck, ui::PadMode mode)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     if ((padModes[deck] == ui::PadMode::Slicer) != (mode == ui::PadMode::Slicer)) // the slicer domain (P3-07)
         engine.send(engine::SetSlicer{deck, mode == ui::PadMode::Slicer, slicerBeats[deck]});
     padModes[deck] = mode;
-    (deck == 0 ? deckA : deckB).setPadMode(mode);
+    deckView(deck).setPadMode(mode);
 }
 
 void MainComponent::padAction(engine::DeckId deck, int pad, bool alternate, bool release)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& state = engine.readState().decks[deck];
     if (padModes[deck] == ui::PadMode::BeatPads) // P4-11: the Beat Maker's drum tracks
@@ -1899,12 +1903,12 @@ void MainComponent::loadDrumSwaps()
 
 void MainComponent::showDrumSwapLooks()
 {
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
     {
         std::array<juce::String, 8> names;
         for (int s = 0; s < DrumSwapBank::kSlots; ++s)
             names[static_cast<std::size_t>(s)] = drumSwaps->slot(d, s).name;
-        (d == 0 ? deckA : deckB).setDrumSwapLooks(names, drumSwaps->multi(d));
+        deckView(d).setDrumSwapLooks(names, drumSwaps->multi(d));
     }
 }
 
@@ -1933,7 +1937,7 @@ void MainComponent::clearDrumSwap(engine::DeckId deck, int slot)
 
 void MainComponent::captureDrumSwap(engine::DeckId deck, int slot, int beats)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& st = engine.readState().decks[deck];
     const auto stems = st.stemsLoaded ? registry.getStems(st.stemsId) : nullptr;
@@ -1987,7 +1991,7 @@ void MainComponent::drumSwapFromBeat(engine::DeckId deck, int slot, int pattern)
 
 void MainComponent::showDrumSwapMenu(engine::DeckId deck, int slot)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& st = engine.readState().decks[deck];
     juce::PopupMenu m;
@@ -2027,7 +2031,7 @@ void MainComponent::showDrumSwapMenu(engine::DeckId deck, int slot)
 
 void MainComponent::captureToSampler(engine::DeckId deck, bool slicer)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& s = engine.readState();
     const auto& st = s.decks[deck];
@@ -2140,8 +2144,8 @@ void MainComponent::showSequenceLooks()
     for (std::size_t i = 0; i < filled.size(); ++i)
         filled[i] = !bank[i].empty();
     const int current = samplerPanel.bank() == sequenceBank ? sequenceIndex : -1;
-    deckA.setSequenceLooks(filled, current);
-    deckB.setSequenceLooks(filled, current);
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
+        deckView(d).setSequenceLooks(filled, current);
 }
 
 void MainComponent::showPanel(int which)
@@ -3421,6 +3425,44 @@ void MainComponent::previewSuggestion(bool down)
     engine.send(engine::Play{d});
 }
 
+void MainComponent::setFourDecks(bool on)
+{
+    if (on == fourDecks)
+        return;
+    fourDecks = on;
+    if (!on)
+    {
+        // Nothing plays where it can't be seen or heard from the keys: C and D stop (their tracks stay loaded).
+        for (engine::DeckId d = 2; d < engine::kMaxDecks; ++d)
+            if (engine.readState().decks[d].playing)
+                engine.send(engine::Pause{d});
+        keyboard.releaseAll(); // a held C / D key ends here
+        keyboard.setDeckLayer(0, false);
+        keyboard.setDeckLayer(1, false);
+    }
+    mixer.setFourChannels(on);
+    showKeyFocus();
+    resized();
+    util::logInfo("4-deck mode {}", on ? "on" : "off");
+    if (onFourDecksChanged)
+        onFourDecksChanged(on);
+}
+
+void MainComponent::setDeckLayer(int hand, bool upper)
+{
+    if (!fourDecks)
+        upper = false;
+    keyboard.setDeckLayer(hand, upper);
+    showKeyFocus();
+}
+
+void MainComponent::showKeyFocus()
+{
+    // In 4-deck mode the deck each hand plays has an outline; in 2-deck mode none does (A and B always).
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
+        deckView(d).setKeyFocus(fourDecks && keyboard.deckLayer(d % 2) == (d >= 2));
+}
+
 void MainComponent::setNextTrackPanel(bool show)
 {
     showNextTrack = show;
@@ -3673,7 +3715,7 @@ void MainComponent::installPadFxBank()
         names[static_cast<std::size_t>(pad)] = app::presetName(p);
         colours[static_cast<std::size_t>(pad)] = app::presetColour(p);
         release[static_cast<std::size_t>(pad)] = p.release;
-        for (engine::DeckId d = 0; d < 2; ++d)
+        for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
         {
             std::unique_ptr<dsp::fx::Effect> fx;
             if (!p.release)
@@ -3687,8 +3729,8 @@ void MainComponent::installPadFxBank()
             engine.send(engine::PadFxCommand{d, static_cast<std::uint8_t>(pad), engine::FxOp::Wet, 0, p.wet});
         }
     }
-    deckA.setPadFxLooks(names, colours, release, padFxBank);
-    deckB.setPadFxLooks(names, colours, release, padFxBank);
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
+        deckView(d).setPadFxLooks(names, colours, release, padFxBank);
 }
 
 void MainComponent::editPadFx(int pad, const app::PadFxPreset& preset)
@@ -3701,7 +3743,7 @@ void MainComponent::editPadFx(int pad, const app::PadFxPreset& preset)
 
 void MainComponent::showPadFxMenu(engine::DeckId deck, int pad)
 {
-    if (deck >= 2 || pad < 0 || pad >= app::kPadFxPads)
+    if (deck >= engine::kMaxDecks || pad < 0 || pad >= app::kPadFxPads)
         return;
     const auto current = padFxPresets[static_cast<std::size_t>(padFxBank)][static_cast<std::size_t>(pad)];
     juce::PopupMenu m;
@@ -3806,12 +3848,12 @@ void MainComponent::showPadFxMenu(engine::DeckId deck, int pad)
                   padFxBank = 1 - padFxBank;
                   installPadFxBank();
               });
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&(deck == 0 ? deckA : deckB).padButton(pad)));
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&deckView(deck).padButton(pad)));
 }
 
 void MainComponent::showPadModeMenu(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     static constexpr const char* keys[] = {"F1",       "F2",       "F3",       "F4",      "Shift+F1",
                                            "Shift+F2", "Shift+F3", "Shift+F4", "no key",   "no key",
@@ -3846,12 +3888,12 @@ void MainComponent::showPadModeMenu(engine::DeckId deck)
                   setHotCuePage(1 - hotCuePage);
                   setPadMode(deck, ui::PadMode::HotCue);
               });
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&(deck == 0 ? deckA : deckB).padModeButton()));
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&deckView(deck).padModeButton()));
 }
 
 void MainComponent::showHotCueMenu(engine::DeckId deck, int pad)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const int slot = hotCuePage * 8 + pad;
     const auto& h = hotCues[deck][static_cast<std::size_t>(slot)];
@@ -3945,10 +3987,11 @@ void MainComponent::trackHistory()
         return;
     const auto& s = engine.readState();
     syncHotCues(); // P3-01: what the pads changed goes into the library
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
     {
         const auto& deck = s.decks[d];
-        choiceTracker.played(d, deck.playing && !deck.cuePreview ? elapsed : 0.0); // P6-11
+        if (d < 2) // the choice log knows A / B (the idle deck while the other plays)
+            choiceTracker.played(d, deck.playing && !deck.cuePreview ? elapsed : 0.0); // P6-11
         const auto played = playTracker.update(d, deck.playing && !deck.cuePreview, elapsed);
         if (!played)
             continue;
@@ -4077,14 +4120,14 @@ void MainComponent::loadStemsFor(engine::DeckId deck, const engine::TrackBuffer&
         return;
     }
     stemLoader->request(deck, registry.find(&track), stemService->folderFor(hash));
-    if (deck < 2 && deckGrids[deck].trackId != 0)
+    if (deck < engine::kMaxDecks && deckGrids[deck].trackId != 0)
         refreshVocals({{deckGrids[deck].trackId, hash}}); // P6-09: its vocal presence on the waveform
 }
 
 void MainComponent::loadMissingStems()
 {
     const auto& s = engine.readState();
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
     {
         const auto& ds = s.decks[d];
         if (!ds.loaded || ds.stemsLoaded || stemLoader->busy(d))
@@ -4368,7 +4411,7 @@ juce::StringArray MainComponent::statusLines()
     lines.add(smartCueStatus()); // P6-07
     lines.add("Mixer: Ctrl+A/S/D, Ctrl+J/K/L kill; hold Shift+3/4, Shift+9/0 filter; Shift+5, Shift+- reset");
     lines.add("Waveforms: drag = scratch (playing) / scrub (paused), wheel = nudge, Ctrl+wheel = zoom");
-    for (const auto* w : {&waveA, &waveB})
+    for (const auto* w : {&waveA, &waveB, &waveC, &waveD})
     {
         const auto f = w->frameStats();
         lines.add(juce::String("   frame: paint ") + juce::String(f.paintMsAverage, 2) + " ms avg, " +
@@ -4559,7 +4602,9 @@ void MainComponent::resized()
     sizes.mixerMinimumHeight = ui::MixerView::kMinimumHeight;
     sizes.mixerPreferredHeight = ui::MixerView::kPreferredHeight;
     sizes.panelHeight = ui::FxPanel::kPreferredHeight;
-    const auto l = app::computeLayout(getLocalBounds(), waveLayout, browserBig, sizes, showNextTrack);
+    sizes.compactDeckHeight = ui::DeckView::kCompactHeight;
+    sizes.mixer4PreferredWidth = ui::MixerView::kPreferredWidth4;
+    const auto l = app::computeLayout(getLocalBounds(), waveLayout, browserBig, sizes, showNextTrack, fourDecks);
     nextTrackPanel.setBounds(l.nextTrack);
     nextTrackPanel.setVisible(!l.nextTrack.isEmpty() && bottomPanel == 0);
     {
@@ -4580,8 +4625,15 @@ void MainComponent::resized()
     }
     deckA.setBounds(l.deckA);
     deckB.setBounds(l.deckB);
+    deckC.setBounds(l.deckC);
+    deckD.setBounds(l.deckD);
+    for (auto* d : {&deckA, &deckB, &deckC, &deckD})
+        d->setCompact(fourDecks);
+    deckC.setVisible(fourDecks);
+    deckD.setVisible(fourDecks);
     mixer.setBounds(l.mixer);
-    for (const auto& [wave, rect] : {std::pair{&waveA, l.waveA}, std::pair{&waveB, l.waveB}})
+    for (const auto& [wave, rect] : {std::pair{&waveA, l.waveA}, std::pair{&waveB, l.waveB},
+                                     std::pair{&waveC, l.waveC}, std::pair{&waveD, l.waveD}})
     {
         if (l.wavesVertical)
         {
@@ -4595,7 +4647,7 @@ void MainComponent::resized()
             wave->setTransform({});
             wave->setBounds(rect);
         }
-        wave->setVisible(l.wavesVisible);
+        wave->setVisible(l.wavesVisible && !rect.isEmpty());
     }
     libraryBrowser->setBounds(l.browser);
     libraryBrowser->setVisible(bottomPanel == 0);
@@ -4668,7 +4720,7 @@ void MainComponent::showDeckKey(engine::DeckId deck)
 {
     if (deck >= deckGrids.size())
         return;
-    (deck == 0 ? deckA : deckB).setTrackKey(deckGrids[deck].musicalKey, keyNotation);
+    deckView(deck).setTrackKey(deckGrids[deck].musicalKey, keyNotation);
 }
 
 void MainComponent::setKeyNotation(util::KeyNotation notation)
@@ -4676,19 +4728,19 @@ void MainComponent::setKeyNotation(util::KeyNotation notation)
     keyNotation = notation;
     if (libraryBrowser != nullptr)
         libraryBrowser->setKeyNotation(notation);
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
         showDeckKey(d);
 }
 
 void MainComponent::keySync(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& s = engine.readState();
-    // The master: the deck leading the clock, else the other deck.
+    // The master: the deck leading the clock, else the other deck of its pair (A-B, C-D).
     int master = s.masterSource;
-    if (master < 0 || master == deck || master >= 2)
-        master = 1 - deck;
+    if (master < 0 || master == deck || master >= engine::kMaxDecks)
+        master = deck ^ 1;
     const auto& m = s.decks[static_cast<std::size_t>(master)];
     const int masterKey = util::heardKey(deckGrids[static_cast<std::size_t>(master)].musicalKey, m.keyLock, m.keyShift,
                                          1.0 + m.tempoPercent / 100.0);
@@ -4701,7 +4753,7 @@ void MainComponent::keySync(engine::DeckId deck)
 
 void MainComponent::shiftKey(engine::DeckId deck, int semitones)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& s = engine.readState().decks[deck];
     engine.send(engine::SetKeyLock{deck, true});
@@ -4720,21 +4772,21 @@ double MainComponent::jumpSize(engine::DeckId deck) const noexcept
 
 void MainComponent::beatJump(engine::DeckId deck, int direction)
 {
-    if (deck < 2)
+    if (deck < engine::kMaxDecks)
         engine.send(engine::BeatJump{deck, direction * jumpSize(deck)});
 }
 
 void MainComponent::stepJumpSize(engine::DeckId deck, int steps)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     jumpSizeIndex[deck] = std::clamp(jumpSizeIndex[deck] + steps, 0, static_cast<int>(std::size(kJumpSizes)) - 1);
-    (deck == 0 ? deckA : deckB).setJumpSizeText(jumpSizeText(jumpSize(deck)));
+    deckView(deck).setJumpSizeText(jumpSizeText(jumpSize(deck)));
 }
 
 void MainComponent::showJumpSizeMenu(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     juce::PopupMenu m;
     m.addSectionHeader("Beat jump size (beats)");
@@ -4860,7 +4912,7 @@ void MainComponent::refreshVocals(std::vector<std::pair<std::int64_t, std::strin
                             return;
                         if (ends && safe->libraryDb != nullptr) // written from here: the app is still there
                             safe->libraryDb->write([id, e = *ends](library::Connection& c) { storeVocalEnds(c, id, e); });
-                        for (engine::DeckId d = 0; d < 2; ++d)
+                        for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
                             if (safe->deckGrids[d].trackId == id)
                             {
                                 safe->deckGrids[d].vocals = shared;
@@ -4895,7 +4947,7 @@ void MainComponent::backfillVocals()
 
 void MainComponent::loadMixPoints(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     auto& d = deckGrids[deck];
     d.mixIn.reset();
@@ -4917,13 +4969,13 @@ void MainComponent::loadMixPoints(engine::DeckId deck)
 
 void MainComponent::showMixPoints(engine::DeckId deck)
 {
-    if (deck < 2)
-        (deck == 0 ? waveA : waveB).setMixPoints(deckGrids[deck].mixIn, deckGrids[deck].mixOut);
+    if (deck < engine::kMaxDecks)
+        waveView(deck).setMixPoints(deckGrids[deck].mixIn, deckGrids[deck].mixOut);
 }
 
 void MainComponent::setMixPoint(engine::DeckId deck, bool out, std::optional<double> sample)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     auto& d = deckGrids[deck];
     if (d.trackId == 0 || d.bufferRate <= 0.0)
@@ -4994,7 +5046,7 @@ void MainComponent::trainCueHabits()
                     util::logInfo("Smart cues: habits {} ({} cued / {} not), answers {} accepted / {} rejected ({:.0f} %)",
                                   habits.trained() ? "learnt" : "not yet (rules only)", habits.positives(),
                                   habits.negatives(), counts.accepted, counts.rejected, 100.0 * counts.rate());
-                    for (engine::DeckId d = 0; d < 2; ++d)
+                    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
                         safe->updateCueSuggestions(d);
                 });
         });
@@ -5002,7 +5054,7 @@ void MainComponent::trainCueHabits()
 
 void MainComponent::updateCueSuggestions(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& d = deckGrids[deck];
     auto& list = cueSuggestions[deck];
@@ -5039,13 +5091,13 @@ void MainComponent::updateCueSuggestions(engine::DeckId deck)
             reasons[static_cast<std::size_t>(s)] = cueReasonName(c.reason);
             marks.push_back({c.seconds * d.bufferRate, juce::String::charToString(static_cast<juce::juce_wchar>('A' + s)) + "?"});
         }
-    (deck == 0 ? deckA : deckB).setCueSuggestions(reasons);
-    (deck == 0 ? waveA : waveB).setCueSuggestions(std::move(marks));
+    deckView(deck).setCueSuggestions(reasons);
+    waveView(deck).setCueSuggestions(std::move(marks));
 }
 
 void MainComponent::answerSuggestion(engine::DeckId deck, int pad, bool accept)
 {
-    if (deck >= 2 || pad < 0 || pad >= 8)
+    if (deck >= engine::kMaxDecks || pad < 0 || pad >= 8)
         return;
     const int k = suggestionPads[deck][static_cast<std::size_t>(pad)];
     if (k < 0 || k >= static_cast<int>(cueSuggestions[deck].size()))
@@ -5105,19 +5157,19 @@ juce::String MainComponent::smartCueStatus() const
 
 void MainComponent::showPhrases(engine::DeckId deck)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& d = deckGrids[deck];
     std::vector<ui::WaveformView::PhraseMark> marks;
     if (d.trackId != 0 && d.bufferRate > 0.0)
         for (const auto& p : d.phrases.phrases)
             marks.push_back({p.startSeconds * d.bufferRate, p.bars, static_cast<float>(p.energy)});
-    (deck == 0 ? waveA : waveB).setPhrases(std::move(marks), d.phrases.edited);
+    waveView(deck).setPhrases(std::move(marks), d.phrases.edited);
     std::vector<float> vox; // P6-09
     if (d.vocals != nullptr)
         for (const double v : vocalPerPhrase(*d.vocals, d.phrases.phrases))
             vox.push_back(static_cast<float>(v));
-    (deck == 0 ? waveA : waveB).setVocals(std::move(vox));
+    waveView(deck).setVocals(std::move(vox));
     updateCueSuggestions(deck); // P6-07: they come from the phrases
 }
 
@@ -5139,7 +5191,7 @@ void MainComponent::savePhrases(engine::DeckId deck, std::vector<library::Stored
 
 void MainComponent::showPhraseMenu(engine::DeckId deck, double sample)
 {
-    if (deck >= 2)
+    if (deck >= engine::kMaxDecks)
         return;
     const auto& d = deckGrids[deck];
     if (d.trackId == 0 || d.bufferRate <= 0.0)
@@ -5277,7 +5329,7 @@ void MainComponent::showGridMenu(engine::DeckId deck)
     const bool hasGrid = !deckGrid(deck).empty();
     const char* keys[][2] = {{"Z", "M"}, {"A", "J"}, {"S", "K"}, {"Q", "U"}, {"W", "I"},
                              {"E", "O"}, {"R", "P"}, {"C", "."},  {"V", "/"}};
-    const auto key = [&](int row) { return juce::String("   (Ctrl+Shift+") + keys[row][deck == 0 ? 0 : 1] + ")"; };
+    const auto key = [&](int row) { return juce::String("   (Ctrl+Shift+") + keys[row][deck % 2] + ")"; };
     const auto add = [&](const juce::String& text, int row, GridEdit edit)
     { m.addItem(text + key(row), hasGrid, false, [this, deck, edit] { editGrid(deck, edit); }); };
     add("Set downbeat here", 0, GridEdit::Downbeat);

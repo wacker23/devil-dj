@@ -14,6 +14,8 @@ namespace devildj::app
 //   Vertical             - the waveforms as two tall columns beside the mixer (time running down), so the browser
 //                          gets their rows.
 //   browserBig (Ctrl+B)  - either layout without the waveforms and the panel: the browser takes their room.
+//   fourDecks (P7-01)    - A above C on the left, B above D on the right (compact decks), the 4-channel mixer
+//                          between them, four waveform lanes across (A, B, C, D); upright waveforms are 2-deck only.
 enum class WaveLayout
 {
     Horizontal,
@@ -24,6 +26,8 @@ struct MainLayout
 {
     juce::Rectangle<int> deckA, deckB, mixer;
     juce::Rectangle<int> waveA, waveB; // in the window; vertical ones are columns (draw them rotated)
+    juce::Rectangle<int> deckC, deckD, waveC, waveD; // P7-01: empty in 2-deck mode
+    bool fourDecks = false;
     bool wavesVisible = true, wavesVertical = false;
     juce::Rectangle<int> panel;                                     // FX / sampler / recorder / automix
     std::array<juce::Rectangle<int>, 4> tabs;                       // its tab buttons
@@ -39,10 +43,13 @@ struct LayoutSizes
     int deckMaxHeight = 326;
     int panelHeight = 96;
     int verticalWaveWidth = 120;
+    int compactDeckHeight = 224;     // ui::DeckView::kCompactHeight (P7-01)
+    int mixer4PreferredWidth = 548;  // ui::MixerView with four channels
+    int minimumBrowserHeight = 140;  // 4-deck mode: the browser keeps ~4 rows, the lanes give way
 };
 
 MainLayout computeLayout(juce::Rectangle<int> window, WaveLayout layout, bool browserBig, const LayoutSizes& sizes = {},
-                         bool nextTrackPanel = false);
+                         bool nextTrackPanel = false, bool fourDecks = false);
 
 // The transform that shows a WaveformView of logical size (length x width) as a column `column` with time running
 // down (a quarter turn clockwise). Give the component bounds (0, 0, column.height, column.width) and this transform.

@@ -11,6 +11,44 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-28 · P7-01 4-deck mode
+- Owner decisions:
+  - Phase 7 starts now; P6-13's report and the Phase 6 gate wait for the logged sets.
+  - Layout: stacked, A above C and B above D.
+  - Keys: a layer key per hand.
+  - A switch, with 2 decks the default.
+- What changed:
+  - Engine: nothing. It already had four deck slots, strips, crossfader sides and FX targets.
+  - `DeckView::setCompact`: shorter rows and smaller type, about 224 px.
+  - `setKeyFocus`: a red outline on the deck the keys play.
+  - `MainLayout`'s `fourDecks`: the stacked decks and four lanes across. Upright waveforms are 2-deck only.
+  - `MixerView`: four channels, C A | master | B D, and a crossfader-side button (A / THRU / B) on every channel.
+  - `KeyboardController::setDeckLayer` / `route`, and the actions `DeckLayerLeft` / `DeckLayerRight`.
+    - Shift+Tab / Shift+Enter flip the hands. These were the reserved "load to C / D" keys; Tab / Enter now load the hand's deck.
+  - `MainComponent`: `deckView(d)` / `waveView(d)`; every per-deck array, loop and guard now covers four decks.
+    - Automix, the matcher's idle deck, the choice log and the two FX units stay A / B.
+    - Key Sync falls back to the deck's pair partner (A-B, C-D).
+  - Drum Swap banks: four decks.
+  - Settings `fourDecks` and `crossfaderAssignC` / `D`, under Options > 4 decks.
+  - Turning the mode off pauses C and D and puts both hands on A / B.
+- Tests / measurements:
+  - Engine: C and D reach the master; each channel's crossfader side holds (A / C sound and B / D are cut with the crossfader left; THRU ignores it; D's fader closes it). Decks C / D don't allocate on the audio thread (Debug).
+  - Done-when: 4 decks (two with key lock) + a sampler loop + code-deck 16ths, block 256 @ 48 kHz: median 0.69 ms, p99 1.25 ms = 23 % of the budget (limit 60 %).
+  - Keys: the layers route A's / B's keys to C / D; a release goes to the pressed deck across a flip; keys bound to C / D are never moved.
+  - Layout: four window sizes, nothing overlaps, A above C, lanes in order, the browser keeps 100+ px.
+  - Mixer: column order, C / D controls reach their channels, the assign button cycles.
+  - In my own instance: the 4-deck screen looked right, and Shift+Tab (sent as a hardware scan code) moved the left hand's outline to C.
+- Bug found by the owner before the commit: no sound at all, while the decks ran and their time moved.
+  - Cause: five arrays in `MainComponent` (smart-cue suggestions, their pads, this session's rejections, memory cues and their panels) were still sized for 2 decks. The 4-deck loops wrote past their end, over Auto Gain's target, which became NaN. Every trim was then NaN, and NaN silenced every channel.
+  - Found by reading Windows' own per-app peak meter (0 from Devil-DJ, 0.97 from the last commit) and logging the engine state.
+  - Fix: the arrays now hold 4 decks.
+  - Guards:
+    - The engine ignores a NaN or infinite `SetParam` (test: a NaN or infinite trim, EQ, filter, fader, master or crossfader leaves the sound unchanged).
+    - The soak test fails when the decks play but their meters stay at zero (before, it passed in silence).
+- Notes / follow-ups:
+  - The browser's LOAD A / LOAD B buttons stay A / B; C / D load by dragging or with the layers.
+  - The window is wider than this laptop's screen (as before P7-01).
+
 ## 2026-11-28 · Touchpad tip (owner report from the manual test, outside the plan)
 - Report: while playing pads and keys, the touchpad didn't work.
 - Cause: not the app. Windows' precision-touchpad palm rejection ("Touchpad sensitivity", AAPThreshold) mutes the touchpad for a moment after every key press. The owner's laptop is at Medium, the Windows default. Devil-DJ's keyboard hook (WH_KEYBOARD, this thread) only sees keys, and the pads take mouse and keys side by side.

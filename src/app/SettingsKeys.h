@@ -32,6 +32,11 @@ inline const SettingKey<int> crossfaderAssignB{"crossfaderAssignB", 2};
 // Show the Debug menu (crash tests, log folder) in Release builds too. Debug builds always show it.
 inline const SettingKey<bool> showDebugMenu{"showDebugMenu", false};
 
+// P7-01: 4-deck mode (off: the 2-deck app) and the crossfader sides of channels C and D (0 A, 1 THRU, 2 B).
+inline const SettingKey<bool> fourDecks{"fourDecks", false};
+inline const SettingKey<int> crossfaderAssignC{"crossfaderAssignC", 0};
+inline const SettingKey<int> crossfaderAssignD{"crossfaderAssignD", 2};
+
 // The touchpad tip at start ("Don't show again"): Windows mutes the touchpad while keys are pressed.
 inline const SettingKey<bool> touchpadTipDismissed{"touchpadTipDismissed", false};
 

@@ -81,6 +81,8 @@ public:
     std::function<void(bool on)> onHighQualityResampling;
     // P3-21: touch mode - everything drawn larger (bigger targets for fingers).
     std::function<void(bool on)> onTouchMode;
+    std::function<void(bool on)> onFourDecks; // P7-01
+    void setFourDecks(bool on) noexcept { fourDecks = on; }
     // P3-23: the layout - waveforms 0 horizontal / 1 vertical, the browser enlarged (Ctrl+B).
     std::function<void(int waveforms, bool bigBrowser)> onLayout;
     std::function<void(bool show)> onNextTrackPanel; // P3-24
@@ -153,6 +155,7 @@ private:
         TempoRange50,
         HighQualityResampling,
         TouchMode,
+        FourDecks,
         LayoutHorizontal,
         LayoutVertical,
         LayoutBigBrowser,
@@ -222,6 +225,7 @@ private:
     bool isolator = false;
     int crossfaderCurve = 0;
     int assign[2] = {0, 2};
+    bool fourDecks = false;
     int cueMixIndex = 2;
     int levelIndex = 0;
 
