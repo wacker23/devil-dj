@@ -156,6 +156,25 @@ private:
     double cachedLatency = 0.0;
     int framesSinceLatency = 1000;
 
+    // P8-03: the waveform bars rendered once into a strip three views wide, at the screen's physical pixels, on a
+    // fixed column grid (absolute column = sample / samples per physical pixel); each frame copies the visible part.
+    // Re-rendered when the view leaves the strip or the zoom, size, scale or waveform changes.
+    struct BarCache
+    {
+        juce::Image image;
+        const analysis::Waveform* wave = nullptr;
+        int points = 0;
+        double spp = 0.0; // samples per physical pixel
+        float scale = 0.0f;
+        int height = 0;
+        long long firstColumn = 0;
+        int columns = 0;
+    } barCache;
+    void renderBars(const analysis::Waveform& w, double sppPhys, long long firstColumn, int columns, int heightPx,
+                    float scale);
+    int idleFrames = 0;           // P8-03: a stopped deck repaints at a sixth of the display rate
+    double lastDrawnPosition = -1.0;
+
     FrameStats stats;
     double lastVBlank = 0.0;
     double paintSum = 0.0, paintMax = 0.0, intervalSum = 0.0;

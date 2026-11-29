@@ -1,5 +1,7 @@
 #include "Settings.h"
 
+#include "DataDir.h"
+
 namespace devildj::app
 {
 
@@ -21,12 +23,15 @@ juce::PropertiesFile::Options makeOptions()
 } // namespace
 
 Settings::Settings()
-    : properties(std::make_unique<juce::PropertiesFile>(makeOptions()))
+    : properties(std::make_unique<juce::PropertiesFile>(defaultFile(), makeOptions()))
 {
 }
 
 juce::File Settings::defaultFile()
 {
+    // P8-03: a test profile (DEVILDJ_PROFILE_DIR) keeps its own settings.
+    if (juce::SystemStats::getEnvironmentVariable("DEVILDJ_PROFILE_DIR", {}).isNotEmpty())
+        return appDataDir().getChildFile("settings.xml");
     return makeOptions().getDefaultFile();
 }
 

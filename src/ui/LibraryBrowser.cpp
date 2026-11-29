@@ -1,4 +1,5 @@
 #include "LibraryBrowser.h"
+#include "util/PaintProfiler.h"
 
 #include "engine/TrackDecoder.h"
 #include "library/Connection.h"
@@ -539,6 +540,7 @@ int LibraryBrowser::getNumRows()
 
 void LibraryBrowser::paintRowBackground(juce::Graphics& g, int row, int width, int height, bool selected)
 {
+    DEVILDJ_PAINT_TIMER("LibraryBrowser paintRowBackground"); // P8-03
     if (selected)
         g.setColour(kAccent.withAlpha(treeFocused ? 0.3f : 0.55f));
     else
@@ -548,6 +550,7 @@ void LibraryBrowser::paintRowBackground(juce::Graphics& g, int row, int width, i
 
 void LibraryBrowser::paintCell(juce::Graphics& g, int row, int column, int width, int height, bool selected)
 {
+    DEVILDJ_PAINT_TIMER("LibraryBrowser paintCell"); // P8-03
     const auto* r = tableModel != nullptr ? tableModel->row(row) : nullptr;
     if (r == nullptr)
         return;
@@ -1318,6 +1321,7 @@ void LibraryBrowser::resized()
 
 void LibraryBrowser::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("LibraryBrowser"); // P8-03
     g.setColour(kBackground);
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
     g.setColour(kAccent.withAlpha(0.8f));

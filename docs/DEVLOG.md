@@ -11,6 +11,29 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P8-03 Performance pass
+- Measuring:
+  - a test profile (`DEVILDJ_PROFILE_DIR`);
+  - a 20,000-track library (the hidden `[makelibrary]` test: 20,000 analyzed tracks with grids, features, 60,000 cues and 60 playlists, 16 MB, written in 2 s);
+  - start-up stage timing to the first frame;
+  - a 4-deck soak with UI frame timing (VBlank intervals: mean, 99th percentile, longest, missed frames) and paint time per component.
+- Results on this laptop (165 Hz 2560x1440 display; the runs were on battery, 26 % and discharging, which slows the CPU between runs):
+  - **Start-up with 20,000 tracks:** the first frame comes 1.0-2.0 s after the process starts, inside the 3 s target. The stages: settings ~0.1-0.2 s, the audio device ~0.3-0.5 s, the library open and its integrity check 0.08 s, the main component (the browser's 20,000 rows) ~0.4-0.9 s.
+  - **Audio, 4 decks with key lock:** no glitches, callback CPU mean 13-22 %, peak 33-46 % of the block time (512-sample buffer).
+  - **Memory, 4 decks:** 731-738 MB with four 4-7 minute tracks, steady over the run.
+  - **UI:** waveform painting was 47 % of the message thread's time (3.04 ms per view, four views a frame).
+    - Each frame drew every pixel column as up to three blended rectangles. Now the bars are rendered once into a cached strip and copied: **0.31 ms per view** in the app, 5 % of the time.
+    - In the 2-deck benchmark (`[.perf]`, 1240 px): 2.09 -> 0.99 ms a frame.
+    - A stopped deck's view repaints at a sixth of the rate.
+    - The frame interval stayed ~22-24 ms (about 44 fps of the 165 Hz display) both before and after, while our own painting fell from ~60 % to ~16 % of the time. The cap is outside our paint code (JUCE's window rendering at 2560x1440, the hybrid GPU, the battery power plan).
+- The soak debug overlay costs 1.9 ms a frame while it is shown (soak runs only).
+- Tests:
+  - the frame meter (intervals, 99th percentile, missed frames, the ring);
+  - the soak test on four decks (it refuses without C / D, then plays all four with key lock and tempos, and pauses all four at the end);
+  - the waveform tests unchanged; the screenshot looks the same (beat lines on the played side slightly dimmer under the veil).
+- During the runs the owner saw four decks playing without sound: my soak runs use `--soak-silent` (master muted, everything still processed), on purpose.
+- TESTPLAN Part U is the owner's check on the gig laptop, plugged in.
+
 ## 2026-11-29 · P8-09 User guide
 - What changed:
   - `docs/user-guide`, written against the app as it is (menu names and keys checked in the code):

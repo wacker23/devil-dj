@@ -1,5 +1,7 @@
 #include "LibraryBackup.h"
 
+#include "DataDir.h"
+
 #include "library/Connection.h"
 #include "library/Database.h"
 #include "library/Migrations.h"
@@ -63,7 +65,7 @@ juce::String checkDatabase(const juce::File& file)
 
 juce::File defaultFolder()
 {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Devil-DJ/backups");
+    return appDataDir().getChildFile("backups"); // P8-03: or the test profile's
 }
 
 juce::Result create(library::Database& db, const juce::File& settingsFile, const juce::File& zip)

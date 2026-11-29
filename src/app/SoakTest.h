@@ -6,6 +6,8 @@
 
 #include <juce_events/juce_events.h>
 
+#include "FrameMeter.h"
+
 #include <functional>
 #include <vector>
 
@@ -31,11 +33,13 @@ public:
         std::function<void(const engine::EngineCommand&)> send;
         std::function<double()> memoryMb; // process private memory
         std::function<double()> now;      // seconds (steady clock)
+        std::function<FrameMeter::Stats()> uiFrames; // P8-03: UI frame timing since the last call (may be empty)
     };
     struct Options
     {
         double minutes = 60.0;
         bool silent = false;
+        int decks = 2; // P8-03: 4 plays decks C and D too (4-deck mode)
     };
     struct Minute
     {
@@ -43,6 +47,7 @@ public:
         std::uint32_t engineXruns = 0, deviceXruns = 0; // during this minute
         float cpuMean = 0.0f, cpuPeak = 0.0f;           // 0..1 of the block budget
         double memoryMb = 0.0;
+        FrameMeter::Stats ui; // P8-03
     };
 
     explicit SoakTest(Hooks hooks);

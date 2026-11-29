@@ -1,4 +1,5 @@
 #include "ui/DebugOverlay.h"
+#include "util/PaintProfiler.h"
 
 #include "util/ProcessStats.h"
 #include "util/RealtimeGuard.h"
@@ -46,6 +47,7 @@ void DebugOverlay::onVBlank(double timestampSeconds)
 
 void DebugOverlay::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("DebugOverlay"); // P8-03
     auto area = getLocalBounds().toFloat();
     g.setColour(juce::Colours::black.withAlpha(0.72f));
     g.fillRoundedRectangle(area, 6.0f);

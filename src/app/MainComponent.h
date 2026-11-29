@@ -26,6 +26,7 @@
 #include "MidiClock.h"
 #include "MidiClockPanel.h"
 #include "SmartSortPanel.h"
+#include "FrameMeter.h"
 #include "BridgePanel.h"
 #include "matcher/Bridge.h"
 #include "ui/NextTrackPanel.h"
@@ -111,6 +112,7 @@ public:
     juce::String librarySummary();
     // P8-04: a short notice for the owner (the audio device went / came back) in the status line, and logged.
     void showNotice(const juce::String& text);
+    bool firstFramePainted = false; // P8-03
     int libraryTrackCount();
     void importToLibrary(const juce::Array<juce::File>& filesOrFolders,
                          std::optional<std::int64_t> playlistParent = std::nullopt);
@@ -677,10 +679,11 @@ public:
 
     // Soak test (P1-20): Options menu, or the command line (--soak=MIN [--soak-silent] [--soak-quit]
     // [--soak-tracks="a.mp3|b.mp3"]). Reports go to Documents\Devil-DJ\Soak.
-    void startSoak(double minutes, bool silent);
+    void startSoak(double minutes, bool silent, int decks = 2);
     void stopSoak();
     // Waits (up to 2 minutes) until decks A and B have tracks, then starts; `quitWhenDone` closes the app after.
-    void startSoakWhenLoaded(double minutes, bool silent, bool quitWhenDone);
+    void startSoakWhenLoaded(double minutes, bool silent, bool quitWhenDone, int decks = 2);
+    FrameMeter uiFrames; // P8-03: VBlank intervals (the soak test reports them)
     static juce::File soakFolder();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)

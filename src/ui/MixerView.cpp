@@ -1,4 +1,5 @@
 #include "MixerView.h"
+#include "util/PaintProfiler.h"
 
 #include "dsp/fx/ColorFx.h"
 
@@ -403,6 +404,7 @@ void MixerView::resized()
 
 void MixerView::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("MixerView"); // P8-03
     g.setColour(kBackground);
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
     const auto& s = engine.readState();

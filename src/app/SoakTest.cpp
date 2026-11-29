@@ -45,10 +45,12 @@ juce::String SoakTest::start(Options o, bool useTimer)
     if (running)
         return "A soak test is already running";
     const auto s = hooks.engineState();
-    if (!s.decks[0].loaded || !s.decks[1].loaded)
-        return "Load a track on deck A and deck B first";
-
     options = o;
+    options.decks = options.decks == 4 ? 4 : 2;
+    for (int d = 0; d < options.decks; ++d)
+        if (!s.decks[static_cast<std::size_t>(d)].loaded)
+            return options.decks == 4 ? "Load a track on decks A, B, C and D first" : "Load a track on deck A and deck B first";
+
     running = true;
     perMinute.clear();
     startTime = minuteStart = hooks.now();
@@ -62,8 +64,10 @@ juce::String SoakTest::start(Options o, bool useTimer)
     loudestDeck = 0.0f;
     startedAt = juce::Time::getCurrentTime().toString(true, true, true, true);
 
-    const double tempo[] = {3.0, -2.0};
-    for (engine::DeckId d = 0; d < 2; ++d)
+    if (hooks.uiFrames)
+        hooks.uiFrames(); // start the frame stats now
+    const double tempo[] = {3.0, -2.0, 1.5, -1.0};
+    for (engine::DeckId d = 0; d < options.decks; ++d)
     {
         hooks.send(engine::SetKeyLock{d, true});
         hooks.send(engine::SetTempo{d, tempo[d]});
@@ -79,7 +83,7 @@ juce::String SoakTest::start(Options o, bool useTimer)
 
 void SoakTest::automate(double t, const engine::EngineState& s)
 {
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < options.decks; ++d)
     {
         const double phase = d * 0.37;
         const auto set = [&](ChannelParam p, double v)
@@ -111,6 +115,8 @@ void SoakTest::closeMinute(double now, const engine::EngineState& s, const engin
     m.cpuMean = cpuSamples > 0 ? static_cast<float>(cpuSum / cpuSamples) : 0.0f;
     m.cpuPeak = cpuPeak;
     m.memoryMb = hooks.memoryMb ? hooks.memoryMb() : 0.0;
+    if (hooks.uiFrames)
+        m.ui = hooks.uiFrames();
     perMinute.push_back(m);
     engineXrunsAtMinute = s.xruns;
     deviceXrunsAtMinute = d.xruns;
@@ -129,7 +135,7 @@ void SoakTest::tick()
     cpuSum += s.cpuLoad;
     ++cpuSamples;
     cpuPeak = std::max({cpuPeak, s.cpuLoad, s.cpuLoadPeak});
-    for (std::size_t d = 0; d < 2; ++d)
+    for (std::size_t d = 0; d < static_cast<std::size_t>(options.decks); ++d)
         if (const auto& ch = s.channels[d]; std::isfinite(ch.peakL) && std::isfinite(ch.peakR))
             loudestDeck = std::max({loudestDeck, ch.peakL, ch.peakR});
     automate(now - startTime, s);
@@ -155,7 +161,7 @@ void SoakTest::finish()
     endTime = now;
 
     // Put the mixer back the way a DJ expects it.
-    for (engine::DeckId d = 0; d < 2; ++d)
+    for (engine::DeckId d = 0; d < options.decks; ++d)
     {
         hooks.send(engine::Pause{d});
         hooks.send(engine::ResetTempo{d});
@@ -206,7 +212,9 @@ juce::String SoakTest::report() const
       << "Device:   " << d.typeName << " / " << d.deviceName << ", " << juce::roundToInt(d.sampleRate) << " Hz, buffer "
       << d.bufferSize << " samples (" << juce::String(d.bufferMs, 1) << " ms), output latency "
       << juce::String(d.totalOutputLatencyMs, 1) << " ms\n"
-      << "Load:     decks A and B playing with key lock (+3 % / -2 %), EQ, filter and crossfader moving\n\n"
+      << "Load:     " << (options.decks == 4 ? "decks A, B, C and D playing with key lock (+3 / -2 / +1.5 / -1 %)"
+                                                : "decks A and B playing with key lock (+3 % / -2 %)")
+      << ", EQ, filter and crossfader moving\n\n"
       << "Result:   "
       << (ok                 ? juce::String("PASS - no glitches")
           : totalXruns() > 0 ? "FAIL - " + juce::String(static_cast<int>(totalXruns())) + " glitches"
@@ -230,14 +238,31 @@ juce::String SoakTest::report() const
           << " %, worst peak " << juce::roundToInt(100.0f * worstPeak) << " % of the block time\n"
           << "Memory:   " << juce::roundToInt(memFirst) << " MB after the first minute, " << juce::roundToInt(memLast)
           << " MB at the end\n";
-    r << "\nminute  engine xruns  driver xruns  cpu mean %  cpu peak %  memory MB\n";
+    if (!perMinute.empty() && perMinute.front().ui.frames > 0)
+    {
+        double worstP99 = 0.0, worstMax = 0.0, meanFrame = 0.0;
+        int slow = 0, frames = 0;
+        for (const auto& m : perMinute)
+        {
+            worstP99 = std::max(worstP99, m.ui.p99Ms);
+            worstMax = std::max(worstMax, m.ui.maxMs);
+            meanFrame += m.ui.meanMs * m.ui.frames;
+            frames += m.ui.frames;
+            slow += m.ui.slow;
+        }
+        r << "UI frames: " << frames << ", mean " << juce::String(meanFrame / std::max(1, frames), 1) << " ms, 99 % within "
+          << juce::String(worstP99, 1) << " ms, longest " << juce::String(worstMax, 1) << " ms, " << slow
+          << " slow (a frame missed)\n";
+    }
+    r << "\nminute  engine xruns  driver xruns  cpu mean %  cpu peak %  memory MB  ui frame p99 ms  slow frames\n";
     for (const auto& m : perMinute)
         r << juce::String(m.index).paddedLeft(' ', 6)
           << juce::String(static_cast<int>(m.engineXruns)).paddedLeft(' ', 14)
           << juce::String(static_cast<int>(m.deviceXruns)).paddedLeft(' ', 14)
           << juce::String(100.0f * m.cpuMean, 1).paddedLeft(' ', 12)
           << juce::String(juce::roundToInt(100.0f * m.cpuPeak)).paddedLeft(' ', 12)
-          << juce::String(juce::roundToInt(m.memoryMb)).paddedLeft(' ', 11) << "\n";
+          << juce::String(juce::roundToInt(m.memoryMb)).paddedLeft(' ', 11)
+          << juce::String(m.ui.p99Ms, 1).paddedLeft(' ', 17) << juce::String(m.ui.slow).paddedLeft(' ', 13) << "\n";
     return r;
 }
 

@@ -1,4 +1,6 @@
 #include "MainComponent.h"
+#include "StartupTimer.h"
+#include "util/PaintProfiler.h"
 
 #include "app/CodeRender.h"
 
@@ -271,7 +273,8 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
     , soak(SoakTest::Hooks{[&audioEngine] { return audioEngine.readState(); }, [&audioService]
                            { return audioService.getStatus(); }, [&audioEngine](const engine::EngineCommand& c)
                            { audioEngine.send(c); }, [] { return util::processMemory().privateMb; },
-                           [] { return juce::Time::getMillisecondCounterHiRes() / 1000.0; }})
+                           [] { return juce::Time::getMillisecondCounterHiRes() / 1000.0; },
+                           [this] { return uiFrames.take(); }})
     , libraryDb(db)
     , libraryBrowser(std::make_unique<ui::LibraryBrowser>(db, artworkFolder(), libraryProblem))
     , overlay([&audioEngine] { return audioEngine.readState(); }, [&audioService] { return audioService.getStatus(); })
@@ -1339,6 +1342,7 @@ void MainComponent::registerActions()
 
 void MainComponent::sweepHeldKeys()
 {
+    uiFrames.frame(juce::Time::getMillisecondCounterHiRes()); // P8-03: called at display rate
     using DA = ui::DeckAction;
     const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
     const double dt = std::clamp(now - lastSweepSeconds, 0.0, 0.1);
@@ -4859,6 +4863,13 @@ juce::StringArray MainComponent::statusLines()
 void MainComponent::paint(juce::Graphics& g)
 {
     g.fillAll(getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId));
+    if (!firstFramePainted) // P8-03: the start-up time, to the first frame on screen
+    {
+        firstFramePainted = true;
+        startup::mark("first frame");
+        util::logInfo("Startup: {} (time since the process started; library: {} tracks)", startup::summary(),
+                      libraryTrackCount());
+    }
 
     // Temporary build-info line; moves to the About box later.
     const auto version = TagLib::runtimeVersion();
@@ -4876,9 +4887,9 @@ juce::File MainComponent::soakFolder()
     return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Devil-DJ/Soak");
 }
 
-void MainComponent::startSoak(double minutes, bool silent)
+void MainComponent::startSoak(double minutes, bool silent, int decks)
 {
-    const auto error = soak.start({minutes, silent});
+    const auto error = soak.start({minutes, silent, decks});
     if (error.isNotEmpty())
     {
         util::logWarning("Soak test not started: {}", error.toStdString());
@@ -4889,6 +4900,7 @@ void MainComponent::startSoak(double minutes, bool silent)
         return;
     }
     util::logInfo("Soak test started: {} min{}", minutes, silent ? " (silent)" : "");
+    util::paintTotals().clear(); // P8-03: the paint profile covers the run only
     if (!overlay.isVisible())
         toggleDebugOverlay(); // show progress
 }
@@ -4898,19 +4910,21 @@ void MainComponent::stopSoak()
     soak.stop();
 }
 
-void MainComponent::startSoakWhenLoaded(double minutes, bool silent, bool quitWhenDone)
+void MainComponent::startSoakWhenLoaded(double minutes, bool silent, bool quitWhenDone, int decks)
 {
     quitAfterSoak = quitWhenDone;
     const double deadline = juce::Time::getMillisecondCounterHiRes() + 120000.0;
     soakWaiter = std::make_unique<juce::TimedCallback>(
-        [this, minutes, silent, deadline]
+        [this, minutes, silent, deadline, decks]
         {
             const auto& s = engine.readState();
-            const bool loaded = s.decks[0].loaded && s.decks[1].loaded;
+            bool loaded = true;
+            for (int d = 0; d < decks; ++d)
+                loaded = loaded && s.decks[static_cast<std::size_t>(d)].loaded;
             if (!loaded && juce::Time::getMillisecondCounterHiRes() < deadline)
                 return;
             soakWaiter->stopTimer();
-            startSoak(minutes, silent);
+            startSoak(minutes, silent, decks);
         });
     soakWaiter->startTimer(500);
 }
@@ -4920,7 +4934,10 @@ void MainComponent::soakFinished(const juce::String& report)
     const auto folder = soakFolder();
     folder.createDirectory();
     const auto file = folder.getChildFile("soak-" + juce::Time::getCurrentTime().formatted("%Y%m%d-%H%M%S") + ".txt");
-    file.replaceWithText(report);
+    // P8-03: where the message thread's paint time went during the run.
+    const auto paints = util::takePaintSummary(soak.elapsedMinutes() * 60.0);
+    file.replaceWithText(report + "\nUI paint time by component: " + juce::String(paints) + "\n");
+    util::logInfo("Soak test UI paints: {}", paints);
     util::logInfo("Soak test finished ({}): {}", soak.passed() ? "pass" : "FAIL", file.getFullPathName().toStdString());
     if (quitAfterSoak)
     {

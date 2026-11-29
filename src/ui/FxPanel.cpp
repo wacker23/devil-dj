@@ -1,4 +1,5 @@
 #include "ui/FxPanel.h"
+#include "util/PaintProfiler.h"
 
 #include <algorithm>
 #include <cmath>
@@ -391,6 +392,7 @@ void FxPanel::resized()
 
 void FxPanel::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("FxPanel"); // P8-03
     g.fillAll(kBackground);
     g.setColour(kPanel.brighter(0.05f));
     for (const auto& a : unitAreas)

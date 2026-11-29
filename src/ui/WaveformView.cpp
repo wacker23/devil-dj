@@ -1,4 +1,5 @@
 #include "WaveformView.h"
+#include "util/PaintProfiler.h"
 
 #include "ui/StemStrip.h"
 #include "ui/WaveformColours.h"
@@ -52,6 +53,41 @@ double WaveformView::displayedPosition(const engine::DeckState& s, double sample
     return std::clamp(pos, 0.0, static_cast<double>(s.lengthSamples));
 }
 
+void WaveformView::renderBars(const analysis::Waveform& w, double sppPhys, long long firstColumn, int columns,
+                              int heightPx, float scale)
+{
+    auto& c = barCache;
+    if (!c.image.isValid() || c.image.getWidth() != columns || c.image.getHeight() != heightPx)
+        c.image = juce::Image(juce::Image::ARGB, columns, heightPx, true);
+    else
+        c.image.clear(c.image.getBounds());
+    c.wave = &w;
+    c.points = w.numPoints();
+    c.spp = sppPhys;
+    c.scale = scale;
+    c.height = heightPx;
+    c.firstColumn = firstColumn;
+    c.columns = columns;
+    juce::Graphics ig(c.image);
+    const float mid = static_cast<float>(heightPx) * 0.5f;
+    const float half = mid - 3.0f * scale;
+    const double pointsPerColumn = sppPhys / w.samplesPerPoint;
+    const int numPoints = w.numPoints();
+    for (int k = 0; k < columns; ++k)
+    {
+        const double from = static_cast<double>(firstColumn + k) * sppPhys / w.samplesPerPoint;
+        const auto first = static_cast<int>(std::floor(from));
+        const int last = std::max(first, static_cast<int>(std::floor(from + pointsPerColumn)) - 1);
+        if (last < 0 || first >= numPoints)
+            continue;
+        float peaks[3] = {};
+        for (int p = std::max(0, first); p <= std::min(last, numPoints - 1); ++p)
+            for (int b = 0; b < 3; ++b)
+                peaks[b] = std::max(peaks[b], w.peak[static_cast<std::size_t>(b)][static_cast<std::size_t>(p)]);
+        drawBandColumn(ig, static_cast<float>(k), 1.0f, mid, half, peaks, 0.95f);
+    }
+}
+
 void WaveformView::onVBlank()
 {
     const double now = uiClockSeconds();
@@ -71,11 +107,21 @@ void WaveformView::onVBlank()
         cachedLatency = latency();
         framesSinceLatency = 0;
     }
-    repaint();
+    // P8-03: a moving deck every frame; a still one when its position changed, else a sixth of the frames (cues,
+    // loops and the like still show within a few frames).
+    const auto& s = engine.readState().decks[deck];
+    const bool moving = s.playing || s.scratching || dragging;
+    if (moving || s.positionSamples != lastDrawnPosition || ++idleFrames >= 6)
+    {
+        idleFrames = 0;
+        lastDrawnPosition = s.positionSamples;
+        repaint();
+    }
 }
 
 void WaveformView::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("WaveformView"); // P8-03
     const double started = juce::Time::getMillisecondCounterHiRes();
     const auto& es = engine.readState();
     const auto& s = es.decks[deck];
@@ -94,8 +140,6 @@ void WaveformView::paint(juce::Graphics& g)
     const auto area = getLocalBounds().toFloat();
     g.fillAll(kBackground);
     const float centreX = std::round(area.getCentreX());
-    const float mid = area.getCentreY();
-    const float half = area.getHeight() * 0.5f - 3.0f;
 
     if (preview != nullptr && s.bufferId != previewOver)
         preview.reset(); // the loaded track is on the deck now
@@ -183,20 +227,33 @@ void WaveformView::paint(juce::Graphics& g)
             }
         }
 
-        // Bars: each pixel column shows the loudest points under it (or, zoomed in, the point it falls in).
-        const int numPoints = drawStems ? 0 : w.numPoints();
-        for (int x = 0; x < width; ++x)
+        // Bars: each physical pixel column shows the loudest points under it (or, zoomed in, the point it falls in).
+        // P8-03: from the cached strip (one image copy a frame instead of thousands of blended rectangles); what is
+        // already played is dimmed by a veil, as the old per-column alpha did (0.95 -> 0.55).
+        juce::ignoreUnused(pointsPerPixel);
+        if (!drawStems && w.numPoints() > 0)
         {
-            const double from = (leftSample + x * spp) / w.samplesPerPoint;
-            const auto first = static_cast<int>(std::floor(from));
-            const int last = std::max(first, static_cast<int>(std::floor(from + pointsPerPixel)) - 1);
-            if (last < 0 || first >= numPoints)
-                continue;
-            float peaks[3] = {};
-            for (int p = std::max(0, first); p <= std::min(last, numPoints - 1); ++p)
-                for (int b = 0; b < 3; ++b)
-                    peaks[b] = std::max(peaks[b], w.peak[static_cast<std::size_t>(b)][static_cast<std::size_t>(p)]);
-            drawBandColumn(g, static_cast<float>(x), 1.0f, mid, half, peaks, x < centreX ? 0.55f : 0.95f);
+            const float scale = std::max(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+            const double sppPhys = spp / scale;
+            const int viewColumns = static_cast<int>(std::ceil(width * scale)) + 1;
+            const int heightPx = std::max(1, static_cast<int>(std::lround(getHeight() * scale)));
+            const auto leftColumn = static_cast<long long>(std::floor(leftSample / sppPhys));
+            auto& c = barCache;
+            const bool valid = c.image.isValid() && c.wave == &w && c.points == w.numPoints() && c.spp == sppPhys &&
+                               c.scale == scale && c.height == heightPx && leftColumn >= c.firstColumn &&
+                               leftColumn + viewColumns <= c.firstColumn + c.columns;
+            if (!valid)
+                renderBars(w, sppPhys, leftColumn - viewColumns, 3 * viewColumns, heightPx, scale);
+            const auto srcX = static_cast<int>(leftColumn - c.firstColumn);
+            // The strip's column k starts at sample (firstColumn + k) * sppPhys: shift by the fraction of a column.
+            // Snapped to a physical pixel, so the copy is a plain blit (no filtering).
+            const auto shift = std::round(static_cast<float>((static_cast<double>(leftColumn) * sppPhys - leftSample) / spp) * scale) / scale;
+            const auto visible = c.image.getClippedImage({srcX, 0, viewColumns, heightPx}); // shares the pixels
+            g.drawImage(visible, juce::Rectangle<float>(shift, 0.0f, static_cast<float>(viewColumns) / scale,
+                                                        static_cast<float>(getHeight())),
+                        juce::RectanglePlacement::stretchToFit, false);
+            g.setColour(kBackground.withAlpha(0.42f));
+            g.fillRect(juce::Rectangle<float>(0.0f, 0.0f, centreX, area.getHeight()));
         }
 
         drawnLeftSample = leftSample;

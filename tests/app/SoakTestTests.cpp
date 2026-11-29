@@ -214,3 +214,27 @@ TEST_CASE("Process memory is reported", "[util][soak]")
     CHECK(m.privateMb > 1.0);
     CHECK(m.workingSetMb > 1.0);
 }
+
+TEST_CASE("Soak test: four decks (P8-03) - all of them play with key lock", "[app][soak]")
+{
+    Rig rig(40.0);
+    CHECK(rig.soak.start({1.0, true, 4}, false) == "Load a track on decks A, B, C and D first");
+    auto c = tone(40.0, 440.0), d = tone(40.0, 550.0);
+    rig.engine.send(engine::LoadTrack{2, c.get(), 3});
+    rig.engine.send(engine::LoadTrack{3, d.get(), 4});
+    rig.process(2);
+    REQUIRE(rig.soak.start({1.0, true, 4}, false).isEmpty());
+    rig.run(1.0);
+    const double tempo[] = {3.0, -2.0, 1.5, -1.0};
+    for (int deck = 0; deck < 4; ++deck)
+    {
+        CHECK(rig.deck(deck).playing);
+        CHECK(rig.deck(deck).keyLock);
+        CHECK(rig.deck(deck).tempoPercent == tempo[deck]);
+    }
+    rig.soak.stop();
+    rig.process(2); // the engine applies the pauses
+    CHECK(rig.soak.report().contains("decks A, B, C and D playing"));
+    for (int deck = 0; deck < 4; ++deck)
+        CHECK(!rig.deck(deck).playing); // finish() pauses all four
+}

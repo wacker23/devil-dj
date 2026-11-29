@@ -1,4 +1,5 @@
 #include "ui/NextTrackPanel.h"
+#include "util/PaintProfiler.h"
 
 #include "util/MusicalKey.h"
 
@@ -149,6 +150,7 @@ void NextTrackPanel::resized()
 
 void NextTrackPanel::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("NextTrackPanel"); // P8-03
     g.fillAll(kBackground);
     if (current.rows.empty())
     {

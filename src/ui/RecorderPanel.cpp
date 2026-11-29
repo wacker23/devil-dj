@@ -1,4 +1,5 @@
 #include "ui/RecorderPanel.h"
+#include "util/PaintProfiler.h"
 
 #include <cmath>
 
@@ -134,6 +135,7 @@ void RecorderPanel::resized()
 
 void RecorderPanel::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("RecorderPanel"); // P8-03
     g.fillAll(kBackground);
     const auto& s = engine.readState();
     const double rate = s.sampleRate > 0.0 ? s.sampleRate : 48000.0;

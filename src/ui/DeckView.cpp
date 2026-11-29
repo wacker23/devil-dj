@@ -1,4 +1,5 @@
 #include "DeckView.h"
+#include "util/PaintProfiler.h"
 
 #include "ui/WaveformColours.h"
 
@@ -403,6 +404,7 @@ void DeckView::resized()
 
 void DeckView::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("DeckView"); // P8-03
     g.setColour(kBackground);
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
 

@@ -46,6 +46,8 @@ target_sources(DevilDJTests PRIVATE
     app/PhraseEditTests.cpp
     app/TrackEditTests.cpp
     app/OnboardingTests.cpp
+    app/FrameMeterTests.cpp
+    app/PerfLibraryTests.cpp
     app/MidiClockTests.cpp
     app/SmartCueTests.cpp
     app/TouchpadCheckTests.cpp

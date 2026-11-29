@@ -393,6 +393,17 @@ Waveform cache format `.wfm` (P2-17, `analysis/WaveformCache`): header (magic `D
 - `MainComponent` hosts layout areas: top (deck A, mixer, deck B), centre (waveforms), bottom (browser / Beat Maker / Code Beat tabs), side panels (sampler, FX, next-track).
 - Library browser (`ui::LibraryBrowser`): tree (Collection, Playlists, Smart playlists, History, Folders) + a `juce::TableListBox` fed by `ui::TrackTableModel`, which reads only the ordered id list on a sort / source change and the rows a page of 200 at a time when first painted (32 pages kept). It owns the UI's read-only connection and refreshes from the database change notifications (posted to the message thread). Imports run on a worker thread (`MainComponent::importToLibrary`). Search / filters (`ui::TrackFilter`) become one query: a join on `tracks_fts MATCH` (quoted prefix words) plus BPM / key / rating / colour / genre / tag conditions. Reader connections use memory-mapped reads, a 32 MB page cache and in-memory sorting. Smart playlists keep their rules as JSON in `playlists.rule_json` (`library::SmartRules`: field / operator / value, all or any); `library::toSql` turns them into a condition on `tracks t` each time the playlist is shown, so it is always current (track, tag and rule changes refresh it).
 - All user actions go through `ui::ActionDispatcher::perform(CommandId, ActionPhase)`; components, `KeyboardController`, MIDI Learn and the phone remote all call it.
+- As built (P8-03), performance:
+  - Measuring:
+    - `DEVILDJ_PROFILE_DIR` points the library, settings and backups at a test profile (`app/DataDir.h`).
+    - The hidden `[makelibrary]` test writes a 20,000-track library into one.
+    - `app/StartupTimer` logs each start-up stage from process creation to the first frame.
+    - The soak test takes `--soak-tracks` with 4 files to play all four decks. It reports UI frame timing (`app/FrameMeter`, the VBlank intervals) and the paint time per component (`util/PaintProfiler`, `DEVILDJ_PAINT_TIMER` in each `paint()`).
+    - `build/perf_run.ps1` runs it all on my instance (not committed: it names local folders).
+  - WaveformView:
+    - The bars are rendered into a strip three views wide at physical pixels, on a fixed column grid; each frame copies the visible window (pixel-snapped, so a plain blit) and veils the played half.
+    - It re-renders when the view leaves the strip or the zoom, size, scale or waveform changes. The stems view still draws per column.
+    - A stopped deck's view repaints at a sixth of the display rate.
 - As built (P8-09), the user guide:
   - `docs/user-guide/*.md` is the source. `tools/make_user_guide.py` (no dependencies) writes the HTML pages into `build/installer/user-guide`, and the installer puts them in `{app}\user-guide` with a Start menu entry.
   - Options > User guide opens the installed `index.html`, or in a build from source the generated pages, else the Markdown.

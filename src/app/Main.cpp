@@ -1,4 +1,5 @@
 #include "AppMenu.h"
+#include "DataDir.h"
 #include "AudioSettingsWindow.h"
 #include "LibraryBackup.h"
 #include "MainComponent.h"
@@ -6,6 +7,7 @@
 #include "Settings.h"
 #include "SettingsKeys.h"
 #include "OnboardingWizard.h"
+#include "StartupTimer.h"
 #include "TouchpadCheck.h"
 
 #include "engine/AudioDeviceService.h"
@@ -65,6 +67,7 @@ public:
 
     void initialise(const juce::String& commandLine) override
     {
+        startup::mark("process to initialise");
         startDiagnostics();
 
         lookAndFeel.setColourScheme(juce::LookAndFeel_V4::getDarkColourScheme());
@@ -79,15 +82,20 @@ public:
         const auto recovered = backup::recoverDamaged(libraryFile(), backup::defaultFolder());
 
         settings = std::make_unique<Settings>();
+        startup::mark("settings");
         util::logInfo("Settings: {}", settings->getFile().getFullPathName().toStdString());
 
         startAudio();
+        startup::mark("audio");
         const juce::String libraryProblem = openLibrary();
+        startup::mark("library open");
 
         auto content = std::make_unique<MainComponent>(*engine, *audio, *loader, *registry, database.get(),
                                                        libraryProblem);
         mainComponent = content.get();
+        startup::mark("main component");
         mainWindow = std::make_unique<MainWindow>(getApplicationName(), *settings, std::move(content));
+        startup::mark("window");
         mainComponent->grabKeyboardFocus();
         if (pendingAudioNotice.isNotEmpty())
             mainComponent->showNotice(std::exchange(pendingAudioNotice, {}));
@@ -359,6 +367,7 @@ public:
         if (recovered.isNotEmpty())
             juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "The library was damaged", recovered);
         startAutomaticBackup();
+        startup::mark("initialised");
         // Not for unattended runs (a soak test or an import from the command line).
         const bool unattended = commandLine.contains("--soak") || commandLine.contains("--import");
         // P8-02: the setup guide on a fresh install (an empty library); a library that already has tracks is set up.
@@ -650,10 +659,14 @@ public:
         if (buffer > 0) // saved like a change on the settings page
             if (const auto error = audio->setBufferSize(buffer); error.isNotEmpty())
                 util::logWarning("Soak test: buffer {} not available: {}", buffer, error.toStdString());
-        for (int d = 0; d < std::min(2, tracks.size()); ++d)
+        // P8-03: four tracks play four decks (4-deck mode).
+        const int decks = tracks.size() >= 4 ? 4 : 2;
+        if (decks == 4 && !mainComponent->fourDeckMode())
+            mainComponent->setFourDecks(true);
+        for (int d = 0; d < std::min(decks, tracks.size()); ++d)
             mainComponent->loadFile(static_cast<engine::DeckId>(d), juce::File(tracks[d]));
-        util::logInfo("Soak test requested on the command line: {} min", minutes);
-        mainComponent->startSoakWhenLoaded(minutes, silent, quit);
+        util::logInfo("Soak test requested on the command line: {} min, {} decks", minutes, decks);
+        mainComponent->startSoakWhenLoaded(minutes, silent, quit, decks);
     }
 
     // --import="C:\Music\Folder" (P2-04): adds a folder (or file) to the library at start, like IMPORT.
@@ -721,9 +734,7 @@ private:
     // The library (ARCHITECTURE §8): %APPDATA%\Devil-DJ\library.db. Returns a problem to show, or empty.
     static juce::File libraryFile()
     {
-        return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-            .getChildFile("Devil-DJ")
-            .getChildFile("library.db");
+        return appDataDir().getChildFile("library.db"); // P8-03: or the test profile's
     }
 
     juce::String openLibrary()

@@ -563,7 +563,7 @@ Spec: `docs/CODEBEAT_SPEC.md`. The pattern language is written from scratch in p
 
 - [ ] **P8-01 Visual identity** — own logo, icon set, colour themes (dark/light), typography; no third-party DJ brand resemblance. Done when: owner approves.
 - [x] **P8-02 Onboarding** — first-run wizard: audio device + headphone mode, music folder import, keymap tour.
-- [ ] **P8-03 Performance pass** — profile audio callback, UI frame time, startup time (< 3 s with 20k tracks), memory with 4 decks.
+- [x] **P8-03 Performance pass** — profile audio callback, UI frame time, startup time (< 3 s with 20k tracks), memory with 4 decks.
 - [x] **P8-04 Reliability pass** — fuzz file decoding with corrupt files, DB corruption recovery, unplugging the audio device mid-set (auto-recover).
 - [ ] **P8-05 Accessibility + localization** — keyboard focus order, UI scale setting, strings in a table; English + Korean UI.
 - [x] **P8-06 Installer** — Inno Setup script, per-user install, file associations for `.ddjbeat`, uninstaller keeps the library unless asked.

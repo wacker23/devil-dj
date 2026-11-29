@@ -1,4 +1,5 @@
 #include "ui/SamplerPanel.h"
+#include "util/PaintProfiler.h"
 
 #include "dsp/fx/ColorFx.h"
 
@@ -297,6 +298,7 @@ void SamplerPanel::resized()
 
 void SamplerPanel::paint(juce::Graphics& g)
 {
+    DEVILDJ_PAINT_TIMER("SamplerPanel"); // P8-03
     g.fillAll(kBackground);
     const auto& s = engine.readState();
     g.setFont(juce::FontOptions(10.0f));

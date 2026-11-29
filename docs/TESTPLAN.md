@@ -162,6 +162,14 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part U — Performance (Phase 8, P8-03)
+
+On the laptop you'll play on, plugged in, with the power plan you'll use at a gig:
+
+- [ ] **U1** Start Devil-DJ with your full library. *Expect:* the window is ready in under 3 seconds. The log (`%LOCALAPPDATA%\Devil-DJ\logs`) has a "Startup: ..." line with each stage's time.
+- [ ] **U2** Options > 4 decks, a track on each deck, all playing with key lock, and the waveforms move smoothly. Then start Devil-DJ with `--debug-menu` and use Debug > Soak test > Run for 5 minutes, with tracks on A and B. *Expect:* PASS, and the report (Documents\Devil-DJ\Soak) shows audio CPU, memory, UI frames and paint time.
+- [ ] **U3** The same on battery. *Expect:* it still passes (Windows slows the CPU on battery; a bigger buffer helps if it doesn't).
+
 ## Part T — User guide (Phase 8, P8-09)
 
 - [ ] **T1** Options > User guide (and, after installing, Start menu > Devil-DJ user guide). *Expect:* the guide opens in your web browser; its links go between the six pages.
