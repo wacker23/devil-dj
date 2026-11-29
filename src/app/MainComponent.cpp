@@ -3084,6 +3084,30 @@ void MainComponent::beatProjectChanged()
     }
 }
 
+int MainComponent::libraryTrackCount()
+{
+    if (gridReader == nullptr)
+        return 0;
+    auto* st = gridReader->prepare("SELECT COUNT(*) FROM tracks WHERE missing = 0");
+    const int n = st != nullptr && st->step() ? static_cast<int>(st->getInt(0)) : 0;
+    if (st != nullptr)
+        st->reset();
+    return n;
+}
+
+juce::String MainComponent::librarySummary()
+{
+    const int n = libraryTrackCount();
+    juce::String text = n == 0 ? juce::String("The library is empty") : "The library has " + juce::String(n) + (n == 1 ? " track" : " tracks");
+    if (isImporting())
+        text << " - importing...";
+    if (analysisService != nullptr)
+        if (const auto s = analysisService->status(); !s.idle())
+            text << " - analyzing " << juce::String(std::min(s.done + s.failed + 1, s.done + s.failed + s.running + s.queued)) << " of "
+                 << juce::String(s.done + s.failed + s.running + s.queued);
+    return text;
+}
+
 juce::String MainComponent::openBeatProject(const juce::File& file)
 {
     auto loaded = beatmaker::loadProject(file.getFullPathName().toWideCharPointer());

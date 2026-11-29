@@ -56,6 +56,8 @@ inline const SettingKey<int> crossfaderAssignD{"crossfaderAssignD", 2};
 
 // The touchpad tip at start ("Don't show again"): Windows mutes the touchpad while keys are pressed.
 inline const SettingKey<bool> touchpadTipDismissed{"touchpadTipDismissed", false};
+// P8-02: the first-run setup guide was shown (or the library already had tracks when this build first ran).
+inline const SettingKey<bool> onboardingDone{"onboardingDone", false};
 
 // Folder shown in the temporary file browser (P1-18). Empty = the Music folder.
 inline const SettingKey<juce::String> browserFolder{"browserFolder", {}};

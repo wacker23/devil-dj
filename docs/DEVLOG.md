@@ -11,6 +11,20 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P8-02 Onboarding
+- What changed:
+  - `app/OnboardingWizard`, the first-run setup guide, with step markers, BACK / NEXT / SKIP SETUP:
+    - Welcome.
+    - Sound: the real audio settings page - device, headphone mode, test tones.
+    - Music: add the Music folder, or choose one, with the library's track and analysis count.
+    - Keys: the live keymap picture and 16 starter keys from the bindings in use.
+    - Done: what to try first, and where the rest is.
+  - It opens by itself on a fresh install (no `onboardingDone`, empty library), once; an existing library just sets the key. Options > Setup guide opens it any time. The first-run touchpad tip waits until it closes.
+  - Main's audio settings hooks are shared by the menu and the guide (`audioCallbacks()`). `MainComponent::librarySummary()` / `libraryTrackCount()` / `keyBindings()` are new.
+- Tests: the starter keys from the default keymap and from a changed one (F5 shown for Play), the empty keymap; the step flow and which page is shown at each step, the music import and chooser hooks, SKIP and START PLAYING; no audio page.
+- Checked here: each step drawn by the hidden `[snapshot]` test. That fixed the Music page: its intro was squeezed onto one line, and the hint ran under a button.
+- Not checked here: the real audio settings page inside the guide on this PC's screen, and a real first run - TESTPLAN Part R.
+
 ## 2026-11-29 · P8-06 Installer
 - What changed:
   - `installer/DevilDJ.iss` (Inno Setup 6):

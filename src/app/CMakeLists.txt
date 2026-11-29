@@ -83,6 +83,8 @@ target_sources(devildj_app_core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/BridgePanel.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/SmartSortPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/SmartSortPanel.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/OnboardingWizard.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/OnboardingWizard.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/PhraseEdit.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/PhraseEdit.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/DrumSwapBank.cpp"

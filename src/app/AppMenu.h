@@ -110,6 +110,7 @@ public:
     std::function<void()> onMicrophone; // P7-03
     std::function<void()> onMidiClock;  // P7-05
     std::function<void()> onTouchpadTip; // the touchpad and the keyboard pads together
+    std::function<void()> onSetupGuide;  // P8-02: the first-run wizard again
     std::function<void()> onOpenKeymapFolder;
     std::function<void(double minutes)> onSoakTest; // 0 = stop
     std::function<void(int deck)> onToggleKeyLock;
@@ -182,6 +183,7 @@ private:
         Soak5,
         SoakStop,
         TouchpadTip,
+        SetupGuide,
         KeyLockA,
         KeyLockB,
         CrashUiThread,

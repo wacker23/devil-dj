@@ -5,6 +5,7 @@
 #include "MainWindow.h"
 #include "Settings.h"
 #include "SettingsKeys.h"
+#include "OnboardingWizard.h"
 #include "TouchpadCheck.h"
 
 #include "engine/AudioDeviceService.h"
@@ -210,19 +211,8 @@ public:
         menu->onImportLibrary = [this] { mainComponent->importOtherLibrary(); };
         menu->onCheckMissing = [this] { mainComponent->checkMissingFiles(false); };
         menu->onRelocate = [this] { mainComponent->relocateMissingFiles(); };
-        menu->onAudioSettings = [this]
-        {
-            AudioSettingsComponent::Callbacks callbacks;
-            callbacks.getLayout = [this] { return currentLayout(); };
-            callbacks.setLayout = [this](engine::OutputLayout layout) { applyOutputLayout(layout, true); };
-            callbacks.cueDevice = cueDevice.get();
-            callbacks.setCueDevice = [this](const juce::String& name)
-            {
-                settings->set(keys::cueDevice, name);
-                return openCueDevice();
-            };
-            showAudioSettingsWindow(*audio, *engine, std::move(callbacks), mainWindow.get());
-        };
+        menu->onAudioSettings = [this] { showAudioSettingsWindow(*audio, *engine, audioCallbacks(), mainWindow.get()); };
+        menu->onSetupGuide = [this] { showSetupGuide(false); }; // P8-02
         menu->onToggleDebugOverlay = [this] { mainComponent->toggleDebugOverlay(); };
         menu->onToggleTestTone = [this] { mainComponent->toggleTestTone(); };
         menu->onLoadTrack = [this](int deck) { mainComponent->chooseTrackForDeck(static_cast<engine::DeckId>(deck)); };
@@ -363,10 +353,69 @@ public:
             juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Library restored", restored);
         startAutomaticBackup();
         // Not for unattended runs (a soak test or an import from the command line).
-        if (!commandLine.contains("--soak") && !commandLine.contains("--import") &&
-            touchpad::showAtStart(touchpad::readSensitivity(), settings->get(keys::touchpadTipDismissed)))
+        const bool unattended = commandLine.contains("--soak") || commandLine.contains("--import");
+        // P8-02: the setup guide on a fresh install (an empty library); a library that already has tracks is set up.
+        bool guide = false;
+        if (!unattended && !settings->get(keys::onboardingDone))
+        {
+            guide = mainComponent->libraryTrackCount() == 0;
+            settings->set(keys::onboardingDone, true); // shown once, however it is closed
+        }
+        if (guide)
+            juce::Timer::callAfterDelay(600, [this] { showSetupGuide(true); });
+        else if (!unattended && touchpad::showAtStart(touchpad::readSensitivity(), settings->get(keys::touchpadTipDismissed)))
             juce::Timer::callAfterDelay(1500, [this] { showTouchpadTip(true); });
     }
+
+    // The audio settings page's hooks (Options > Audio settings and the setup guide's Sound step).
+    AudioSettingsComponent::Callbacks audioCallbacks()
+    {
+        AudioSettingsComponent::Callbacks callbacks;
+        callbacks.getLayout = [this] { return currentLayout(); };
+        callbacks.setLayout = [this](engine::OutputLayout layout) { applyOutputLayout(layout, true); };
+        callbacks.cueDevice = cueDevice.get();
+        callbacks.setCueDevice = [this](const juce::String& name)
+        {
+            settings->set(keys::cueDevice, name);
+            return openCueDevice();
+        };
+        return callbacks;
+    }
+
+    // P8-02: the first-run wizard (Options > Setup guide). After it on a first run, the touchpad tip if it applies.
+    void showSetupGuide(bool firstRun)
+    {
+        if (setupGuide != nullptr)
+        {
+            setupGuide->toFront(true);
+            return;
+        }
+        OnboardingWizard::Hooks hooks;
+        hooks.makeAudioSettings = [this] { return std::make_unique<AudioSettingsComponent>(*audio, *engine, audioCallbacks()); };
+        hooks.importFolder = [this](const juce::File& folder) { mainComponent->importToLibrary({folder}); };
+        hooks.chooseFolder = [this] { mainComponent->importToLibrary({}); }; // asks for a folder
+        hooks.libraryStatus = [this] { return mainComponent->librarySummary(); };
+        hooks.bindings = mainComponent->keyBindings();
+        hooks.onFinished = [this, firstRun]
+        {
+            if (auto* window = setupGuide != nullptr ? setupGuide->findParentComponentOfClass<juce::DialogWindow>() : nullptr)
+                window->exitModalState(0);
+            if (firstRun && touchpad::showAtStart(touchpad::readSensitivity(), settings->get(keys::touchpadTipDismissed)))
+                juce::Timer::callAfterDelay(500, [this] { showTouchpadTip(true); });
+        };
+        auto* wizard = new OnboardingWizard(std::move(hooks));
+        setupGuide = wizard;
+        juce::DialogWindow::LaunchOptions options;
+        options.content.setOwned(wizard);
+        options.dialogTitle = "Devil-DJ setup";
+        options.componentToCentreAround = mainWindow.get();
+        options.dialogBackgroundColour = juce::Colour(0xff16161b);
+        options.escapeKeyTriggersCloseButton = true;
+        options.useNativeTitleBar = true;
+        options.resizable = false;
+        options.launchAsync();
+    }
+    juce::Component::SafePointer<OnboardingWizard> setupGuide;
 
     // Windows mutes a precision touchpad for a moment after each key press, so it seems dead while pads are played
     // from the keyboard. Said once at start (until "Don't show again") and from Options at any time.

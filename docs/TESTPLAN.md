@@ -162,6 +162,14 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part R — Setup guide (Phase 8, P8-02)
+
+- [ ] **R1** Options > Setup guide. *Expect:* Welcome, then NEXT through Sound, Music, Keys, Done. BACK works; SKIP SETUP and Esc close it.
+- [ ] **R2** Sound: pick the device, a headphone mode, play the test tones. *Expect:* the same page as Options > Audio settings, applied at once.
+- [ ] **R3** Music: "Add ...\Music" (or Choose another folder). *Expect:* the import starts, and the line under it counts the tracks and the analysis.
+- [ ] **R4** Keys: *Expect:* your keymap drawn (deck A red, deck B blue), plus the keys to start with. If you changed a key in Edit keymap, the guide shows the new one.
+- [ ] **R5** On a fresh install (another PC, or after uninstalling with "delete the library"), start Devil-DJ. *Expect:* the guide opens by itself, once. The touchpad tip, if it applies, comes after it, and the guide doesn't come back at the next start.
+
 ## Part Q — Installer (Phase 8, P8-06)
 
 Close Devil-DJ first. `tools\build_installer.ps1` builds `build\windows-x64\installer\Devil-DJ-0.1.0-setup.exe`. Copy it to another PC if you can.
