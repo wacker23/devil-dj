@@ -123,6 +123,8 @@ public:
     std::function<void(std::optional<std::int64_t> parentFolder)> onImportPlaylist; // ask for an .m3u / .m3u8
     // P7-08: Smart Sort a playlist (its right-click menu).
     std::function<void(std::int64_t playlistId, const juce::String& name)> onSmartSort;
+    // P7-09: "Get me to..." - a path from the playing track to this one (the tracks' right-click menu).
+    std::function<void(std::int64_t trackId)> onBridgeTo;
     void createPlaylist(const juce::String& name, std::optional<std::int64_t> parentFolder, bool folder = false);
     void renamePlaylist(std::int64_t playlistId, const juce::String& name);
     void deletePlaylist(std::int64_t playlistId); // with everything inside a folder

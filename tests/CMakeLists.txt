@@ -127,6 +127,7 @@ target_sources(DevilDJTests PRIVATE
     matcher/MatcherTests.cpp
     matcher/MatcherV2Tests.cpp
     matcher/SmartSortTests.cpp
+    matcher/BridgeTests.cpp
     matcher/RankerTests.cpp
     matcher/EvaluationTests.cpp
     ui/UiSmokeTests.cpp

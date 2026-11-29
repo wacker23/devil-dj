@@ -210,6 +210,14 @@ Mouse: click a lane point and drag it (quarter beats; Alt: free), click elsewher
 
 Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward, so the waveform follows the hand); one wheel notch nudges 5 ms; Ctrl + wheel zooms between 2 and 32 s visible.
 
+## Bridge (P7-09)
+
+| Action | Default |
+| --- | --- |
+| Get me to a track | right-click it in the browser > Get me to this track (from the deck leading the clock, else a playing / loaded deck) |
+| The path's next track onto the idle deck | LOAD NEXT in the Bridge window |
+| Keep a path | SAVE AS PLAYLIST |
+
 ## Smart Sort (P7-08)
 
 | Action | Default |

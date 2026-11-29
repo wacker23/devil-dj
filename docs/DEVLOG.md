@@ -11,6 +11,25 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P7-09 Bridge
+- What changed:
+  - `matcher/Bridge`:
+    - The neighbour graph: every analyzed track's best 50 next tracks by S among the mixable ones, stored in `track_neighbors` (schema v2 already had it).
+    - `findPaths`: the best 3 paths of 1-3 hops by Σ −log S, searched exhaustively under the hop limit (exact; cheaper than a Dijkstra at k = 50). The alternatives share no middle track with a better one.
+  - The app loads the graph on a worker 15 s after start; it builds it if empty, and rebuilds it 10 s after each analysis run.
+  - "Get me to this track (Bridge from the playing track)..." in the browser's track menu opens `app/BridgePanel`:
+    - The paths from the deck leading the clock (else a playing, else a loaded deck), each hop's score coloured, and the time the query took.
+    - LOAD NEXT (the path's next track onto an idle deck other than the one playing) and SAVE AS PLAYLIST ("Bridge to ...").
+- Tests:
+  - **Done when** — the hand-built graph: the best path, an alternative that doesn't reuse a middle track, straight in as the third, the 4-hop path never offered, the hop limit, and no path / same track / unknown track.
+  - 300 random tracks: at most 50 neighbours each, best first, all within reach of each other's tempo.
+  - The table stored, replaced and read back.
+  - **Done when** — paths shown within 200 ms: 100 queries on a 5,000 x 50 graph, the worst well under 200 ms.
+  - The window's buttons.
+- Measured: the build takes 1.3 s for 3,000 tracks (hidden `[bridgebench]`).
+- In my own instance: the empty graph loaded, then built itself from its 32 analyzed tracks (259 edges); sound plays (Windows peak 0.97).
+- TESTPLAN Part P is the owner's test in a real library. This finishes the Phase 7 core six.
+
 ## 2026-11-29 · P7-08 Energy arcs + Smart Sort
 - What changed:
   - `matcher/SmartSort`:

@@ -247,6 +247,16 @@ As built (P7-08):
 
 "I want to get to track X — what can I play in between?" Build a k-nearest-neighbour graph (top 50 successors per track by S, precomputed in the background and refreshed after analysis). Find the path A → … → X of 1–3 hops minimizing Σ −log S(edge) (Dijkstra). Show up to 3 alternative paths.
 
+As built (P7-09):
+- The graph:
+  - Every analyzed track's best 50 successors by S: A's mix-out into B's mix-in, Hold, Balanced, among tracks that pass the default filters (tempo within 8 %, keys relaxed).
+  - Built on a worker 15 s after start when `track_neighbors` is empty, and again 10 s after every analysis run. Stored in one transaction and kept in memory.
+  - Building takes ~1.3 s for 3,000 tracks; it grows with the square of the library.
+- Paths:
+  - Every path of up to 3 hops is searched exactly: 50 + 50² middles, checked against the target's predecessors. Under the hop limit that is exact and cheaper than a Dijkstra.
+  - The cost is Σ −log S (S floored at 0.001). The alternatives share no middle track with a better path.
+  - A query on a 5,000-track graph takes well under a millisecond.
+
 ## 10. Evaluation tool
 
 `tools/matcher_eval` (C++ CLI, uses the app's library code):

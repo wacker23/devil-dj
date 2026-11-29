@@ -1822,6 +1822,13 @@ juce::PopupMenu LibraryBrowser::menuForTracks()
                   if (self != nullptr)
                       self->loadSelected(1);
               });
+    if (onBridgeTo)
+        m.addItem("Get me to this track (Bridge from the playing track)...", ids.size() == 1, false,
+                  [self, id = ids.front()]
+                  {
+                      if (self != nullptr && self->onBridgeTo)
+                          self->onBridgeTo(id);
+                  });
     m.addSeparator();
 
     // Add to playlist: every playlist, folders as submenus.

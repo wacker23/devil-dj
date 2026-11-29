@@ -26,6 +26,8 @@
 #include "MidiClock.h"
 #include "MidiClockPanel.h"
 #include "SmartSortPanel.h"
+#include "BridgePanel.h"
+#include "matcher/Bridge.h"
 #include "ui/NextTrackPanel.h"
 #include "ui/BeatChannelStrip.h"
 #include "ui/CodeChannelStrip.h"
@@ -516,6 +518,13 @@ private:
     void openEditMode(engine::DeckId deck);
     // Smart Sort (P7-08): a playlist's window; sorts on a worker with its own reader, saves a new playlist.
     void openSmartSort(std::int64_t playlistId, const juce::String& name);
+    // Bridge (P7-09): the neighbour graph, loaded at start and rebuilt in the background after analysis; the
+    // "Get me to..." window from the browser.
+    void openBridge(std::int64_t targetId);
+    void loadNeighborGraph();
+    void rebuildNeighbors();
+    std::shared_ptr<const matcher::NeighborGraph> neighborGraph;
+    bool neighborsBuilding = false, neighborsAgain = false;
     static juce::File editsFolder();
     void showAnalysisProgress();
     void showStemProgress();

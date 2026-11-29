@@ -749,6 +749,7 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
     libraryBrowser->onSearchDone = [this] { grabKeyboardFocus(); }; // the decks' keys work again
     libraryBrowser->onImportPlaylist = [this](std::optional<std::int64_t> parent) { importPlaylistFile(parent); };
     libraryBrowser->onSmartSort = [this](std::int64_t id, const juce::String& name) { openSmartSort(id, name); }; // P7-08
+    libraryBrowser->onBridgeTo = [this](std::int64_t id) { openBridge(id); }; // P7-09
     libraryBrowser->onCheckMissing = [this] { checkMissingFiles(false); };
     for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
     {
@@ -770,6 +771,11 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
     {
         if (auto r = libraryDb->openReader())
             gridReader = std::move(r).value();
+        juce::Timer::callAfterDelay(15000, [safe = juce::Component::SafePointer<MainComponent>(this)]
+                                    {
+                                        if (safe != nullptr)
+                                            safe->loadNeighborGraph(); // P7-09 (after the start, off the message thread)
+                                    });
         // Analysis results (or other edits) for a loaded track: read its grid again on the message thread.
         gridListener = libraryDb->addChangeListener(
             [flag = gridsChanged, safe = juce::Component::SafePointer<MainComponent>(this)](
@@ -1573,6 +1579,187 @@ void MainComponent::exportLoop(engine::DeckId deck)
             util::logInfo("Loop export {}: {}", file.getFullPathName().toStdString(),
                           error.isEmpty() ? std::string("ok") : error.toStdString());
         });
+}
+
+void MainComponent::loadNeighborGraph()
+{
+    if (libraryDb == nullptr)
+        return;
+    auto reader = libraryDb->openReader();
+    if (!reader)
+        return;
+    std::shared_ptr<library::Connection> db(std::move(reader.value()));
+    const auto safe = juce::Component::SafePointer<MainComponent>(this);
+    juce::Thread::launch(
+        [db, safe]
+        {
+            auto graph = std::make_shared<const matcher::NeighborGraph>(matcher::loadNeighbors(*db));
+            juce::MessageManager::callAsync(
+                [safe, graph]
+                {
+                    if (safe == nullptr)
+                        return;
+                    safe->neighborGraph = graph;
+                    util::logInfo("Bridge: {} neighbours of {} tracks", graph->edges(), graph->tracks());
+                    if (graph->empty())
+                        safe->rebuildNeighbors(); // never built (or the library was empty then)
+                });
+        });
+}
+
+void MainComponent::rebuildNeighbors()
+{
+    if (libraryDb == nullptr)
+        return;
+    if (neighborsBuilding)
+    {
+        neighborsAgain = true; // once this one is done
+        return;
+    }
+    auto reader = libraryDb->openReader();
+    if (!reader)
+        return;
+    neighborsBuilding = true;
+    std::shared_ptr<library::Connection> db(std::move(reader.value()));
+    const auto safe = juce::Component::SafePointer<MainComponent>(this);
+    const auto* balanced = matcher::findPreset(matcherPresets, "Balanced");
+    const auto weights = balanced != nullptr ? balanced->weights : matcher::defaultPresets().front().weights;
+    juce::Thread::launch(
+        [db, safe, weights]
+        {
+            const auto started = juce::Time::getMillisecondCounterHiRes();
+            const auto tracks = matcher::loadCandidates(*db, {}, 0, 0, juce::Time::currentTimeMillis() / 1000);
+            auto edges = std::make_shared<std::vector<matcher::NeighborEdge>>(matcher::buildNeighbors(tracks, weights));
+            auto graph = std::make_shared<const matcher::NeighborGraph>(matcher::makeGraph(*edges));
+            const double ms = juce::Time::getMillisecondCounterHiRes() - started;
+            util::logInfo("Bridge: neighbour graph of {} tracks, {} edges in {:.1f} s", tracks.size(), edges->size(),
+                          ms / 1000.0);
+            juce::MessageManager::callAsync(
+                [safe, edges, graph]
+                {
+                    if (safe == nullptr)
+                        return;
+                    safe->neighborGraph = graph;
+                    safe->neighborsBuilding = false;
+                    if (safe->libraryDb != nullptr)
+                        safe->libraryDb->write([edges](library::Connection& c)
+                                               {
+                                                   if (!matcher::storeNeighbors(c, *edges))
+                                                       util::logWarning("Bridge: couldn't store the neighbours");
+                                               });
+                    if (std::exchange(safe->neighborsAgain, false))
+                        safe->rebuildNeighbors();
+                });
+        });
+}
+
+void MainComponent::openBridge(std::int64_t targetId)
+{
+    if (gridReader == nullptr)
+        return;
+    const auto& s = engine.readState();
+    // From: the deck leading the clock, else a playing deck, else the first loaded one.
+    int fromDeck = s.masterSource >= 0 && s.masterSource < engine::kMaxDecks && deckGrids[static_cast<std::size_t>(s.masterSource)].trackId != 0
+                       ? s.masterSource
+                       : -1;
+    for (int d = 0; d < engine::kMaxDecks && fromDeck < 0; ++d)
+        if (s.decks[static_cast<std::size_t>(d)].playing && deckGrids[static_cast<std::size_t>(d)].trackId != 0)
+            fromDeck = d;
+    for (int d = 0; d < engine::kMaxDecks && fromDeck < 0; ++d)
+        if (deckGrids[static_cast<std::size_t>(d)].trackId != 0)
+            fromDeck = d;
+    if (fromDeck < 0)
+    {
+        libraryBrowser->setStatus("Bridge: load (or play) a track first - the path starts from it");
+        return;
+    }
+    const auto fromId = deckGrids[static_cast<std::size_t>(fromDeck)].trackId;
+    if (neighborGraph == nullptr || neighborGraph->empty())
+    {
+        libraryBrowser->setStatus(neighborsBuilding ? "Bridge: the neighbour graph is still being built - try again in a moment"
+                                                    : "Bridge: no neighbour graph yet (it is built after analysis)");
+        if (!neighborsBuilding)
+            rebuildNeighbors();
+        return;
+    }
+    const double started = juce::Time::getMillisecondCounterHiRes();
+    const auto found = matcher::findPaths(*neighborGraph, fromId, targetId);
+    library::TrackRepository repo(*gridReader);
+    const auto nameOf = [&repo](std::int64_t id)
+    {
+        if (const auto t = repo.get(id))
+        {
+            const auto title = juce::String::fromUTF8(t->title.c_str());
+            const auto artist = juce::String::fromUTF8(t->artist.c_str());
+            const auto shown = title.isNotEmpty() ? title : juce::File(juce::String::fromUTF8(t->path.c_str())).getFileNameWithoutExtension();
+            return artist.isNotEmpty() ? artist + " - " + shown : shown;
+        }
+        return juce::String("#") + juce::String(id);
+    };
+    std::vector<BridgePanel::Path> rows;
+    for (const auto& p : found)
+    {
+        BridgePanel::Path row;
+        for (const auto id : p.tracks)
+            row.names.add(nameOf(id));
+        row.scores = p.scores;
+        row.quality = p.quality();
+        rows.push_back(std::move(row));
+    }
+    const double ms = juce::Time::getMillisecondCounterHiRes() - started;
+    util::logInfo("Bridge: {} -> {}: {} paths in {:.1f} ms", fromId, targetId, found.size(), ms);
+    auto* panel = new BridgePanel(nameOf(fromId) + juce::String(" (deck ") + engine::deckLetter(static_cast<engine::DeckId>(fromDeck)) + ")",
+                                  nameOf(targetId), std::move(rows),
+                                  "Found in " + juce::String(ms, 0) + " ms from the neighbour graph (" +
+                                      juce::String(static_cast<int>(neighborGraph->tracks())) + " tracks)");
+    const auto panelSafe = juce::Component::SafePointer<BridgePanel>(panel);
+    panel->onLoadNext = [this, panelSafe, found, fromDeck](int i)
+    {
+        const auto& path = found[static_cast<std::size_t>(i)];
+        const auto& st = engine.readState();
+        const int decks = deckCount();
+        int idle = -1;
+        for (int d = 0; d < decks && idle < 0; ++d)
+            if (d != fromDeck && !st.decks[static_cast<std::size_t>(d)].playing)
+                idle = d;
+        if (idle < 0 || gridReader == nullptr)
+        {
+            if (panelSafe != nullptr)
+                panelSafe->setStatus("Every other deck is playing - stop one to load the next track");
+            return;
+        }
+        if (const auto t = library::TrackRepository(*gridReader).get(path.tracks[1]))
+        {
+            loadFile(static_cast<engine::DeckId>(idle), juce::File(juce::String::fromUTF8(t->path.c_str())));
+            if (panelSafe != nullptr)
+                panelSafe->setStatus(juce::String("Loaded on deck ") + engine::deckLetter(static_cast<engine::DeckId>(idle)));
+        }
+    };
+    panel->onSave = [this, panelSafe, found, target = nameOf(targetId)](int i)
+    {
+        if (libraryDb == nullptr)
+            return;
+        const auto name = libraryBrowser->uniquePlaylistName("Bridge to " + target, std::nullopt);
+        const auto ids = found[static_cast<std::size_t>(i)].tracks;
+        libraryDb->write(
+            [ids, n = name.toStdString()](library::Connection& c)
+            {
+                library::PlaylistRepository repo(c);
+                library::Playlist p;
+                p.name = n;
+                if (const auto created = repo.create(p))
+                    repo.setTracks(created.value(), ids);
+            });
+        if (panelSafe != nullptr)
+            panelSafe->setStatus("Saved as the playlist \"" + name + "\"");
+    };
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned(panel);
+    options.dialogTitle = "Bridge";
+    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.useNativeTitleBar = true;
+    options.resizable = false;
+    options.launchAsync();
 }
 
 void MainComponent::openSmartSort(std::int64_t playlistId, const juce::String& name)
@@ -4203,6 +4390,11 @@ void MainComponent::showAnalysisProgress()
         {
             util::logInfo("Analysis: done ({} analyzed, {} failed)", s.done, s.failed);
             ++analysisRuns; // the matcher looks again (P3-19)
+            juce::Timer::callAfterDelay(10000, [safe = juce::Component::SafePointer<MainComponent>(this)]
+                                        {
+                                            if (safe != nullptr)
+                                                safe->rebuildNeighbors(); // P7-09: new tracks get neighbours
+                                        });
         }
         analysisTotal = 0;
         libraryBrowser->setActivity(stemActivity()); // the stems line when analysis has nothing to say

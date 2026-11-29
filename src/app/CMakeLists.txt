@@ -79,6 +79,8 @@ target_sources(devildj_app_core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/EditModePanel.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/TrackEdit.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/TrackEdit.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/BridgePanel.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/BridgePanel.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/SmartSortPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/SmartSortPanel.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/PhraseEdit.cpp"

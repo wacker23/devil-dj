@@ -162,6 +162,15 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part P — Bridge (Phase 7, P7-09)
+
+- [ ] **P1** Start the app with an analyzed library and wait about 20 s. *Expect:* the log says "Bridge: neighbour graph of N tracks".
+- [ ] **P2** Play a track. Right-click a track in the browser that's a fair distance away (another key, a few BPM off) > Get me to this track. *Expect:* the window opens at once with up to 3 paths of 1-3 steps. Each hop shows its score (blue good, yellow fair, red weak), and the status says how many ms it took (well under 200).
+- [ ] **P3** LOAD NEXT on the best path. *Expect:* its next track loads on the idle deck. Mix into it, then ask again from there.
+- [ ] **P4** SAVE AS PLAYLIST. *Expect:* "Bridge to ..." in the playlists, in path order.
+- [ ] **P5** Ask for a track no path reaches, e.g. 90 BPM from 128. *Expect:* "No way there in up to 3 mixable steps".
+- [ ] **P6** Import and analyze new tracks. *Expect:* about 10 s after analysis ends, the graph is rebuilt (the log line again) and the new tracks can be reached.
+
 ## Part O — Smart Sort (Phase 7, P7-08)
 
 - [ ] **O1** Right-click a playlist of 20 or more analyzed tracks > Smart Sort. *Expect:* a window with the warm-up arc.
