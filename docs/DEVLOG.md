@@ -11,6 +11,30 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P7-08 Energy arcs + Smart Sort
+- What changed:
+  - `matcher/SmartSort`:
+    - Energy arcs: Warm-up, Peak, Wave, Cool-down, a 9-point Custom curve, and None.
+    - `buildProblem`: every transition's score, with the energy feature off since the arc is the energy plan, on up to 8 threads.
+    - `smartSort` maximizes J (§9.2). Beam search of width 16, then first-improvement or-opt, swap and reversal passes, with each move scored exactly over the stretch it touches.
+    - Then seeded kicks (a double bridge or a shuffled short window), with local search again, until the 2 s budget or 10·n kicks without gain.
+  - `app/runSmartSort`: a playlist's unique analyzed tracks in its order, so "keep first" keeps its first; the rest after them.
+  - `app/SmartSortPanel`, the window from a playlist's right-click menu:
+    - Arc, keep first, SORT on a worker.
+    - The flow view: energy against the arc, Camelot keys when there's room, one bar per transition with the weakest 10 % (at least 3) in red. Click / drag draws a custom arc.
+    - The weakest 8 transitions with names, and SAVE AS NEW PLAYLIST ("<name> (Smart Sort)", next to the original).
+- Tests:
+  - Arcs, including a custom curve.
+  - **Done when**:
+    - n = 8 within 2 % of brute force: 36 cases (12 seeds × warm-up / wave / none, half with keep-first, half on matcher scores of random tracks). All reach the optimum.
+    - 300 random tracks: matrix and sort in 2.0 s, every track once, better than the playlist's own order.
+  - Fixed first track, artist spacing and the arc on a hand-made problem; the weakest transitions.
+  - In a real library: a playlist with a duplicate and an unanalyzed track (kept first, the rest at the end), plus the window's SORT / SAVE / custom-arc drawing.
+- The first try got stuck at 0.21 against the optimum's 0.44 on a random 8-track problem. Iterated kicks, a second kick type and reversals fixed it.
+- The window was checked with the hidden `[snapshot]` test (60 tracks on the wave arc).
+- In Debug, the 300-track case only checks correctness, since the 2 s target is Release's. My own instance still plays (Windows peak 0.97).
+- TESTPLAN Part O is the owner's test on real playlists.
+
 ## 2026-11-29 · P7-05 Tempo sync with other apps (MIDI clock)
 - Evaluation: Ableton Link is GPL-2.0-or-later or a commercial agreement, so it waits for D1 (noted in LICENSES). MIDI clock needs no dependency.
 - What changed:

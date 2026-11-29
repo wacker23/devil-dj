@@ -210,6 +210,14 @@ Mouse: click a lane point and drag it (quarter beats; Alt: free), click elsewher
 
 Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward, so the waveform follows the hand); one wheel notch nudges 5 ms; Ctrl + wheel zooms between 2 and 32 s visible.
 
+## Smart Sort (P7-08)
+
+| Action | Default |
+| --- | --- |
+| Smart Sort a playlist | right-click the playlist in the tree > Smart Sort |
+| Draw your own energy arc | click / drag on the flow view (touch works too) |
+| Sort / save | SORT, then SAVE AS NEW PLAYLIST (the original isn't changed) |
+
 ## MIDI clock (P7-05)
 
 | Action | Default |

@@ -21,6 +21,7 @@
 #include "library/BeatgridRepository.h"
 #include "library/MissingFiles.h"
 #include "library/PlaylistFiles.h"
+#include "library/PlaylistRepository.h"
 #include "library/TrackRepository.h"
 #include "app/PhraseEdit.h"
 #include "util/MixRegions.h"
@@ -747,6 +748,7 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
     libraryBrowser->onToggleSize = [this] { toggleBrowserSize(); };
     libraryBrowser->onSearchDone = [this] { grabKeyboardFocus(); }; // the decks' keys work again
     libraryBrowser->onImportPlaylist = [this](std::optional<std::int64_t> parent) { importPlaylistFile(parent); };
+    libraryBrowser->onSmartSort = [this](std::int64_t id, const juce::String& name) { openSmartSort(id, name); }; // P7-08
     libraryBrowser->onCheckMissing = [this] { checkMissingFiles(false); };
     for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
     {
@@ -1571,6 +1573,76 @@ void MainComponent::exportLoop(engine::DeckId deck)
             util::logInfo("Loop export {}: {}", file.getFullPathName().toStdString(),
                           error.isEmpty() ? std::string("ok") : error.toStdString());
         });
+}
+
+void MainComponent::openSmartSort(std::int64_t playlistId, const juce::String& name)
+{
+    if (libraryDb == nullptr || gridReader == nullptr)
+        return;
+    const auto count = static_cast<int>(library::PlaylistRepository(*gridReader).trackIds(playlistId).size());
+    auto* panel = new SmartSortPanel(name, count);
+    const auto panelSafe = juce::Component::SafePointer<SmartSortPanel>(panel);
+    const auto safe = juce::Component::SafePointer<MainComponent>(this);
+    const auto weights = matcherPresets[static_cast<std::size_t>(
+                             std::clamp(matcherPreset, 0, static_cast<int>(matcherPresets.size()) - 1))]
+                             .weights;
+    panel->onSort = [this, panelSafe, playlistId, weights](const matcher::SortOptions& options)
+    {
+        auto reader = libraryDb->openReader();
+        if (!reader)
+        {
+            SmartSortOutput failed;
+            failed.error = "Can't read the library";
+            if (panelSafe != nullptr)
+                panelSafe->setResult(std::move(failed));
+            return;
+        }
+        std::shared_ptr<library::Connection> db(std::move(reader.value()));
+        juce::Thread::launch(
+            [db, panelSafe, playlistId, weights, options]
+            {
+                auto out = std::make_shared<SmartSortOutput>(runSmartSort(*db, playlistId, weights, options));
+                util::logInfo("Smart Sort: playlist {}, {} tracks in {:.2f} s ({} local search passes{})", playlistId,
+                              out->rows.size(), out->seconds, out->result.passes, out->result.timedOut ? ", budget spent" : "");
+                juce::MessageManager::callAsync(
+                    [panelSafe, out]
+                    {
+                        if (panelSafe != nullptr)
+                            panelSafe->setResult(std::move(*out));
+                    });
+            });
+    };
+    panel->onSave = [safe, panelSafe, playlistId, name](const SmartSortOutput& out)
+    {
+        if (safe == nullptr || safe->libraryDb == nullptr || safe->gridReader == nullptr)
+            return;
+        const auto original = library::PlaylistRepository(*safe->gridReader).get(playlistId);
+        const auto parent = original ? original->parentId : std::nullopt;
+        const auto newName = safe->libraryBrowser->uniquePlaylistName(name + " (Smart Sort)", parent);
+        const auto ids = out.trackIds;
+        safe->libraryDb->write(
+            [ids, parent, n = newName.toStdString()](library::Connection& c)
+            {
+                library::PlaylistRepository repo(c);
+                library::Playlist p;
+                p.parentId = parent;
+                p.name = n;
+                if (const auto created = repo.create(p))
+                    repo.setTracks(created.value(), ids);
+                else
+                    util::logWarning("Smart Sort: couldn't create the playlist: {}", repo.error());
+            });
+        if (panelSafe != nullptr)
+            panelSafe->setStatus("Saved as the playlist \"" + newName + "\"");
+    };
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned(panel);
+    options.dialogTitle = "Smart Sort";
+    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.useNativeTitleBar = true;
+    options.resizable = true;
+    if (auto* window = options.launchAsync())
+        window->setResizeLimits(640, 420, 3000, 1600);
 }
 
 juce::File MainComponent::editsFolder()

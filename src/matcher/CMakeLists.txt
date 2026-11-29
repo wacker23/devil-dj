@@ -8,7 +8,8 @@ add_library(devildj_matcher STATIC
     MatcherService.cpp
     Ranker.cpp
     Evaluation.cpp
-    Scorer.cpp)
+    Scorer.cpp
+    SmartSort.cpp)
 add_library(devildj::matcher ALIAS devildj_matcher)
 
 target_sources(devildj_matcher PUBLIC
@@ -22,7 +23,8 @@ target_sources(devildj_matcher PUBLIC
         MatcherService.h
         Ranker.h
         Evaluation.h
-        Scorer.h)
+        Scorer.h
+        SmartSort.h)
 
 target_include_directories(devildj_matcher PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_compile_features(devildj_matcher PUBLIC cxx_std_20)

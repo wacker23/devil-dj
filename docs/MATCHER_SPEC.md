@@ -234,6 +234,15 @@ J = Σ_i S(t_i → t_{i+1})  −  β · Σ_i (E(t_i) − arc(i / n))²  −  γ 
 
 Algorithm: beam search (width 16) to build a sequence, then local search with or-opt moves (move a block of 1–3 tracks) and swaps until a 2-second budget expires; deterministic seed. Output: a **new** playlist "<name> (Smart Sort)" — the original is never overwritten without confirmation — plus a flow view (energy line vs arc, key wheel path, weakest transitions highlighted).
 
+As built (P7-08):
+- S is the scorer's score of A's mix-out into B's mix-in, with the energy feature's weight at 0: the arc term is the energy plan. It is computed once for every pair on up to 8 threads.
+- The arc term is β = 2 times the squared distance; γ = 0.5 per same-artist pair within 3. Presets: Warm-up 0.3→0.6, Peak 0.7→0.85 from a quarter in, Wave 0.45 / 0.8 / 0.5 / 0.85 / 0.5, Cool-down 0.8→0.4, Custom (9 points), None.
+- Search:
+  - Beam width 16, then first-improvement passes of or-opt, swaps and segment reversals. Each move is scored by its exact change in J over the stretch it touches.
+  - Then iterated local search: a seeded double-bridge or a short-window shuffle from the best order, until the 2 s budget (matrix included) or 10·n kicks without a better order.
+  - Every n = 8 test case reaches the brute-force best.
+- Tracks that aren't analyzed, and a second copy of a track, go after the sorted ones in their original order.
+
 ### 9.3 Bridge (connect A to a target track)
 
 "I want to get to track X — what can I play in between?" Build a k-nearest-neighbour graph (top 50 successors per track by S, precomputed in the background and refreshed after analysis). Find the path A → … → X of 1–3 hops minimizing Σ −log S(edge) (Dijkstra). Show up to 3 alternative paths.

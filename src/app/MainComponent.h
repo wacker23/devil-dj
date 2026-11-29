@@ -25,6 +25,7 @@
 #include "EditModePanel.h"
 #include "MidiClock.h"
 #include "MidiClockPanel.h"
+#include "SmartSortPanel.h"
 #include "ui/NextTrackPanel.h"
 #include "ui/BeatChannelStrip.h"
 #include "ui/CodeChannelStrip.h"
@@ -513,6 +514,8 @@ private:
     // Edit mode (P7-04): the deck's track on its bars in its own window; RENDER writes a new WAV to
     // Documents/Devil-DJ/Edits and adds it to the library.
     void openEditMode(engine::DeckId deck);
+    // Smart Sort (P7-08): a playlist's window; sorts on a worker with its own reader, saves a new playlist.
+    void openSmartSort(std::int64_t playlistId, const juce::String& name);
     static juce::File editsFolder();
     void showAnalysisProgress();
     void showStemProgress();

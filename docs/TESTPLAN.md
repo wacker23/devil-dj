@@ -162,6 +162,15 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part O — Smart Sort (Phase 7, P7-08)
+
+- [ ] **O1** Right-click a playlist of 20 or more analyzed tracks > Smart Sort. *Expect:* a window with the warm-up arc.
+- [ ] **O2** SORT. *Expect:* within about 2 seconds, the energy line roughly follows the arc. Bars show each transition's score, the weakest in red, and they're listed below with the tracks' names.
+- [ ] **O3** Pick Wave, then Cool-down, and SORT again. Drag on the flow to draw your own arc and SORT. *Expect:* the order follows each shape.
+- [ ] **O4** Tick "Keep the first track first" and SORT. *Expect:* the playlist's first track stays first.
+- [ ] **O5** SAVE AS NEW PLAYLIST. *Expect:* "<name> (Smart Sort)" appears next to the original, which is unchanged. Unanalyzed tracks are at its end.
+- [ ] **O6** Play the first few transitions of the sorted playlist. *Expect:* they mix at least as well as Next Track's suggestions would.
+
 ## Part N — MIDI clock with a DAW (Phase 7, P7-05)
 
 To reach a DAW on the same PC you need a virtual MIDI port: Windows MIDI Services' loopback (newer Windows 11), or the free loopMIDI. In the DAW, enable that port's clock / sync input (e.g. "Sync" in its MIDI settings) and set the DAW to follow external clock.

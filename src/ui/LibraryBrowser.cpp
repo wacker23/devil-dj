@@ -1767,6 +1767,13 @@ juce::PopupMenu LibraryBrowser::menuForTree(std::int64_t id, View section)
                                                 self->renamePlaylist(id, name);
                                         });
                   });
+        if (info->kind == library::PlaylistKind::Playlist && onSmartSort)
+            m.addItem("Smart Sort (order it by the matcher and an energy arc)...",
+                      [self, id, current]
+                      {
+                          if (self != nullptr && self->onSmartSort)
+                              self->onSmartSort(id, current);
+                      });
         if (!isFolder)
             m.addItem("Export as M3U8...",
                       [self, id]
