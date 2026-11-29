@@ -3084,6 +3084,35 @@ void MainComponent::beatProjectChanged()
     }
 }
 
+juce::String MainComponent::openBeatProject(const juce::File& file)
+{
+    auto loaded = beatmaker::loadProject(file.getFullPathName().toWideCharPointer());
+    if (!loaded)
+    {
+        const auto error = "Couldn't open " + file.getFileName() + ": " + juce::String(loaded.error());
+        libraryBrowser->setStatus(error);
+        util::logWarning("Beat Maker: {}", error.toStdString());
+        return error;
+    }
+    const auto current = beatProjectFile();
+    if (current.existsAsFile() && file != current)
+        current.copyFileTo(current.getSiblingFile(juce::String("Previous") + beatmaker::kFileExtension));
+    beatProject = std::move(loaded).value();
+    beatPanel.setProject(&beatProject);
+    beatProjectChanged();
+    beatSaveTimer->startTimer(1000); // it becomes Current.ddjbeat
+    if (bottomPanel != 1)
+    {
+        bottomPanel = 1;
+        resized();
+        beatPanel.showView(beatPanel.view());
+    }
+    libraryBrowser->setStatus("Opened " + file.getFileName() + " in the Beat Maker (the project it replaced: Beats\\Previous" +
+                              beatmaker::kFileExtension + ")");
+    util::logInfo("Beat Maker: opened {}", file.getFullPathName().toStdString());
+    return {};
+}
+
 juce::File MainComponent::beatProjectFile()
 {
     return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)

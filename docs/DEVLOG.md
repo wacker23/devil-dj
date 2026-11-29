@@ -11,6 +11,25 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P8-06 Installer
+- What changed:
+  - `installer/DevilDJ.iss` (Inno Setup 6):
+    - Per-user, no admin rights, `%LOCALAPPDATA%\Programs\Devil-DJ`, x64 on Windows 10 1809+, English / Korean.
+    - Start menu entry and an optional desktop icon.
+    - It ships the exe, the ONNX Runtime and DirectML DLLs, and `THIRD_PARTY_NOTICES.txt` (plus `docs/user-guide` once P8-09 writes it).
+    - `.ddjbeat` is registered in HKCU as `DevilDJ.BeatProject`.
+    - The uninstaller asks, default No, whether to delete the library / settings / logs; a silent uninstall keeps them. Documents\Devil-DJ is never touched.
+  - `tools/make_notices.py`: the notices from LICENSES.md's shipped packages and their licence texts in the build tree. It fails on a missing one.
+  - `tools/build_installer.ps1`: Release build, notices, ISCC, with the version from CMakeLists.
+  - The app opens a `.ddjbeat` from its command line, at start and when handed to the running instance. `MainComponent::openBeatProject` makes it the Beat Maker's project and keeps the replaced one as Beats\Previous.ddjbeat.
+  - Inno Setup 6.7.3 was installed here with winget (owner approved; from the project's GitHub release, hash verified). It is added to LICENSES' development tools.
+- Checked here (the setup is 19.8 MB):
+  - Silent per-user install into a test folder: the files, the Start menu entry and the uninstall entry are there, and the shell resolves `.ddjbeat` to the installed exe.
+  - The installed exe opened a `.ddjbeat` given on its command line (a copy of the current project; the Beats folder was backed up first and restored byte for byte) and passed a short soak.
+  - Silent uninstall: the program folder, the shortcut, the uninstall entry, the ProgID and the `.ddjbeat` key are gone, and the library stays.
+  - The first uninstall left two empty keys. `uninsdeletekeyifempty` on `.ddjbeat` and `Applications\Devil-DJ.exe` fixed it; checked again, nothing left.
+- Not checked here: the interactive uninstall question (a dialog) and a PC without the build tools - TESTPLAN Part Q. The exe isn't signed (P8-07 is outside this week's scope), so SmartScreen may warn.
+
 ## 2026-11-29 · P7-09 Bridge
 - What changed:
   - `matcher/Bridge`:

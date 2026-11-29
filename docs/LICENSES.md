@@ -41,6 +41,7 @@ Used only to build, format or test; nothing from them ends up in the app or inst
 | numpy | `tools/gen_test_signals.py` | BSD-3-Clause |
 | soundfile (bundles libsndfile, LAME, mpg123, libvorbis, libFLAC) | `tools/gen_test_signals.py` writes the WAV/AIFF/FLAC/Ogg/MP3 test files | BSD-3-Clause (libsndfile, LAME, mpg123: LGPL-2.1, used as separate dev-time libraries) |
 | clang-format | Code formatting | Apache-2.0 with LLVM exception |
+| Inno Setup 6 (installed with winget, per user, 2026-11-29, owner approved) | `installer/DevilDJ.iss`, `tools/build_installer.ps1` (P8-06) | Inno Setup licence (free, commercial use allowed); only its setup stub ends up in the installer, as Inno Setup permits |
 | PyTorch, torchaudio, beat-this, onnx, onnxruntime (Python, in build/venv-beatthis) | `tools/beatthis/export_onnx.py`: Beat This! to ONNX and its reference data (P6-02) | BSD-3-Clause (PyTorch), BSD-2-Clause (torchaudio), MIT (beat-this, onnxruntime), Apache-2.0 (onnx) |
 
 ## Needs a decision before use
@@ -88,5 +89,6 @@ Machine-readable allowlist read by `tools/check_licenses.py`. `Package id` is th
 | xxhash | vcpkg | BSD-2-Clause | yes |
 | catch2 | vcpkg | BSL-1.0 | no (tests) |
 - `THIRD_PARTY_NOTICES.txt` is generated from this table and installed with the app; the About box shows it.
+  - As built (P8-06), `tools/make_notices.py` reads every "yes" row above, takes its licence text from the build tree (FetchContent `_deps`, vcpkg `share/<port>`, JUCE's bundled FLAC / Ogg Vorbis), and fails if one is missing. The installer puts the file next to the exe.
 
 - P4-20: the JUCE module `juce_cryptography` (SHA-256 for PKCE) - part of JUCE, same licence (D6); Windows' own `crypt32` (DPAPI) for sealing the Spotify tokens. No new third-party library.

@@ -103,6 +103,9 @@ public:
 
     // Library import (P2-04): files / folders on a worker thread; empty = ask for a folder. Progress and the
     // result show in the browser's status line.
+    // P8-06: a .ddjbeat opened from Explorer (the installer's file association): it becomes the Beat Maker's project;
+    // the one it replaces is kept as Beats\Previous.ddjbeat. Returns an error, or empty.
+    juce::String openBeatProject(const juce::File& file);
     void importToLibrary(const juce::Array<juce::File>& filesOrFolders,
                          std::optional<std::int64_t> playlistParent = std::nullopt);
     // Missing files (P2-10): check every track's file (also done at start, quietly), and relocate - ask for a folder

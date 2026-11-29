@@ -162,6 +162,17 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part Q — Installer (Phase 8, P8-06)
+
+Close Devil-DJ first. `tools\build_installer.ps1` builds `build\windows-x64\installer\Devil-DJ-0.1.0-setup.exe`. Copy it to another PC if you can.
+
+- [ ] **Q1** Run the setup. *Expect:* no administrator prompt. It offers English / Korean and a desktop icon, installs to `%LOCALAPPDATA%\Programs\Devil-DJ`, and can start Devil-DJ at the end. (Windows SmartScreen may warn: the exe isn't signed yet - that is P8-07.)
+- [ ] **Q2** Start it from the Start menu. *Expect:* your library, settings and sound as before (they live in AppData, not in the program folder).
+- [ ] **Q3** Double-click a `.ddjbeat` file (e.g. Documents\Devil-DJ\Beats\Current.ddjbeat copied elsewhere). *Expect:* Devil-DJ opens with it in the Beat Maker, and Beats\Previous.ddjbeat holds the project it replaced. With Devil-DJ already running, the same file opens in the running window.
+- [ ] **Q4** Settings > Apps > Devil-DJ > Uninstall, answer **No** to "Also delete your Devil-DJ library and settings?". *Expect:* the program, its Start menu entry and the `.ddjbeat` association are gone; reinstalling brings your library back.
+- [ ] **Q5** Uninstall again answering **Yes** (only on a test PC, or after a library backup). *Expect:* `%APPDATA%\Devil-DJ` and `%LOCALAPPDATA%\Devil-DJ` are gone, and Documents\Devil-DJ and your music are untouched.
+- [ ] **Q6** Open `THIRD_PARTY_NOTICES.txt` in the program folder. *Expect:* every library Devil-DJ ships, with its licence.
+
 ## Part P — Bridge (Phase 7, P7-09)
 
 - [ ] **P1** Start the app with an analyzed library and wait about 20 s. *Expect:* the log says "Bridge: neighbour graph of N tracks".

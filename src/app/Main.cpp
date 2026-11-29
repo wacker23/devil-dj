@@ -12,6 +12,7 @@
 #include "engine/BufferRegistry.h"
 #include "engine/CueDevice.h"
 #include "engine/TrackLoader.h"
+#include "beatmaker/ProjectFile.h"
 #include "library/Database.h"
 #include "util/CrashHandler.h"
 #include "util/Log.h"
@@ -348,6 +349,7 @@ public:
         };
         startSoakFromCommandLine(commandLine);
         importFromCommandLine(commandLine);
+        openFilesFromCommandLine(commandLine); // P8-06
         menu->onOpenKeymapFolder = [this] { mainComponent->openKeymapFolder(); };
         menu->onToggleKeyLock = [this](int deck) { mainComponent->toggleKeyLock(static_cast<engine::DeckId>(deck)); };
         menu->onIsolator = [this](bool on) { mainComponent->setIsolator(on); };
@@ -595,10 +597,27 @@ public:
             mainComponent->importToLibrary(inputs);
     }
 
-    void anotherInstanceStarted(const juce::String& /*commandLine*/) override
+    void anotherInstanceStarted(const juce::String& commandLine) override
     {
         if (mainWindow != nullptr)
             mainWindow->toFront(true);
+        openFilesFromCommandLine(commandLine); // a .ddjbeat double-clicked while the app runs
+    }
+
+    // P8-06: files Explorer hands over ("Devil-DJ.exe" "C:\...\song.ddjbeat"): a Beat Maker project opens.
+    void openFilesFromCommandLine(const juce::String& commandLine)
+    {
+        if (mainComponent == nullptr)
+            return;
+        for (auto arg : juce::StringArray::fromTokens(commandLine, true))
+        {
+            arg = arg.unquoted();
+            if (arg.startsWith("-"))
+                continue;
+            if (const juce::File f(arg); juce::File::isAbsolutePath(arg) && f.existsAsFile() &&
+                                          f.hasFileExtension(beatmaker::kFileExtension))
+                mainComponent->openBeatProject(f);
+        }
     }
 
 private:
