@@ -162,6 +162,15 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part M — Edit mode (Phase 7, P7-04)
+
+- [ ] **M1** Load an analyzed track, right-click its waveform > Edit mode. *Expect:* a window with the track's waveform, its bar lines and a palette of numbered sections (section . bars).
+- [ ] **M2** Drag over 8 bars in the middle, CUT. *Expect:* the edit is 8 bars shorter, a white line marks the cut, the info line shows the new length. UNDO brings it back, REDO cuts again.
+- [ ] **M3** Click near the start, PASTE. *Expect:* the cut bars play there (same colour as where they came from). Click a palette section: it goes in at the cursor.
+- [ ] **M4** 8 bars, INTRO + and OUTRO +. *Expect:* the intro and outro are 8 bars longer.
+- [ ] **M5** RENDER TO LIBRARY. *Expect:* "Rendered: ..." and a new track "... (edit ...)" in the library, analyzed. Load it: it plays your edit, the cuts land on the beat with no click, and the BPM is the original's.
+- [ ] **M6** The original track is unchanged (same length, cues, grid).
+
 ## Part L — Microphone (Phase 7, P7-03)
 
 Needs a microphone (the laptop's own works; a USB mic or interface is better) and headphones, to avoid real feedback at first.

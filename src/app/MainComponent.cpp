@@ -1059,6 +1059,7 @@ void MainComponent::registerActions()
         onPress(cmd(DA::MixOutHere), [this, d] { setMixPoint(d, true, engine.readState().decks[d].positionSamples); });
         onPress(cmd(DA::MixInClear), [this, d] { setMixPoint(d, false, std::nullopt); });
         onPress(cmd(DA::MixOutClear), [this, d] { setMixPoint(d, true, std::nullopt); });
+        onPress(cmd(DA::EditMode), [this, d] { openEditMode(d); }); // P7-04
         onPress(cmd(DA::Slip), [this, d] { engine.send(engine::SetSlip{d, !engine.readState().decks[d].slip}); });
         onPress(cmd(DA::Sync), [this, d] { engine.send(engine::SetSync{d, !engine.readState().decks[d].synced}); });
         // Pads (P3-01, P3-06): pad 1-8 in the deck's pad mode; Shift + pad is the alternate (hot cue: delete).
@@ -1555,6 +1556,72 @@ void MainComponent::exportLoop(engine::DeckId deck)
             util::logInfo("Loop export {}: {}", file.getFullPathName().toStdString(),
                           error.isEmpty() ? std::string("ok") : error.toStdString());
         });
+}
+
+juce::File MainComponent::editsFolder()
+{
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Devil-DJ").getChildFile("Edits");
+}
+
+void MainComponent::openEditMode(engine::DeckId deck)
+{
+    if (deck >= engine::kMaxDecks)
+        return;
+    const auto& s = engine.readState().decks[deck];
+    const auto track = registry.get(s.bufferId);
+    if (track == nullptr)
+    {
+        libraryBrowser->setStatus(juce::String("Edit mode: load a track on deck ") + engine::deckLetter(deck) + " first");
+        return;
+    }
+    const auto& d = deckGrids[deck];
+    if (d.grid.empty())
+    {
+        libraryBrowser->setStatus("Edit mode needs the track's beatgrid - wait for the analysis (or tap the tempo)");
+        return;
+    }
+    auto name = track->title.isNotEmpty() ? (track->artist.isNotEmpty() ? track->artist + " - " : juce::String()) + track->title
+                                          : track->file.getFileNameWithoutExtension();
+    auto* panel = new EditModePanel(track, d.grid, d.phrases, name);
+    const auto safe = juce::Component::SafePointer<MainComponent>(this);
+    const auto panelSafe = juce::Component::SafePointer<EditModePanel>(panel);
+    panel->onRender = [safe, panelSafe, track, name](const TrackEdit& edit)
+    {
+        const auto stamp = juce::Time::getCurrentTime().formatted("%Y-%m-%d %H%M%S");
+        const auto file = editsFolder().getChildFile(juce::File::createLegalFileName(name + " (edit " + stamp + ").wav"));
+        if (panelSafe != nullptr)
+            panelSafe->setStatus("Rendering...");
+        juce::Thread::launch(
+            [safe, panelSafe, track, edit, file]
+            {
+                juce::String error = "the edit is empty";
+                if (const auto audio = renderEdit(*track, edit))
+                {
+                    file.getParentDirectory().createDirectory();
+                    error = writeLoopWav(*audio, 0, audio->numSamples(), file, 24);
+                }
+                juce::MessageManager::callAsync(
+                    [safe, panelSafe, error, file]
+                    {
+                        util::logInfo("Edit mode render {}: {}", file.getFullPathName().toStdString(),
+                                      error.isEmpty() ? std::string("ok") : error.toStdString());
+                        if (panelSafe != nullptr)
+                            panelSafe->setStatus(error.isEmpty() ? "Rendered: " + file.getFileName() + " (in the library)"
+                                                                 : "Render failed: " + error);
+                        if (error.isEmpty() && safe != nullptr)
+                            safe->importToLibrary({file}); // added (and analyzed) like any other track
+                    });
+            });
+    };
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned(panel);
+    options.dialogTitle = juce::String("Edit mode - deck ") + engine::deckLetter(deck);
+    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.useNativeTitleBar = true;
+    options.resizable = true;
+    if (auto* window = options.launchAsync())
+        window->setResizeLimits(700, 380, 4000, 1200);
+    panel->grabKeyboardFocus();
 }
 
 void MainComponent::loadMemoryCues(engine::DeckId deck)
@@ -5369,6 +5436,9 @@ void MainComponent::showPhraseMenu(engine::DeckId deck, double sample)
     m.addItem("MIX OUT at this bar", [this, deck, barSample] { setMixPoint(deck, true, barSample); });
     m.addItem("Clear the MIX IN", d.mixIn.has_value(), false, [this, deck] { setMixPoint(deck, false, std::nullopt); });
     m.addItem("Clear the MIX OUT", d.mixOut.has_value(), false, [this, deck] { setMixPoint(deck, true, std::nullopt); });
+    m.addSeparator();
+    m.addItem("Edit mode (cut, copy, extend the intro / outro - render a new track)...",
+              [this, deck] { openEditMode(deck); }); // P7-04
     m.addSeparator();
     m.addItem("Back to the analysis's phrases", d.phrases.edited, false, [this, deck]
               {

@@ -22,6 +22,7 @@
 #include "ui/MidiMap.h"
 #include "MidiService.h"
 #include "MicSettingsPanel.h"
+#include "EditModePanel.h"
 #include "ui/NextTrackPanel.h"
 #include "ui/BeatChannelStrip.h"
 #include "ui/CodeChannelStrip.h"
@@ -507,6 +508,10 @@ private:
     void showLoopMenu(engine::DeckId deck);
     void exportLoop(engine::DeckId deck);
     std::unique_ptr<juce::FileChooser> loopChooser;
+    // Edit mode (P7-04): the deck's track on its bars in its own window; RENDER writes a new WAV to
+    // Documents/Devil-DJ/Edits and adds it to the library.
+    void openEditMode(engine::DeckId deck);
+    static juce::File editsFolder();
     void showAnalysisProgress();
     void showStemProgress();
     int analysisTotal = 0;

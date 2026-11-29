@@ -11,6 +11,31 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P7-04 Edit mode
+- What changed:
+  - `app/TrackEdit` holds the edit: pieces of the source (sample ranges) played in order.
+    - Operations: extract, erase, insert (contiguous pieces join again), INTRO + / OUTRO + (repeat the first / last complete N bars), bar lines and snapping, and the palette of sections (the phrases on their bars, or every 8 bars).
+  - `renderEdit` copies the pieces sample for sample. A non-contiguous join gets a 64-sample crossfade *after* the cut, so the cut doesn't move and doesn't click. A cut end fades out over 64 samples.
+  - `app/EditModePanel`, the Edit mode window:
+    - The timeline: pieces tinted by where they come from, the waveform, bar lines, cuts in white.
+    - Drag to select bars, click for the cursor. CUT / COPY / PASTE / DELETE, UNDO / REDO, INTRO + / OUTRO + with 1-32 bars, and the palette.
+    - Keys: Ctrl+X / C / V, Delete, Ctrl+Z / Y, and Left / Right (Shift to grow the selection).
+  - It opens from the waveform's right-click menu ("Edit mode ...") or the new deck action `EditMode` (no default key).
+  - RENDER TO LIBRARY renders on a worker thread into Documents/Devil-DJ/Edits, imports the file and analyzes it. The source file is never touched.
+- Tests:
+  - Downbeats and bar lines are the grid's, rounded (127 BPM at 44.1 kHz, so the beats fall between samples).
+  - Cut / paste / delete keep whole pieces, and putting a cut back gives one piece again.
+  - **Done when** — the render is sample-accurate at the cut points:
+    - Without fades, every output sample is the source's.
+    - With the 64-sample fade, everything except the 64 samples after each cut is still the source's, and the sample at the cut is mostly the old piece's tail.
+  - A cut in a 997 Hz sine at an odd phase: the jump without the fade, no step bigger than the sine's own with it.
+  - INTRO + / OUTRO + lengths and positions; the palette from phrases (snapped) and without them.
+  - The window: select (snapped), cut, undo, redo, paste, a section, OUTRO +, render, Delete and Ctrl+Z.
+- Checked here:
+  - The window drawn by the hidden `[snapshot]` test: the timeline, the cut lines and the palette are in place. That fixed the bar count, which had counted the lead-in and the tail.
+  - My own instance still plays (Windows peak 0.97).
+- TESTPLAN Part M (M1-M6) is the owner's listening test.
+
 ## 2026-11-29 · P7-03 Microphone
 - What changed:
   - Engine: a mic mixer channel (`kMicChannel`; `kMaxChannels` 7 -> 8) with the normal strip. It is not on the crossfader and has no FX unit target.

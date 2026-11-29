@@ -210,6 +210,19 @@ Mouse: click a lane point and drag it (quarter beats; Alt: free), click elsewher
 
 Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward, so the waveform follows the hand); one wheel notch nudges 5 ms; Ctrl + wheel zooms between 2 and 32 s visible.
 
+## Edit mode (P7-04)
+
+| Action | Default |
+| --- | --- |
+| Open Edit mode for a deck's track | right-click its waveform > Edit mode (no key by default - bind "Edit mode" in Edit keymap or MIDI Learn) |
+| Select bars / set the cursor | drag / click on the timeline (snaps to bar lines) |
+| Move the cursor one bar / grow the selection | Left / Right, Shift+Left / Shift+Right |
+| Cut / copy / paste | Ctrl+X / Ctrl+C / Ctrl+V (paste replaces the selection) |
+| Delete the selection | Delete or Backspace |
+| Undo / redo | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) |
+| Repeat the intro / outro | INTRO + / OUTRO + (by the bars chosen next to them) |
+| A section of the track at the cursor | click it in the palette |
+
 ## Microphone (P7-03)
 
 | Action | Default |

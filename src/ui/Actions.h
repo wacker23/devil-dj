@@ -85,7 +85,8 @@ namespace devildj::ui
     X(MixInHere, "MIX IN at this bar (Automix and Auto bring the track in here)", false)                               \
     X(MixOutHere, "MIX OUT at this bar (Automix and Auto start mixing out here)", false)                               \
     X(MixInClear, "Clear the MIX IN", false)                                                                           \
-    X(MixOutClear, "Clear the MIX OUT", false)
+    X(MixOutClear, "Clear the MIX OUT", false)                                                                         \
+    X(EditMode, "Edit mode: re-arrange this track on its bars and render a new one", false)
 
 #define DEVILDJ_GLOBAL_ACTIONS(X)                                                                                      \
     X(CrossfaderLeft, "Crossfader left (hold to glide)", false)                                                        \

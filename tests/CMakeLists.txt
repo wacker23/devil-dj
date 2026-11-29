@@ -43,6 +43,7 @@ target_sources(DevilDJTests PRIVATE
     app/StemDeckLoaderTests.cpp
     app/DrumSwapBankTests.cpp
     app/PhraseEditTests.cpp
+    app/TrackEditTests.cpp
     app/SmartCueTests.cpp
     app/TouchpadCheckTests.cpp
     app/VocalPresenceTests.cpp
