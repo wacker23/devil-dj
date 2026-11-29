@@ -63,6 +63,7 @@ target_sources(DevilDJTests PRIVATE
     codebeat/JsRuntimeTests.cpp
     dsp/DriftBufferTests.cpp
     dsp/DrumSynthTests.cpp
+    dsp/FeedbackReducerTests.cpp
     dsp/SynthTests.cpp
     dsp/FxTests.cpp
     dsp/BeatFxTests.cpp
@@ -89,6 +90,7 @@ target_sources(DevilDJTests PRIVATE
     engine/HotCueTests.cpp
     engine/LoopTests.cpp
     engine/FourDeckTests.cpp
+    engine/MicTests.cpp
     engine/StemPlaybackTests.cpp
     engine/DrumSwapTests.cpp
     engine/SlipTests.cpp

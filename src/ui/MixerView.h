@@ -33,6 +33,7 @@ public:
 
     void resized() override;
     void paint(juce::Graphics& g) override;
+    void mouseDown(const juce::MouseEvent& e) override; // a right-click on MIC / TALK
     void refresh(); // pull the engine state into the controls (every frame; public for tests)
     void setFourChannels(bool on); // P7-01: show C and D
     bool showsFourChannels() const noexcept { return fourChannels; }
@@ -61,6 +62,13 @@ public:
     // Color FX (P3-10): what the FILTER knobs do; the button opens the choice. onColorFx: the user chose one.
     juce::TextButton& colorFxButton() noexcept { return colorButton; }
     std::function<void(int type)> onColorFx;
+    // Microphone (P7-03): MIC turns the mic channel on / off and TALK talkover; with no mic input open, MIC asks
+    // the app to show the microphone settings (onMicSettings, also on a right-click).
+    juce::TextButton& micToggle() noexcept { return micButton; }
+    juce::TextButton& talkToggle() noexcept { return talkButton; }
+    std::function<void()> onMicSettings;
+    void toggleMic();
+    void toggleTalkover();
     static juce::String colorKnobText(int type, double knob);
     ValueControl& master() noexcept { return *masterLevel; }
     ValueControl& headphoneMix() noexcept { return *cueMix; }
@@ -75,6 +83,7 @@ private:
     std::unique_ptr<ValueControl> xfader, masterLevel, cueMix, phonesLevel;
     std::unique_ptr<LevelMeterView> masterMeter;
     juce::TextButton colorButton{"FILTER"};
+    juce::TextButton micButton{"MIC"}, talkButton{"TALK"};
     int shownColor = -1;
     std::array<juce::Rectangle<int>, kChannels> headers;
     bool fourChannels = false;

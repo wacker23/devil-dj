@@ -174,6 +174,20 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&colorButton));
     };
     addAndMakeVisible(colorButton);
+    // Microphone (P7-03).
+    for (auto* b : {&micButton, &talkButton})
+    {
+        b->setColour(juce::TextButton::buttonColourId, kPanel);
+        b->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffe0483c));
+        b->setColour(juce::TextButton::textColourOffId, kText);
+        b->setWantsKeyboardFocus(false);
+        b->addMouseListener(this, false);
+        addAndMakeVisible(*b);
+    }
+    micButton.setTooltip("Microphone on / off (right-click: microphone settings)");
+    talkButton.setTooltip("Talkover: the music goes down while you speak");
+    micButton.onClick = [this] { toggleMic(); };
+    talkButton.onClick = [this] { toggleTalkover(); };
     masterLevel = std::make_unique<ValueControl>("MASTER", S::Knob, 0.5);
     masterLevel->onChange = [this](double v) { send(engine::ParamId::MasterGain, levelDb(v)); };
     masterLevel->valueText = [](double v) { return dbText(levelDb(v)); };
@@ -202,6 +216,29 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
 }
 
 MixerView::~MixerView() = default;
+
+void MixerView::toggleMic()
+{
+    const auto& s = engine.readState();
+    if (s.micInputs == 0 && !s.micOn)
+    {
+        if (onMicSettings) // no mic chosen yet: say where
+            onMicSettings();
+        return;
+    }
+    send(engine::ParamId::MicOn, s.micOn ? 0.0 : 1.0);
+}
+
+void MixerView::toggleTalkover()
+{
+    send(engine::ParamId::Talkover, engine.readState().talkover ? 0.0 : 1.0);
+}
+
+void MixerView::mouseDown(const juce::MouseEvent& e)
+{
+    if (e.mods.isPopupMenu() && (e.eventComponent == &micButton || e.eventComponent == &talkButton) && onMicSettings)
+        onMicSettings();
+}
 
 void MixerView::setFourChannels(bool on)
 {
@@ -304,6 +341,9 @@ void MixerView::refresh()
     show(*cueMix, s.cueMix);
     show(*phonesLevel, levelKnob(s.headphoneLevelDb));
     masterMeter->repaint();
+    micButton.setToggleState(s.micOn, juce::dontSendNotification); // P7-03
+    talkButton.setToggleState(s.talkover, juce::dontSendNotification);
+    micButton.setAlpha(s.micInputs > 0 || s.micOn ? 1.0f : 0.55f);
     for (const auto& h : headers)
         repaint(h);
 }
@@ -350,6 +390,10 @@ void MixerView::resized()
     masterLevel->setBounds(centre.removeFromTop(centreKnob).withSizeKeepingCentre(56, centreKnob));
     centre.removeFromTop(2);
     colorButton.setBounds(centre.removeFromTop(20).reduced(2, 0)); // Color FX (P3-10)
+    centre.removeFromTop(2);
+    auto micRow = centre.removeFromTop(20).reduced(2, 0); // MIC | TALK (P7-03)
+    micButton.setBounds(micRow.removeFromLeft(micRow.getWidth() / 2).reduced(1, 0));
+    talkButton.setBounds(micRow.reduced(1, 0));
     auto knobsBottom = centre.removeFromBottom(2 * centreKnob + 4);
     phonesLevel->setBounds(knobsBottom.removeFromBottom(centreKnob).withSizeKeepingCentre(56, centreKnob));
     cueMix->setBounds(knobsBottom.removeFromBottom(centreKnob).withSizeKeepingCentre(56, centreKnob));

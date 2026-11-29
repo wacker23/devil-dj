@@ -246,7 +246,9 @@ namespace devildj::ui
     X(BrowserBigger, "Browser: bigger / smaller", false)                                                               \
     X(BrowserRemove, "Browser: remove from playlist", false)                                                           \
     X(DeckLayerLeft, "4 decks: left hand plays deck A / C", false)                                                     \
-    X(DeckLayerRight, "4 decks: right hand plays deck B / D", false)
+    X(DeckLayerRight, "4 decks: right hand plays deck B / D", false)                                                   \
+    X(MicOnOff, "Microphone on / off", false)                                                                          \
+    X(Talkover, "Microphone talkover on / off", false)
 
 enum class DeckAction : std::uint16_t
 {

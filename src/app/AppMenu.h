@@ -107,6 +107,7 @@ public:
     std::function<void()> onReloadKeymap;
     std::function<void()> onEditKeymap; // P3-20
     std::function<void()> onMidiLearn;  // P7-02
+    std::function<void()> onMicrophone; // P7-03
     std::function<void()> onTouchpadTip; // the touchpad and the keyboard pads together
     std::function<void()> onOpenKeymapFolder;
     std::function<void(double minutes)> onSoakTest; // 0 = stop
@@ -173,6 +174,7 @@ private:
         ReloadKeymap,
         EditKeymap,
         MidiLearn,
+        Microphone,
         OpenKeymapFolder,
         Soak60,
         Soak5,

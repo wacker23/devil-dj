@@ -21,6 +21,7 @@
 #include "ui/MidiLearnEditor.h"
 #include "ui/MidiMap.h"
 #include "MidiService.h"
+#include "MicSettingsPanel.h"
 #include "ui/NextTrackPanel.h"
 #include "ui/BeatChannelStrip.h"
 #include "ui/CodeChannelStrip.h"
@@ -533,6 +534,8 @@ private:
     std::unique_ptr<juce::TimedCallback> midiLedTimer;
     juce::Component::SafePointer<ui::MidiLearnEditor> midiEditor;
     std::unique_ptr<juce::FileChooser> midiChooser;
+    MicSettings micSettings;                                  // P7-03
+    juce::Component::SafePointer<MicSettingsPanel> micPanel; // in its own window while open
     SoakTest soak;
     bool quitAfterSoak = false;
     std::unique_ptr<juce::TimedCallback> soakWaiter;
@@ -615,6 +618,10 @@ public:
     void editKeymap(); // P3-20: the keymap editor (Options > Edit keymap)
     // MIDI Learn (P7-02): Options > MIDI Learn; the mapping is saved as JSON in the settings (and to files).
     void editMidi();
+    // Microphone (P7-03): Options > Microphone (or a right-click on MIC); onMicSettingsChanged saves them.
+    void showMicSettings();
+    void setMicSettings(const MicSettings& s);
+    std::function<void(const MicSettings&)> onMicSettingsChanged;
     void setMidiMapping(const std::string& json);
     std::function<void(const std::string& json)> onMidiMappingChanged;
     void openKeymapFolder();

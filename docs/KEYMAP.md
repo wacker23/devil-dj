@@ -210,6 +210,14 @@ Mouse: click a lane point and drag it (quarter beats; Alt: free), click elsewher
 
 Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward, so the waveform follows the hand); one wheel notch nudges 5 ms; Ctrl + wheel zooms between 2 and 32 s visible.
 
+## Microphone (P7-03)
+
+| Action | Default |
+| --- | --- |
+| Microphone on / off | the MIC button in the mixer (no key by default - bind one in Edit keymap or MIDI Learn) |
+| Talkover on / off | the TALK button in the mixer (no key by default) |
+| Microphone settings | Options > Microphone, or right-click MIC / TALK |
+
 ## MIDI controllers (P7-02)
 
 Any action in this file, and every knob and fader on screen, can be played from a MIDI controller: **Options > MIDI Learn**. Pick a row, press **LEARN**, then press the pad or move the knob.

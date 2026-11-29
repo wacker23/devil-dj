@@ -210,6 +210,10 @@ std::string commandShortName(CommandId id)
             return "A / C";
         case GA::DeckLayerRight:
             return "B / D";
+        case GA::MicOnOff:
+            return "MIC";
+        case GA::Talkover:
+            return "TALK";
         case GA::PreviewTrack:
             return "Preview";
         case GA::SwitchPanel:

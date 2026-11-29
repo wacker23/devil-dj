@@ -38,6 +38,8 @@ void AudioEngine::prepare(double newSampleRate, int maxBlockSize)
     masterBus.setSize(2, capacity, false, true, false);
     cueBus.setSize(2, capacity, false, true, false);
     deckScratch.setSize(4, capacity, false, true, false); // 2, 3: a deck's stems past the effects (P6-04)
+    micScratch.setSize(2, capacity, false, true, false);  // P7-03
+    feedback.prepare(sampleRate, capacity);
     for (auto& slot : decks)
         slot.deck.prepare(sampleRate, capacity);
     clock.prepare(sampleRate);
@@ -107,6 +109,9 @@ void AudioEngine::reset() noexcept
     tone.gain.setCurrentAndTargetValue(tone.on ? tone.gain.getTargetValue() : 0.0f);
     masterBus.clear();
     cueBus.clear();
+    feedback.reset(); // P7-03
+    micEnvelope = 0.0;
+    duckGain = 1.0;
     for (auto& m : mixer)
     {
         m.crossfaderGain.snap(crossfaderGain(m.assign, crossfaderPosition, crossfaderCurve));
@@ -140,16 +145,24 @@ void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device)
 
 void AudioEngine::audioDeviceStopped() {}
 
-void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* /*inputs*/, int /*numInputs*/,
+void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* inputs, int numInputs,
                                                    float* const* outputs, int numOutputs, int numSamples,
                                                    const juce::AudioIODeviceCallbackContext& /*context*/)
 {
-    process(outputs, numOutputs, numSamples);
+    process(inputs, numInputs, outputs, numOutputs, numSamples);
 }
 
 void AudioEngine::process(float* const* outputs, int numChannels, int numSamples) noexcept
 {
-    util::ScopedRealtimeContext realtime;      // Debug: any allocation from here on is reported
+    process(nullptr, 0, outputs, numChannels, numSamples);
+}
+
+void AudioEngine::process(const float* const* inputs, int numInputs, float* const* outputs, int numChannels,
+                          int numSamples) noexcept
+{
+    util::ScopedRealtimeContext realtime;
+    blockInputs = inputs;
+    blockNumInputs = inputs != nullptr ? std::max(0, numInputs) : 0;      // Debug: any allocation from here on is reported
     const juce::ScopedNoDenormals noDenormals; // decaying filter state must not hit the slow denormal path
     const auto startTicks = juce::Time::getHighResolutionTicks();
 
@@ -165,7 +178,10 @@ void AudioEngine::process(float* const* outputs, int numChannels, int numSamples
     else
     {
         for (int offset = 0; offset < numSamples; offset += capacity)
+        {
+            chunkOffset = offset;
             renderChunk(outputs, numChannels, offset, std::min(capacity, numSamples - offset));
+        }
     }
 
     const auto elapsed = juce::Time::highResolutionTicksToSeconds(juce::Time::getHighResolutionTicks() - startTicks);
@@ -181,6 +197,7 @@ void AudioEngine::renderChunk(float* const* outputs, int numChannels, int offset
 
     advanceClock(numSamples); // before the decks render: the clock reads their playheads at the block start
     renderDecks(numSamples);
+    renderMic(numSamples);      // talkover on the music so far, then the mic (P7-03)
     renderMaster(numSamples);   // master gain
     mixHeadphones(numSamples);  // cue bus + master -> headphone level
     renderTestTone(numSamples); // straight onto its bus (not into the headphone mix)
@@ -1922,6 +1939,57 @@ void AudioEngine::apply(const SetTempoRange& command) noexcept
         decks[command.deck].deck.setTempoRange(command.rangePercent);
 }
 
+void AudioEngine::apply(const ResetFeedbackReducer&) noexcept
+{
+    feedback.reset();
+}
+
+void AudioEngine::renderMic(int numSamples) noexcept
+{
+    // Talkover: while the mic is heard (its level above -40 dBFS), everything on the master so far - the decks,
+    // sampler, Beat Maker, code deck and transition effects - goes down by the depth; 10 ms down, 400 ms back up.
+    const bool live = micOn && blockNumInputs > 0 && blockInputs[0] != nullptr;
+    float* l = micScratch.getWritePointer(0);
+    float* r = micScratch.getWritePointer(1);
+    if (live)
+    {
+        juce::FloatVectorOperations::copy(l, blockInputs[0] + chunkOffset, numSamples);
+        feedback.process(l, numSamples);
+    }
+    const double attack = std::exp(-1.0 / (0.005 * sampleRate)), release = std::exp(-1.0 / (0.3 * sampleRate));
+    const double down = std::exp(-1.0 / (0.010 * sampleRate)), up = std::exp(-1.0 / (0.400 * sampleRate));
+    const double depth = std::pow(10.0, talkoverDepthDb / 20.0);
+    constexpr double kThreshold = 0.01; // -40 dBFS
+    float* ml = masterBus.getWritePointer(0);
+    float* mr = masterBus.getWritePointer(1);
+    for (int s = 0; s < numSamples; ++s)
+    {
+        const double x = live ? std::abs(static_cast<double>(l[s])) : 0.0;
+        micEnvelope = x > micEnvelope ? attack * micEnvelope + (1.0 - attack) * x : release * micEnvelope;
+        const double target = live && talkoverOn && micEnvelope > kThreshold ? depth : 1.0;
+        const double c = target < duckGain ? down : up;
+        duckGain = c * duckGain + (1.0 - c) * target;
+        if (duckGain < 0.9999)
+        {
+            ml[s] *= static_cast<float>(duckGain);
+            mr[s] *= static_cast<float>(duckGain);
+        }
+    }
+    if (duckGain >= 0.9999)
+        duckGain = 1.0;
+
+    auto& m = mixer[static_cast<std::size_t>(kMicChannel)];
+    if (!live)
+    {
+        m.meter.processSilence(numSamples);
+        m.crossfaderGain.skip(numSamples);
+        m.cueSend.skip(numSamples);
+        return;
+    }
+    juce::FloatVectorOperations::copy(r, l, numSamples);
+    mixChannel(kMicChannel, l, r, numSamples);
+}
+
 void AudioEngine::apply(const ResetTempo& command) noexcept
 {
     if (command.deck < kMaxDecks && !tempoToMaster(command.deck, 0.0))
@@ -2059,6 +2127,18 @@ void AudioEngine::apply(const SetParam& command) noexcept
         case ParamId::CueMix:
             cueMix = std::clamp(static_cast<double>(command.value), 0.0, 1.0);
             updateCueMix();
+            return;
+        case ParamId::MicOn:
+            micOn = command.value >= 0.5f;
+            return;
+        case ParamId::Talkover:
+            talkoverOn = command.value >= 0.5f;
+            return;
+        case ParamId::TalkoverDepth:
+            talkoverDepthDb = std::clamp(static_cast<double>(command.value), -40.0, 0.0);
+            return;
+        case ParamId::FeedbackReducer:
+            feedback.setEnabled(command.value >= 0.5f);
             return;
         case ParamId::HeadphoneLevel:
             headphoneLevelDb = command.value <= -100.0f ? -100.0 : std::min(6.0, static_cast<double>(command.value));
@@ -2324,11 +2404,12 @@ void AudioEngine::mixChannel(int channel, float* l, float* r, int numSamples, fl
         for (auto& pad : padFx[i])                              // Pad FX (P3-12)
             pad.process(l, r, numSamples, beatContext());
         releaseFx[i].process(l, r, numSamples, beatContext()); // Release FX (P3-11)
-        processFx(channel < kMaxDecks              ? static_cast<FxTarget>(channel)
-                  : channel == kBeatMakerChannel ? FxTarget::BeatMaker
-                  : channel == kCodeDeckChannel  ? FxTarget::CodeDeck
-                                                 : FxTarget::Sampler,
-                  l, r, numSamples); // FX units on this channel (P3-08)
+        if (channel != kMicChannel) // the mic has no FX unit target (P7-03)
+            processFx(channel < kMaxDecks              ? static_cast<FxTarget>(channel)
+                      : channel == kBeatMakerChannel ? FxTarget::BeatMaker
+                      : channel == kCodeDeckChannel  ? FxTarget::CodeDeck
+                                                     : FxTarget::Sampler,
+                      l, r, numSamples); // FX units on this channel (P3-08)
         if (dl != nullptr && channel < kMaxDecks) // a deck's stems past the effects (P6-04), joining here
         {
             dryStrips[i].processPreFader(dl, dr, numSamples);
@@ -2647,6 +2728,15 @@ void AudioEngine::publish(int numChannels, int numSamples, double elapsedSeconds
     current.masterLatencySamples = limiter.latencySamples();
     current.cueMix = static_cast<float>(cueMix);
     current.headphoneLevelDb = static_cast<float>(headphoneLevelDb);
+    current.micOn = micOn; // P7-03
+    current.talkover = talkoverOn;
+    current.feedbackReducer = feedback.isEnabled();
+    current.talkoverDepthDb = static_cast<float>(talkoverDepthDb);
+    current.duckGainDb = duckGain >= 0.9999 ? 0.0f : static_cast<float>(20.0 * std::log10(std::max(duckGain, 1.0e-6)));
+    current.micInputs = blockNumInputs;
+    current.feedbackNotches = std::min(feedback.notchCount(), static_cast<int>(current.feedbackNotchHz.size()));
+    for (int n = 0; n < current.feedbackNotches; ++n)
+        current.feedbackNotchHz[static_cast<std::size_t>(n)] = static_cast<float>(feedback.notch(n).frequency);
     current.cuePeakL = cueMeter.peakLeft();
     current.cuePeakR = cueMeter.peakRight();
     current.sampleClock = clock.blockEnd();

@@ -138,6 +138,46 @@ juce::String AudioDeviceService::setOutputChannelCount(int count)
     return applySetup(setup);
 }
 
+juce::String AudioDeviceService::setMicInput(const juce::String& deviceName, int channel)
+{
+    auto setup = deviceManager.getAudioDeviceSetup();
+    setup.inputDeviceName = deviceName;
+    setup.useDefaultInputChannels = false;
+    setup.inputChannels.clear();
+    if (deviceName.isNotEmpty())
+        setup.inputChannels.setBit(std::max(0, channel));
+    const auto now = deviceManager.getAudioDeviceSetup();
+    if (setup.inputDeviceName == now.inputDeviceName && setup.inputChannels == now.inputChannels)
+        return {};
+    return applySetup(setup);
+}
+
+juce::StringArray AudioDeviceService::getInputDeviceNames()
+{
+    if (auto* type = deviceManager.getCurrentDeviceTypeObject())
+        return type->getDeviceNames(true);
+    return {};
+}
+
+juce::String AudioDeviceService::getMicInputDevice() const
+{
+    const auto setup = deviceManager.getAudioDeviceSetup();
+    return setup.inputChannels.isZero() ? juce::String() : setup.inputDeviceName;
+}
+
+int AudioDeviceService::getMicChannel() const
+{
+    const auto setup = deviceManager.getAudioDeviceSetup();
+    return setup.inputDeviceName.isEmpty() ? -1 : setup.inputChannels.findNextSetBit(0);
+}
+
+juce::StringArray AudioDeviceService::getMicInputChannelNames() const
+{
+    if (auto* device = deviceManager.getCurrentAudioDevice())
+        return device->getInputChannelNames();
+    return {};
+}
+
 int AudioDeviceService::getActiveOutputChannelCount() const
 {
     if (auto* device = deviceManager.getCurrentAudioDevice())

@@ -74,14 +74,20 @@ std::string channelKey(int ch)
 {
     if (ch < engine::kMaxDecks)
         return std::string(1, static_cast<char>('A' + ch));
-    return ch == engine::kSamplerChannel ? "Sampler" : ch == engine::kBeatMakerChannel ? "Beats" : "Code";
+    return ch == engine::kSamplerChannel    ? "Sampler"
+           : ch == engine::kBeatMakerChannel ? "Beats"
+           : ch == engine::kCodeDeckChannel  ? "Code"
+                                             : "Mic";
 }
 
 std::string channelText(int ch)
 {
     if (ch < engine::kMaxDecks)
         return std::string("Deck ") + static_cast<char>('A' + ch);
-    return ch == engine::kSamplerChannel ? "Sampler" : ch == engine::kBeatMakerChannel ? "Beat Maker" : "Code deck";
+    return ch == engine::kSamplerChannel    ? "Sampler"
+           : ch == engine::kBeatMakerChannel ? "Beat Maker"
+           : ch == engine::kCodeDeckChannel  ? "Code deck"
+                                             : "Microphone";
 }
 
 double clamp01(double v)
@@ -105,8 +111,11 @@ std::vector<MidiParamTarget> allMidiParams()
             out.push_back({MidiParamTarget::Kind::Param, static_cast<int>(engine::channelParam(d, p))});
         out.push_back({MidiParamTarget::Kind::DeckTempo, d});
     }
-    for (const int ch : {engine::kSamplerChannel, engine::kBeatMakerChannel, engine::kCodeDeckChannel})
+    for (const int ch : {engine::kSamplerChannel, engine::kBeatMakerChannel, engine::kCodeDeckChannel,
+                         engine::kMicChannel})
         out.push_back({MidiParamTarget::Kind::Param, static_cast<int>(engine::channelParam(ch, ChannelParam::Fader))});
+    out.push_back({MidiParamTarget::Kind::Param, static_cast<int>(engine::channelParam(engine::kMicChannel,
+                                                                                       ChannelParam::Trim))});
     for (const auto p : kGlobalParams)
         out.push_back({MidiParamTarget::Kind::Param, static_cast<int>(p)});
     return out;

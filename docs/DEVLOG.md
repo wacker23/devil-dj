@@ -11,6 +11,29 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P7-03 Microphone
+- What changed:
+  - Engine: a mic mixer channel (`kMicChannel`; `kMaxChannels` 7 -> 8) with the normal strip. It is not on the crossfader and has no FX unit target.
+    - `process()` gets the device's inputs.
+    - New `ParamId`s `MicOn`, `Talkover`, `TalkoverDepth`, `FeedbackReducer`, and the `ResetFeedbackReducer` command. State shows the mic, talkover, the duck amount, the input count and the notches.
+  - Talkover: everything else on the master dips while the mic is over -40 dBFS (10 ms down, 400 ms up, ~1.9 s back after speaking stops).
+  - `dsp::FeedbackReducer` (own radix-2 FFT, no allocation after `prepare`):
+    - A howl is one frequency 30 dB over the spectrum's mean and 12 dB over the next peak, staying within a bin for ~256 ms.
+    - The first test notched a sustained chord; the dominance rule fixed it. A voice gliding through its syllables is left alone.
+    - A notch starts at -12 dB and deepens to -30 dB if the howl stays. Up to 6.
+  - `AudioDeviceService::setMicInput`: one input channel of an input device.
+    - "Use a microphone" opens it and keeps it open (opening it restarts the device), saved with the device. MIC only flips the channel.
+    - A new output device drops the input; the app reopens it once.
+  - The mixer's centre: MIC | TALK under FILTER. MIC with no input open opens the settings; right-click opens them too.
+  - Options > Microphone (`MicSettingsPanel`): input device / channel, MIC, CUE, LEVEL / TRIM / EQ, TALKOVER + DEPTH, the feedback reducer with its notches and RESET, a meter.
+  - The actions `MicOnOff` / `Talkover` have no default keys. MIDI Learn gets the mic's level and trim.
+  - Recording: the mic is on the master, so the mix recording has it.
+- Tests:
+  - Reducer: a howl is notched within 0.5 s and is down >10 dB; two howls get two notches; noise, a gliding voice and a chord are left alone; off passes the input through.
+  - Engine: off / on, the fader, mono, not on the crossfader, no input = silence; talkover dips ~12 dB and recovers, and does nothing when off; the reducer through the engine and its reset; no allocation (Debug).
+  - Mixer: MIC asks for the settings until an input is open; TALK.
+- In my own instance: the mixer shows MIC (dimmed: no input yet) | TALK, and sound plays as before. I didn't open this laptop's microphone from my instance. TESTPLAN Part L (L1-L6) is the owner's test with a real mic: the Done-when is a manual test.
+
 ## 2026-11-29 · P7-02 MIDI Learn
 - What changed:
   - `ui::MidiMap`: any `CommandId` or knob / fader parameter (`MidiParamTarget`: a `ParamId`, or a deck's tempo) mapped to a note or a CC.

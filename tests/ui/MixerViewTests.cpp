@@ -295,3 +295,35 @@ TEST_CASE("Mixer screenshot", "[.screenshot]")
     juce::PNGImageFormat png;
     REQUIRE(png.writeImageToStream(image, stream));
 }
+
+TEST_CASE("Mixer: MIC asks for the settings until an input is open, then switches the mic; TALK talkover", "[ui][mixer][mic]")
+{
+    Rig rig;
+    int asked = 0;
+    rig.mixer->onMicSettings = [&] { ++asked; };
+    rig.mixer->toggleMic(); // no input open yet (micInputs == 0)
+    rig.run(2);
+    CHECK(asked == 1);
+    CHECK_FALSE(rig.engine.readState().micOn);
+
+    // An input open: the engine sees one input channel.
+    std::vector<float> in(kBlock, 0.0f);
+    const float* ins[] = {in.data()};
+    float* outs[] = {rig.l.data(), rig.r.data()};
+    rig.engine.process(ins, 1, outs, 2, kBlock);
+    rig.mixer->toggleMic();
+    rig.engine.process(ins, 1, outs, 2, kBlock);
+    CHECK(rig.engine.readState().micOn);
+    rig.mixer->refresh();
+    CHECK(rig.mixer->micToggle().getToggleState());
+    rig.mixer->toggleMic();
+    rig.engine.process(ins, 1, outs, 2, kBlock);
+    CHECK_FALSE(rig.engine.readState().micOn);
+    CHECK(asked == 1);
+
+    rig.mixer->toggleTalkover();
+    rig.run(1);
+    CHECK(rig.engine.readState().talkover);
+    rig.mixer->refresh();
+    CHECK(rig.mixer->talkToggle().getToggleState());
+}

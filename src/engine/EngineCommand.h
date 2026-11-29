@@ -172,6 +172,11 @@ struct SetTempoRange
     double rangePercent = 10.0; // 6, 10, 16 or 50
 };
 
+// P7-03: the feedback reducer forgets its notches (a new room, a moved mic).
+struct ResetFeedbackReducer
+{
+};
+
 struct ResetTempo
 {
     DeckId deck = 0;
@@ -617,7 +622,7 @@ using EngineCommand =
                  SetCuePoint, Loop, SetSlip, SetReverse, Stop, SetStopStyle, SetSlicer, SlicerPad, FxSetEffect, FxCommand, SetColorFx, ReleaseFxCommand, PadFxSetEffect, PadFxCommand,
                  SamplerLoad, SamplerPad, SamplerSet, SequencerCommand, SequencerEvents,
                  StartTransition, CancelTransition, SetDrumSound, SetSynthSound, BeatMakerStop, CodeDeckStop, SetSampleSound,
-                 TransitionFxSetEffect, LoadStems, SetStem, SetSwapLoop, DrumSwap>;
+                 TransitionFxSetEffect, LoadStems, SetStem, SetSwapLoop, DrumSwap, ResetFeedbackReducer>;
 
 static_assert(std::is_trivially_copyable_v<EngineCommand>, "EngineCommand must stay trivially copyable");
 

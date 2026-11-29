@@ -281,6 +281,25 @@ public:
             settings->set(keys::nextTrackPanel, show);
             mainComponent->setNextTrackPanel(show);
         };
+        // Microphone (P7-03): the input reopens if it was in use; MIC itself starts off.
+        {
+            MicSettings mic;
+            mic.enabled = settings->get(keys::micEnabled);
+            mic.device = settings->get(keys::micDevice);
+            mic.channel = std::max(0, settings->get(keys::micChannel));
+            mic.talkoverDepthDb = static_cast<float>(std::clamp(settings->get(keys::micTalkoverDepthDb), -40.0, 0.0));
+            mic.feedbackReducer = settings->get(keys::micFeedbackReducer);
+            mainComponent->setMicSettings(mic);
+        }
+        mainComponent->onMicSettingsChanged = [this](const MicSettings& mic)
+        {
+            settings->set(keys::micEnabled, mic.enabled);
+            settings->set(keys::micDevice, mic.device);
+            settings->set(keys::micChannel, mic.channel);
+            settings->set(keys::micTalkoverDepthDb, static_cast<double>(mic.talkoverDepthDb));
+            settings->set(keys::micFeedbackReducer, mic.feedbackReducer);
+        };
+        menu->onMicrophone = [this] { mainComponent->showMicSettings(); };
         // MIDI Learn (P7-02).
         mainComponent->setMidiMapping(settings->get(keys::midiMapping).toStdString());
         mainComponent->onMidiMappingChanged = [this](const std::string& json)
@@ -631,8 +650,17 @@ private:
             // Another master device (or driver): the headphone device follows.
             if (currentLayout() == engine::OutputLayout::SeparateCueDevice)
                 openCueDevice();
+            // P7-03: a new output device drops the mic input; open it again (once - a failing one doesn't loop).
+            if (!reopeningMic && settings->get(keys::micEnabled) && audio->getMicInputDevice().isEmpty())
+            {
+                reopeningMic = true;
+                audio->setMicInput(settings->get(keys::micDevice), std::max(0, settings->get(keys::micChannel)));
+                reopeningMic = false;
+            }
         };
     }
+
+    bool reopeningMic = false; // P7-03
 
     engine::OutputLayout currentLayout() const
     {

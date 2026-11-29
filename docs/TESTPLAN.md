@@ -162,6 +162,17 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part L — Microphone (Phase 7, P7-03)
+
+Needs a microphone (the laptop's own works; a USB mic or interface is better) and headphones, to avoid real feedback at first.
+
+- [ ] **L1** Options > Microphone: tick "Use a microphone", choose the mic. *Expect:* "Input open: ..." (if it says it didn't open, check Windows Settings > Privacy > Microphone, "Let desktop apps access your microphone"). The audio may drop for a moment as it opens, never later.
+- [ ] **L2** MIC in the mixer. *Expect:* it lights; speaking moves the meter in the Microphone window and you hear it in the master. LEVEL, TRIM and HI / MID / LOW change it. CUE puts it in the headphones.
+- [ ] **L3** Play a track, TALK on, speak. *Expect:* the music dips (the window shows "talkover: music -12 dB") and comes back about a second after you stop. DEPTH changes how far.
+- [ ] **L4** Careful, low volume: point the mic at the speaker and slowly raise LEVEL until it starts to ring. *Expect:* within about half a second the ring is pulled down and the window lists a notch at its frequency. RESET forgets the notches.
+- [ ] **L5** Record a short mix (REC) while speaking with MIC on. *Expect:* your voice is in the recording.
+- [ ] **L6** Restart the app. *Expect:* the input reopens (Use a microphone kept), MIC itself starts off.
+
 ## Part H — Logged sets and the Track Matcher evaluation (Phase 6 gate, P6-13)
 
 These need real DJing. Make sure Options > Track Matcher log > **Log my choices** is ticked.

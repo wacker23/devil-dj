@@ -71,6 +71,14 @@ public:
     int getActiveOutputChannelCount() const;
     int getMaxOutputChannelCount() const;
 
+    // P7-03: the microphone - one channel (0-based) of an input device of the current type; an empty name closes
+    // the input. The input stays open while the mic is in use (opening it restarts the device: not mid-set).
+    juce::String setMicInput(const juce::String& deviceName, int channel);
+    juce::StringArray getInputDeviceNames();
+    juce::String getMicInputDevice() const;           // the open input device, or empty
+    int getMicChannel() const;                        // -1: none
+    juce::StringArray getMicInputChannelNames() const; // of the open input device
+
     juce::Array<double> getAvailableSampleRates() const;
     juce::Array<int> getAvailableBufferSizes() const;
 

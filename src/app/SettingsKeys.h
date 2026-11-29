@@ -35,6 +35,14 @@ inline const SettingKey<bool> showDebugMenu{"showDebugMenu", false};
 // P7-02: the MIDI mapping (MidiMap JSON; empty = none).
 inline const SettingKey<juce::String> midiMapping{"midiMapping", ""};
 
+// P7-03: the microphone - its input (open while micEnabled; the MIC button itself always starts off), talkover
+// depth and the feedback reducer.
+inline const SettingKey<bool> micEnabled{"micEnabled", false};
+inline const SettingKey<juce::String> micDevice{"micDevice", ""};
+inline const SettingKey<int> micChannel{"micChannel", 0};
+inline const SettingKey<double> micTalkoverDepthDb{"micTalkoverDepthDb", -12.0};
+inline const SettingKey<bool> micFeedbackReducer{"micFeedbackReducer", true};
+
 // P7-01: 4-deck mode (off: the 2-deck app) and the crossfader sides of channels C and D (0 A, 1 THRU, 2 B).
 inline const SettingKey<bool> fourDecks{"fourDecks", false};
 inline const SettingKey<int> crossfaderAssignC{"crossfaderAssignC", 0};

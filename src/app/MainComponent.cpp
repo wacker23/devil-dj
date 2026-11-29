@@ -700,6 +700,7 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
             deckView(d).setSamplerBank(bank);
         showSequenceLooks();
     };
+    mixer.onMicSettings = [this] { showMicSettings(); }; // P7-03
     mixer.onColorFx = [this](int type)
     {
         if (onColorFxChanged)
@@ -1277,6 +1278,8 @@ void MainComponent::registerActions()
     // P7-01: each hand's deck layer (A / C on the left, B / D on the right) - 4-deck mode only.
     onPress(ui::globalCommand(GA::DeckLayerLeft), [this] { setDeckLayer(0, !keyboard.deckLayer(0)); });
     onPress(ui::globalCommand(GA::DeckLayerRight), [this] { setDeckLayer(1, !keyboard.deckLayer(1)); });
+    onPress(ui::globalCommand(GA::MicOnOff), [this] { mixer.toggleMic(); }); // P7-03
+    onPress(ui::globalCommand(GA::Talkover), [this] { mixer.toggleTalkover(); });
     for (int stars = 1; stars <= 5; ++stars) // Ctrl+Shift+1..5 (P2-08)
         onPress(ui::globalCommand(static_cast<GA>(static_cast<int>(GA::Rate1) + stars - 1)),
                 [this, stars] { libraryBrowser->rateSelected(stars); });
@@ -4638,6 +4641,36 @@ std::optional<bool> MainComponent::midiLed(ui::CommandId id) const
         if (action == pads[p] && padModes[static_cast<std::size_t>(deck)] == ui::PadMode::HotCue)
             return d.hotCueStart[static_cast<std::size_t>(hotCuePage * 8 + p)] >= 0.0;
     return std::nullopt;
+}
+
+void MainComponent::setMicSettings(const MicSettings& s)
+{
+    micSettings = s;
+    MicSettingsPanel::apply(micSettings, engine, audio);
+}
+
+void MainComponent::showMicSettings()
+{
+    if (micPanel != nullptr)
+    {
+        micPanel->toFront(true);
+        return;
+    }
+    auto* panel = new MicSettingsPanel(engine, audio, micSettings);
+    micPanel = panel;
+    panel->onChanged = [this](const MicSettings& s)
+    {
+        micSettings = s;
+        if (onMicSettingsChanged)
+            onMicSettingsChanged(s);
+    };
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned(panel);
+    options.dialogTitle = "Microphone";
+    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.useNativeTitleBar = true;
+    options.resizable = false;
+    options.launchAsync();
 }
 
 void MainComponent::editMidi()

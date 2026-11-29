@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dsp/DriftBuffer.h"
+#include "dsp/FeedbackReducer.h"
 #include "dsp/LevelMeter.h"
 #include "dsp/Limiter.h"
 #include "dsp/fx/ColorFx.h"
@@ -107,6 +108,9 @@ public:
 
     // Renders one block into 'outputs' (numChannels pointers to numSamples floats; null pointers are skipped).
     void process(float* const* outputs, int numChannels, int numSamples) noexcept;
+    // P7-03: with the device's inputs (the mic hears inputs[0]; null / 0 inputs = silence).
+    void process(const float* const* inputs, int numInputs, float* const* outputs, int numChannels,
+                 int numSamples) noexcept;
 
     // juce::AudioIODeviceCallback
     void audioDeviceIOCallbackWithContext(const float* const* inputs, int numInputs, float* const* outputs,
@@ -137,6 +141,7 @@ private:
     void apply(const NudgeTempo& command) noexcept;
     void apply(const SetTempoRange& command) noexcept;
     void apply(const ResetTempo& command) noexcept;
+    void apply(const ResetFeedbackReducer& command) noexcept;
     void apply(const PitchBend& command) noexcept;
     void apply(const SetInterpolationQuality& command) noexcept;
     void apply(const SetKeyLock& command) noexcept;
@@ -193,6 +198,7 @@ private:
     void mixChannel(int channel, float* l, float* r, int numSamples, float* dl = nullptr,
                     float* dr = nullptr) noexcept;
     void renderSampler(int numSamples) noexcept;
+    void renderMic(int numSamples) noexcept; // P7-03: talkover on the master so far, then the mic channel
     struct VoiceModule;
     void renderVoices(VoiceModule& module, int channel, int numSamples) noexcept; // the Beat Maker's, the code deck's
     VoiceModule& moduleOf(SourceId source) noexcept;
@@ -309,7 +315,15 @@ private:
     // Color FX (P3-10): one per channel, after the strip's filter; the FILTER knob drives the strip's filter
     // or, with another character chosen, the color FX (the strip's filter then stays at its centre).
     std::array<dsp::fx::ColorFx, kMaxChannels> colorFx;
-    std::array<double, kMaxChannels> filterKnob{0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5};
+    std::array<double, kMaxChannels> filterKnob{0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5};
+    // Microphone (P7-03): this block's device inputs, the chunk being rendered, the reducer and talkover.
+    const float* const* blockInputs = nullptr;
+    int blockNumInputs = 0, chunkOffset = 0;
+    juce::AudioBuffer<float> micScratch; // 2 x capacity
+    dsp::FeedbackReducer feedback;
+    bool micOn = false, talkoverOn = false;
+    double talkoverDepthDb = -12.0;
+    double micEnvelope = 0.0, duckGain = 1.0;
     // The sampler (P3-13) and its quantized presses waiting for their beat.
     Sampler sampler;
     // A voice module, on the heap (its voices and queues are big): the voices, the events from its producer, the

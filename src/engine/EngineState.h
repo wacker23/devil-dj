@@ -200,6 +200,14 @@ struct EngineState
     float limiterGainReductionDb = 0.0f;                            // largest in the last block (>= 0)
     int masterLatencySamples = 0;                                   // limiter look-ahead
 
+    // Microphone (P7-03): its channel is channels[kMicChannel].
+    bool micOn = false, talkover = false, feedbackReducer = true;
+    float talkoverDepthDb = -12.0f;
+    float duckGainDb = 0.0f;  // what talkover does to the music right now (0 = nothing)
+    int micInputs = 0;        // device input channels in the last block (0: no input open)
+    int feedbackNotches = 0;  // the reducer's notches and their frequencies
+    std::array<float, 6> feedbackNotchHz{};
+
     // Headphones (P1-12): cue bus = channels with CUE on, mixed with the master, then the headphone level.
     float cueMix = 0.5f;
     float headphoneLevelDb = 0.0f;

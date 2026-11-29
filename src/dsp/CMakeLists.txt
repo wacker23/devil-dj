@@ -2,6 +2,7 @@
 add_library(devildj_dsp STATIC
     DriftBuffer.cpp
     DrumSynth.cpp
+    FeedbackReducer.cpp
     Limiter.cpp
     fx/BeatFx.cpp
     fx/ColorFx.cpp
@@ -21,6 +22,7 @@ target_sources(devildj_dsp PUBLIC
         Biquad.h
         DriftBuffer.h
         DrumSynth.h
+        FeedbackReducer.h
         fx/BeatFx.h
         fx/ColorFx.h
         fx/Effect.h

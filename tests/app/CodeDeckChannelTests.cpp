@@ -198,5 +198,6 @@ TEST_CASE("CODE channel: its own sound tables, FX target, cue, and a stop that r
     CHECK(voicesAfterStop == 0);
     // The FX units can sit on the code deck.
     CHECK(static_cast<int>(engine::FxTarget::CodeDeck) < engine::kFxTargetCount);
-    CHECK(engine::kCodeDeckChannel == engine::kMaxChannels - 1);
+    CHECK(engine::kCodeDeckChannel == engine::kMicChannel - 1); // the mic (P7-03) comes after it
+    CHECK(engine::kMicChannel == engine::kMaxChannels - 1);
 }

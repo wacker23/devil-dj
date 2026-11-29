@@ -16,11 +16,12 @@ constexpr char deckLetter(DeckId deck) noexcept
 }
 
 // Mixer channels: one per deck, then the sampler (P3-13), the Beat Maker "BEATS" (P4-10), the code deck "CODE"
-// (P5-12); a mic later.
+// (P5-12) and the microphone "MIC" (P7-03, mono, not on the crossfader, no FX units).
 constexpr int kSamplerChannel = kMaxDecks;
 constexpr int kBeatMakerChannel = kMaxDecks + 1;
 constexpr int kCodeDeckChannel = kMaxDecks + 2;
-constexpr int kMaxChannels = kMaxDecks + 3;
+constexpr int kMicChannel = kMaxDecks + 3;
+constexpr int kMaxChannels = kMaxDecks + 4;
 
 // Per-channel continuous parameters. Units: Trim and EQ bands in dB (EQ <= -100 = kill), Filter 0..1 (0.5 = off),
 // FilterResonance 0..1, Fader 0..1, EqMode 0 = EQ / 1 = isolator, FaderCurve 0 smooth / 1 linear / 2 sharp,
@@ -74,6 +75,10 @@ enum class ParamId : std::uint16_t
     MasterGain,      // dB, <= -100 = silent, max +6
     CueMix,          // headphones: 0 = cue only, 0.5 = both at full level, 1 = master only
     HeadphoneLevel,  // dB, <= -100 = silent, max +6
+    MicOn,           // P7-03: 0 / 1 - the mic channel hears the device's input
+    Talkover,        // 0 / 1 - while the mic is used, the music goes down
+    TalkoverDepth,   // dB the music goes down by (-40 .. 0)
+    FeedbackReducer, // 0 / 1 - notches on howls in the mic
     Count
 };
 
