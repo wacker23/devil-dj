@@ -546,7 +546,7 @@ Spec: `docs/CODEBEAT_SPEC.md`. The pattern language is written from scratch in p
 > - Phase 8 builds P8-06 installer, P8-02 onboarding, P8-04 reliability and P8-09 user guide this week. The rest of Phase 8 comes after.
 
 - [x] **P7-01 4-deck mode** — decks C/D, 4-channel mixer layout, crossfader assign per channel. Done when: 4 decks + sampler + code deck play without xruns.
-- [ ] **P7-02 MIDI Learn** — map any `CommandId` or continuous parameter to MIDI CC/note; soft takeover; LED feedback; mapping files; presets for a couple of common generic controllers. Done when: mapping round-trip and soft-takeover tests.
+- [x] **P7-02 MIDI Learn** — map any `CommandId` or continuous parameter to MIDI CC/note; soft takeover; LED feedback; mapping files; presets for a couple of common generic controllers. Done when: mapping round-trip and soft-takeover tests.
 - [ ] **P7-03 Microphone** — mic input channel with EQ, talkover ducking, simple feedback reducer (notch on detected howl), mic to recording. Done when: manual test.
 - [ ] **P7-04 Edit mode** — single-track edit timeline on the beatgrid: cut/copy/paste/delete phrases, extend intro/outro, palette of sections, render to a new library track. Done when: rendered edit is sample-accurate at cut points.
 - [ ] **P7-05 Tempo sync with other apps** — evaluate Ableton Link (check its licence against D1 first) or MIDI clock out/in. Done when: one of them works with a DAW.

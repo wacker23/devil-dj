@@ -355,6 +355,30 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
             automixPanel.setStatus(automix.running(), text);
         });
     automixTimer->startTimerHz(10);
+
+    // MIDI Learn (P7-02).
+    midiMap.onChanged = [this]
+    {
+        if (onMidiMappingChanged)
+            onMidiMappingChanged(midiMap.toJson("Current"));
+        if (midiEditor != nullptr)
+            midiEditor->refresh();
+    };
+    midiMap.onLearned = [](const ui::MidiBinding& b)
+    { util::logInfo("MIDI: learnt {} -> {}", ui::midiControlText(b.control), ui::midiTargetName(b.target)); };
+    midi = std::make_unique<MidiService>();
+    midi->onMessage = [this](const juce::MidiMessage& m) { midiMap.handle(m); };
+    midi->onDevicesChanged = [this](bool added)
+    {
+        if (added)
+            midiMap.refreshLeds(true);
+        else
+            midiMap.releaseAll();
+        if (midiEditor != nullptr)
+            midiEditor->repaint();
+    };
+    midiLedTimer = std::make_unique<juce::TimedCallback>([this] { midiMap.refreshLeds(); });
+    midiLedTimer->startTimerHz(15);
     // Track Matcher (P3-19).
     if (libraryDb != nullptr)
     {
@@ -4574,6 +4598,94 @@ void MainComponent::editKeymap()
     options.dialogTitle = "Keymap";
     options.dialogBackgroundColour = juce::Colour(0xff16161b);
     options.escapeKeyTriggersCloseButton = false; // Esc may be the key being set
+    options.useNativeTitleBar = true;
+    options.resizable = true;
+    options.launchAsync();
+}
+
+void MainComponent::setMidiMapping(const std::string& json)
+{
+    if (!json.empty() && !midiMap.fromJson(json))
+        util::logWarning("MIDI: the saved mapping could not be read; starting empty");
+    midiMap.refreshLeds(true);
+}
+
+std::optional<bool> MainComponent::midiLed(ui::CommandId id) const
+{
+    using DA = ui::DeckAction;
+    const int deck = ui::commandDeck(id);
+    if (deck < 0 || deck >= engine::kMaxDecks)
+        return std::nullopt;
+    const auto& s = engine.readState();
+    const auto& d = s.decks[static_cast<std::size_t>(deck)];
+    const auto action = ui::commandDeckAction(id);
+    switch (action)
+    {
+        case DA::Play: return d.playing && !d.cuePreview;
+        case DA::Cue: return d.cuePreview;
+        case DA::Sync: return d.synced;
+        case DA::KeyLock: return d.keyLock;
+        case DA::Slip: return d.slip;
+        case DA::Reverse: return d.reverse;
+        case DA::MakeMaster: return d.master;
+        case DA::AutoLoop:
+        case DA::Reloop: return d.loopActive;
+        case DA::HeadphoneCue: return s.channels[static_cast<std::size_t>(deck)].cue;
+        default: break;
+    }
+    const DA pads[] = {DA::Pad1, DA::Pad2, DA::Pad3, DA::Pad4, DA::Pad5, DA::Pad6, DA::Pad7, DA::Pad8};
+    for (int p = 0; p < 8; ++p)
+        if (action == pads[p] && padModes[static_cast<std::size_t>(deck)] == ui::PadMode::HotCue)
+            return d.hotCueStart[static_cast<std::size_t>(hotCuePage * 8 + p)] >= 0.0;
+    return std::nullopt;
+}
+
+void MainComponent::editMidi()
+{
+    if (midiEditor != nullptr)
+    {
+        midiEditor->toFront(true);
+        return;
+    }
+    auto* editor = new ui::MidiLearnEditor(midiMap);
+    midiEditor = editor;
+    editor->devices = [this] { return midi != nullptr ? midi->description() : juce::String(); };
+    editor->onSaveFile = [this]
+    {
+        midiChooser = std::make_unique<juce::FileChooser>("Save the MIDI mapping",
+                                                          keymapFolder().getChildFile("my controller.ddjmidi"),
+                                                          "*.ddjmidi;*.json");
+        midiChooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
+                                 [this](const juce::FileChooser& c)
+                                 {
+                                     const auto file = c.getResult();
+                                     if (file != juce::File())
+                                         file.replaceWithText(juce::String::fromUTF8(
+                                             midiMap.toJson(file.getFileNameWithoutExtension().toStdString()).c_str()));
+                                 });
+    };
+    editor->onLoadFile = [this]
+    {
+        midiChooser = std::make_unique<juce::FileChooser>("Load a MIDI mapping", keymapFolder(), "*.ddjmidi;*.json");
+        midiChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                 [this](const juce::FileChooser& c)
+                                 {
+                                     const auto file = c.getResult();
+                                     if (!file.existsAsFile())
+                                         return;
+                                     if (!midiMap.fromJson(file.loadFileAsString().toStdString()))
+                                         juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon,
+                                                                                "MIDI mapping",
+                                                                                "That file is not a MIDI mapping.");
+                                     midiMap.refreshLeds(true);
+                                     if (midiEditor != nullptr)
+                                         midiEditor->refresh();
+                                 });
+    };
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned(editor);
+    options.dialogTitle = "MIDI Learn";
+    options.dialogBackgroundColour = juce::Colour(0xff16161b);
     options.useNativeTitleBar = true;
     options.resizable = true;
     options.launchAsync();

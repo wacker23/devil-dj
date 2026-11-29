@@ -18,6 +18,9 @@
 #include "ui/DeckView.h"
 #include "ui/FxPanel.h"
 #include "ui/KeymapEditor.h"
+#include "ui/MidiLearnEditor.h"
+#include "ui/MidiMap.h"
+#include "MidiService.h"
 #include "ui/NextTrackPanel.h"
 #include "ui/BeatChannelStrip.h"
 #include "ui/CodeChannelStrip.h"
@@ -511,6 +514,25 @@ private:
     ui::KeymapOverlay keymapOverlay; // Ctrl+/ held (P1-17)
     juce::Component::SafePointer<ui::KeymapEditor> keymapEditor; // P3-20, in its own window while open
     std::unique_ptr<juce::FileChooser> keymapChooser;
+    // MIDI Learn (P7-02): the devices, the map (buttons go through `actions`, knobs straight to the engine with soft
+    // takeover), LED feedback at 15 Hz and the learn window.
+    std::optional<bool> midiLed(ui::CommandId id) const;
+    ui::MidiMap midiMap{ui::MidiMap::Hooks{
+        [this](ui::CommandId id, ui::ActionPhase phase) { return actions.perform(id, phase); },
+        [this](const ui::MidiParamTarget& t, double knob)
+        { engine.send(ui::midiParamCommand(t, knob, engine.readState())); },
+        [this](const ui::MidiParamTarget& t) -> std::optional<double> { return ui::midiParamKnob(t, engine.readState()); },
+        [this](ui::CommandId id) { return midiLed(id); },
+        [this](const juce::MidiMessage& m)
+        {
+            if (midi != nullptr)
+                midi->send(m);
+        },
+        {}}};
+    std::unique_ptr<MidiService> midi;
+    std::unique_ptr<juce::TimedCallback> midiLedTimer;
+    juce::Component::SafePointer<ui::MidiLearnEditor> midiEditor;
+    std::unique_ptr<juce::FileChooser> midiChooser;
     SoakTest soak;
     bool quitAfterSoak = false;
     std::unique_ptr<juce::TimedCallback> soakWaiter;
@@ -591,6 +613,10 @@ public:
     static juce::File keymapFolder();
     void reloadKeymap();
     void editKeymap(); // P3-20: the keymap editor (Options > Edit keymap)
+    // MIDI Learn (P7-02): Options > MIDI Learn; the mapping is saved as JSON in the settings (and to files).
+    void editMidi();
+    void setMidiMapping(const std::string& json);
+    std::function<void(const std::string& json)> onMidiMappingChanged;
     void openKeymapFolder();
 
     // Soak test (P1-20): Options menu, or the command line (--soak=MIN [--soak-silent] [--soak-quit]

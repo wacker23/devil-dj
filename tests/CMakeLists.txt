@@ -129,6 +129,7 @@ target_sources(DevilDJTests PRIVATE
     ui/PadModeTests.cpp
     ui/FileBrowserTests.cpp
     ui/KeyboardControllerTests.cpp
+    ui/MidiMapTests.cpp
     ui/CodeEditorTests.cpp
     ui/CodeHelpTests.cpp
     ui/KeymapEditorTests.cpp

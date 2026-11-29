@@ -281,6 +281,11 @@ public:
             settings->set(keys::nextTrackPanel, show);
             mainComponent->setNextTrackPanel(show);
         };
+        // MIDI Learn (P7-02).
+        mainComponent->setMidiMapping(settings->get(keys::midiMapping).toStdString());
+        mainComponent->onMidiMappingChanged = [this](const std::string& json)
+        { settings->set(keys::midiMapping, juce::String::fromUTF8(json.c_str())); };
+        menu->onMidiLearn = [this] { mainComponent->editMidi(); };
         // 4-deck mode (P7-01).
         menu->setFourDecks(settings->get(keys::fourDecks));
         mainComponent->setFourDecks(settings->get(keys::fourDecks));

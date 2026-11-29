@@ -210,6 +210,15 @@ Mouse: click a lane point and drag it (quarter beats; Alt: free), click elsewher
 
 Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward, so the waveform follows the hand); one wheel notch nudges 5 ms; Ctrl + wheel zooms between 2 and 32 s visible.
 
+## MIDI controllers (P7-02)
+
+Any action in this file, and every knob and fader on screen, can be played from a MIDI controller: **Options > MIDI Learn**. Pick a row, press **LEARN**, then press the pad or move the knob.
+- **Pads and buttons:** a pad (note) or a button (CC) presses the action and lets go of it, the same as a key.
+- **Knobs and faders** (CC) move the parameter the way its knob on screen does.
+- **Soft takeover** (on by default): a knob only takes over once it reaches the value on screen, so the sound never jumps after a mouse or keyboard change.
+- **LEDs:** lit buttons (Play, Cue, Sync, Key lock, Slip, Reverse, Master, loops, headphone CUE and Hot Cue pads) light up on the controller.
+- **Presets:** two generic layouts, "2 decks on MIDI channels 1 / 2" and "pad controller (8 pads + 8 knobs)". Mappings can be saved and loaded as `.ddjmidi` files.
+
 ## "Laptop compact" preset
 
 For laptops where F-keys need Fn: pad modes move to Ctrl+Shift+Q/W/E/R (Hot Cue, Beat Loop, Beat Jump, Slicer) and FX on/off to Ctrl+Shift+A/S; everything else is unchanged.

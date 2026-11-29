@@ -151,6 +151,17 @@ Ctrl+Tab switches the bottom panel: Browser → Beat Maker → MIX → CODE.
 - [ ] **J4** Each channel's button under CUE: click it through A -> THRU -> B. *Expect:* with the crossfader hard left, B-side channels go silent, THRU ones don't. Restart the app: the sides are kept.
 - [ ] **J5** Options > 4 decks off while C plays. *Expect:* C and D stop, their decks hide, the keys play A / B again.
 
+## Part K — MIDI controller (Phase 7, P7-02)
+
+Needs any USB MIDI controller (pads and knobs).
+
+- [ ] **K1** Plug the controller in while the app runs, then Options > MIDI Learn. *Expect:* the window's bottom line names the device within ~2 s.
+- [ ] **K2** Pick "Deck A: Play / pause", LEARN, then press a pad. *Expect:* the row shows "Note .. ch .."; the pad plays and pauses deck A; if the pad has a light, it is lit while A plays.
+- [ ] **K3** Learn "Deck A: Channel fader" on a knob. Pull deck A's fader down with the mouse, then turn the knob from the other end. *Expect:* nothing happens until the knob reaches the fader's position, then it follows (soft takeover). Untick Soft takeover: the knob jumps it straight away.
+- [ ] **K4** Learn a second action on the same pad. *Expect:* the pad moves to the new action and the old row shows "-".
+- [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
+- [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
+
 ## Part H — Logged sets and the Track Matcher evaluation (Phase 6 gate, P6-13)
 
 These need real DJing. Make sure Options > Track Matcher log > **Log my choices** is ticked.

@@ -9,6 +9,8 @@ target_sources(devildj_app_core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/Automix.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Automix.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/HotCueStore.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/MidiService.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/MidiService.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/MainLayout.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/MainLayout.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/PadFxPresets.cpp"
@@ -80,6 +82,7 @@ target_sources(devildj_app_core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/SettingsKeys.h")
 target_include_directories(devildj_app_core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(devildj_app_core INTERFACE juce::juce_data_structures juce::juce_gui_basics juce::juce_cryptography
+                                                juce::juce_audio_devices
                                                 $<$<PLATFORM_ID:Windows>:crypt32> devildj::engine
                                                 devildj::library devildj::matcher
                                                 devildj::codebeat)

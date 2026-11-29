@@ -32,6 +32,9 @@ inline const SettingKey<int> crossfaderAssignB{"crossfaderAssignB", 2};
 // Show the Debug menu (crash tests, log folder) in Release builds too. Debug builds always show it.
 inline const SettingKey<bool> showDebugMenu{"showDebugMenu", false};
 
+// P7-02: the MIDI mapping (MidiMap JSON; empty = none).
+inline const SettingKey<juce::String> midiMapping{"midiMapping", ""};
+
 // P7-01: 4-deck mode (off: the 2-deck app) and the crossfader sides of channels C and D (0 A, 1 THRU, 2 B).
 inline const SettingKey<bool> fourDecks{"fourDecks", false};
 inline const SettingKey<int> crossfaderAssignC{"crossfaderAssignC", 0};

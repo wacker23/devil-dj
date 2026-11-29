@@ -11,6 +11,25 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-29 · P7-02 MIDI Learn
+- What changed:
+  - `ui::MidiMap`: any `CommandId` or knob / fader parameter (`MidiParamTarget`: a `ParamId`, or a deck's tempo) mapped to a note or a CC.
+    - Notes and CC buttons press and release once.
+    - Knobs use `MixerView`'s knob mappings.
+    - Soft takeover: pickup within 3 / 127 or by crossing the screen's value. A knob left alone for 0.3 s can be overtaken by a mouse or keyboard change, so the engine state's lag doesn't break a fast move.
+    - Learn replaces the old bindings of both the control and the target.
+    - LED feedback sends only changes, at 15 Hz, and everything again when a device is connected.
+    - JSON mapping files (`.ddjmidi`), skipping entries a file doesn't know.
+    - Two generic presets with no brand: "2 decks on MIDI channels 1 / 2" and "pad controller (8 pads + 8 knobs)".
+  - `app::MidiService`:
+    - Opens every MIDI input, looks again every 2 s (hot-plug) and hands notes and CCs to the message thread (mutex + `AsyncUpdater`; not the audio thread).
+    - Opens LED outputs only while a controller is in. Never a software synth: the first run opened "Microsoft GS Wavetable Synth", which would have played the LEDs as piano.
+    - A device that goes away releases its held buttons.
+  - `ui::MidiLearnEditor` (Options > MIDI Learn): a filterable list of every action and knob, LEARN / CLEAR / Soft takeover / Preset / LOAD / SAVE.
+  - The mapping is saved in the settings (`midiMapping`).
+- Tests (10 cases): every target's key reads back; the mapping-file round trip (unknown entries skipped); buttons press and release once; soft takeover (no jump, pickup by crossing, overtaken after a screen change, off = jump); learn replaces old bindings; LED diffs; the presets are valid; parameter mappings both ways; the learn window; no LEDs to a software synth.
+- In my own instance: starts and plays as before (Windows peak 0.97). No MIDI controller here, so TESTPLAN Part K (K1-K6) is the owner's real-device test.
+
 ## 2026-11-28 · P7-01 4-deck mode
 - Owner decisions:
   - Phase 7 starts now; P6-13's report and the Phase 6 gate wait for the logged sets.
