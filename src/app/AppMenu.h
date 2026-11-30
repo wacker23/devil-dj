@@ -112,10 +112,8 @@ public:
     std::function<void()> onTouchpadTip; // the touchpad and the keyboard pads together
     std::function<void()> onSetupGuide;  // P8-02: the first-run wizard again
     std::function<void()> onUserGuide;   // P8-09: the user guide in the browser
-    // P8-05: the UI language (a code: "en" / "ko") and size (1.0 .. 2.0).
-    std::function<void(const juce::String& code)> onLanguage;
+    // P8-05: the UI size (1.0 .. 2.0).
     std::function<void(double scale)> onUiScale;
-    void setLanguage(const juce::String& code) { languageCode = code; }
     void setUiScale(double scale) { uiScale = scale; }
     std::function<void()> onOpenKeymapFolder;
     std::function<void(double minutes)> onSoakTest; // 0 = stop
@@ -131,7 +129,6 @@ public:
     void menuItemSelected(int menuItemID, int topLevelMenuIndex) override;
 
 private:
-    juce::String languageCode = "en"; // P8-05
     double uiScale = 1.0;
     enum ItemId
     {
@@ -193,8 +190,6 @@ private:
         TouchpadTip,
         SetupGuide,
         UserGuide,
-        LanguageEnglish,
-        LanguageKorean,
         UiScaleFirst = 2600, // + 0..4: 100 / 125 / 150 / 175 / 200 %
         KeyLockA,
         KeyLockB,

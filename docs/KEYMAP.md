@@ -210,11 +210,10 @@ Mouse: click a lane point and drag it (quarter beats; Alt: free), click elsewher
 
 Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward, so the waveform follows the hand); one wheel notch nudges 5 ms; Ctrl + wheel zooms between 2 and 32 s visible.
 
-## Language and size (P8-05)
+## UI size and keyboard focus (P8-05)
 
 | Action | Default |
 | --- | --- |
-| UI language: English / 한국어 (applies at the next start; the default follows Windows' display language) | Options > Language |
 | UI size 100-200 % (applies at once; touch mode adds 25 %) | Options > UI size |
 | Move between controls in a window (settings, setup guide, MIDI Learn ...) | Tab / Shift+Tab, Space or Enter to press (in the performance view Tab loads deck A instead) |
 

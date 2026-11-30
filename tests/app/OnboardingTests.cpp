@@ -1,6 +1,5 @@
 // P8-02: the first-run setup guide - its steps, the music import, the starter keys from the keymap in use.
 
-#include "app/Language.h"
 #include "app/OnboardingWizard.h"
 #include "ui/Actions.h"
 
@@ -106,10 +105,6 @@ TEST_CASE("Setup guide: snapshots", "[.][snapshot]")
 {
     juce::ScopedJuceInitialiser_GUI gui;
     const auto dir = juce::File(juce::SystemStats::getEnvironmentVariable("DEVILDJ_SNAPSHOT_DIR", ""));
-    // P8-05: DEVILDJ_LANGUAGE=ko draws it in Korean.
-    const bool korean = juce::SystemStats::getEnvironmentVariable("DEVILDJ_LANGUAGE", "") == "ko";
-    if (korean)
-        app::applyLanguage(app::Language::Korean);
     OnboardingWizard::Hooks hooks;
     hooks.makeAudioSettings = []
     {
@@ -135,10 +130,9 @@ TEST_CASE("Setup guide: snapshots", "[.][snapshot]")
     {
         w.show(static_cast<Step>(s));
         const auto image = w.createComponentSnapshot(w.getLocalBounds());
-        const auto file = dir.getChildFile((korean ? "onboarding-ko-" : "onboarding-") + juce::String(s + 1) + ".png");
+        const auto file = dir.getChildFile("onboarding-" + juce::String(s + 1) + ".png");
         file.deleteFile();
         juce::FileOutputStream out(file);
         juce::PNGImageFormat().writeImageToStream(image, out);
     }
-    app::applyLanguage(app::Language::English);
 }

@@ -127,7 +127,7 @@ juce::PopupMenu AppMenu::getMenuForIndex(int topLevelMenuIndex, const juce::Stri
         menu.addSeparator();
         menu.addItem(HighQualityResampling, TRANS("High-quality resampling (sinc)"), true, highQuality);
         menu.addItem(TouchMode, TRANS("Touch mode (larger controls)"), true, touchMode);
-        // P8-05: the UI size, and the language (each name in its own language).
+        // P8-05: the UI size.
         juce::PopupMenu sizes;
         for (int i = 0; i < 5; ++i)
         {
@@ -136,11 +136,6 @@ juce::PopupMenu AppMenu::getMenuForIndex(int topLevelMenuIndex, const juce::Stri
                           std::abs(uiScale - scale) < 1e-3);
         }
         menu.addSubMenu(TRANS("UI size"), sizes);
-        juce::PopupMenu languages;
-        languages.addItem(LanguageEnglish, "English", true, languageCode == "en");
-        languages.addItem(LanguageKorean, juce::String::fromUTF8("\xed\x95\x9c\xea\xb5\xad\xec\x96\xb4"), true,
-                          languageCode == "ko"); // 한국어
-        menu.addSubMenu(TRANS("Language"), languages);
         menu.addItem(FourDecks, TRANS("4 decks (C below A, D below B; Shift+Tab / Shift+Enter switch the hands)"), true,
                      fourDecks);
         juce::PopupMenu layout; // P3-23
@@ -417,12 +412,6 @@ void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
             fourDecks = !fourDecks;
             if (onFourDecks)
                 onFourDecks(fourDecks);
-            break;
-
-        case LanguageEnglish:
-        case LanguageKorean:
-            if (onLanguage)
-                onLanguage(menuItemID == LanguageKorean ? "ko" : "en");
             break;
 
         case UserGuide:

@@ -46,7 +46,7 @@ target_sources(DevilDJTests PRIVATE
     app/PhraseEditTests.cpp
     app/TrackEditTests.cpp
     app/OnboardingTests.cpp
-    app/LanguageTests.cpp
+    app/AccessibilityTests.cpp
     app/FrameMeterTests.cpp
     app/PerfLibraryTests.cpp
     app/MidiClockTests.cpp
@@ -223,10 +223,6 @@ set(devildj_license_args --repo "${PROJECT_SOURCE_DIR}")
 if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
     list(APPEND devildj_license_args --vcpkg-installed "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
 endif()
-
-# P8-05: every TRANS() string has its Korean entry.
-add_test(NAME tools.check_translations
-    COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/check_translations.py")
 
 add_test(NAME tools.check_licenses
     COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/check_licenses.py" ${devildj_license_args})

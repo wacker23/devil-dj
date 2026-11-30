@@ -11,6 +11,20 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · P8-05 follow-up: English only (owner's decision)
+- The owner wants the app only in English. Removed:
+  - Options > Language and the follow-Windows default, so a Korean Windows also gets English;
+  - the Korean table (`src/app/lang/ko.txt`) and its embedding;
+  - `app/Language`, the `language` setting and `tools/check_translations.py` with its ctest;
+  - the Korean switch in the setup guide snapshot.
+- Kept:
+  - the `TRANS()` / `NEEDS_TRANS()` wrappers: with no translation installed they return the English text, so nothing on screen changes, and a language can come back later without touching the code;
+  - the menu bar's lookup by index;
+  - UI size;
+  - the knob / fader accessibility (its test moved to `tests/app/AccessibilityTests.cpp`).
+- Tests: Release 763 of 764 and Debug 769 of 770 pass in the parallel runs. Debug's Code render test (against real-time playback) passes alone.
+- Seen once, not reproduced: in the parallel Release run, "Analysis service: 500 tracks while two decks play" (500 MP3s through Media Foundation on the analysis workers, two key-locked decks playing) ended in a segfault after 3 s. 6 runs alone and 12 with four copies at once all passed. To look into: a rare race on that path could crash the app during analysis.
+
 ## 2026-11-30 · P8-05 Accessibility + localization (English + Korean UI)
 - What changed:
   - Language: 276 owner-facing strings in `TRANS()` / `NEEDS_TRANS()`:

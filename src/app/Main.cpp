@@ -1,6 +1,5 @@
 #include "AppMenu.h"
 #include "DataDir.h"
-#include "Language.h"
 #include "AudioSettingsWindow.h"
 #include "LibraryBackup.h"
 #include "MainComponent.h"
@@ -84,12 +83,6 @@ public:
 
         settings = std::make_unique<Settings>();
         startup::mark("settings");
-        // P8-05: the language, before any UI exists (every TRANS() reads it).
-        {
-            const auto language = languageFor(settings->get(keys::language), juce::SystemStats::getDisplayLanguage());
-            const int entries = applyLanguage(language);
-            util::logInfo("Language: {} ({} strings)", languageCode(language).toStdString(), entries);
-        }
         util::logInfo("Settings: {}", settings->getFile().getFullPathName().toStdString());
 
         startAudio();
@@ -233,18 +226,8 @@ public:
         menu->onAudioSettings = [this] { showAudioSettingsWindow(*audio, *engine, audioCallbacks(), mainWindow.get()); };
         menu->onSetupGuide = [this] { showSetupGuide(false); }; // P8-02
         menu->onUserGuide = [this] { openUserGuide(); };        // P8-09
-        // P8-05: language (applies at the next start) and UI size (at once).
-        menu->setLanguage(languageCode(languageFor(settings->get(keys::language), juce::SystemStats::getDisplayLanguage())));
+        // P8-05: the UI size (at once).
         menu->setUiScale(settings->get(keys::uiScale));
-        menu->onLanguage = [this](const juce::String& code)
-        {
-            settings->set(keys::language, code);
-            menu->setLanguage(code);
-            juce::AlertWindow::showMessageBoxAsync(
-                juce::MessageBoxIconType::InfoIcon, code == "ko" ? juce::String::fromUTF8("\xec\x96\xb8\xec\x96\xb4") : juce::String("Language"),
-                code == "ko" ? juce::String::fromUTF8("Devil-DJ\xeb\xa5\xbc \xeb\x8b\xa4\xec\x8b\x9c \xec\x8b\x9c\xec\x9e\x91\xed\x95\x98\xeb\xa9\xb4 \xed\x95\x9c\xea\xb5\xad\xec\x96\xb4\xeb\xa1\x9c \xeb\xb0\x94\xeb\x80\x9d\xeb\x8b\x88\xeb\x8b\xa4.")
-                             : juce::String("Devil-DJ switches to English the next time it starts."));
-        };
         menu->onUiScale = [this](double scale)
         {
             settings->set(keys::uiScale, scale);
