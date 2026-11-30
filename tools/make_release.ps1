@@ -46,8 +46,8 @@ try {
     }
     $sums | Set-Content -Encoding ascii (Join-Path $out 'SHA256SUMS.txt')
 
-    $last = git describe --tags --abbrev=0 2>$null
-    $range = if ($LASTEXITCODE -eq 0 -and $last) { "$last..HEAD" } else { 'HEAD' }
+    $last = git tag --list 'v*' --merged HEAD --sort=-creatordate | Select-Object -First 1 # none before the first release
+    $range = if ($last) { "$last..HEAD" } else { 'HEAD' }
     $log = git log $range --pretty=format:'- %s' --no-merges | Select-Object -First 200
     $notes = @("# Devil-DJ $version", '', 'Install: run the setup. Windows may say "Windows protected your PC" (the installer is not signed yet): More info > Run anyway. Your library and settings stay when you update.', '', '## Changes', '') + $log
     $notes | Set-Content -Encoding utf8 (Join-Path $out 'release-notes.md')
