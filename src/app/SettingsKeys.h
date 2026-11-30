@@ -67,6 +67,9 @@ inline const SettingKey<int> theme{"theme", 0};
 inline const SettingKey<bool> checkForUpdates{"checkForUpdates", true};
 inline const SettingKey<double> lastUpdateCheck{"lastUpdateCheck", 0.0};
 inline const SettingKey<juce::String> skippedUpdate{"skippedUpdate", ""};
+// P8-10: ask at start to send a report after a crash, and the newest crash dump dealt with (ms since 1970).
+inline const SettingKey<bool> askCrashReports{"askCrashReports", true};
+inline const SettingKey<double> crashHandledUpTo{"crashHandledUpTo", 0.0};
 
 // Folder shown in the temporary file browser (P1-18). Empty = the Music folder.
 inline const SettingKey<juce::String> browserFolder{"browserFolder", {}};

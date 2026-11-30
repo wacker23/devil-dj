@@ -204,6 +204,7 @@ juce::PopupMenu AppMenu::getMenuForIndex(int topLevelMenuIndex, const juce::Stri
             menu.addItem(DownloadUpdate, TRANS("Download Devil-DJ") + " " + availableUpdate + "...");
         menu.addItem(CheckUpdates, TRANS("Check for updates now"));
         menu.addItem(AutoUpdateCheck, TRANS("Check for updates automatically (once a day)"), true, autoUpdateCheck);
+        menu.addItem(ReportProblem, TRANS("Report a problem (makes a zip for a GitHub issue)..."));
         menu.addSeparator();
         juce::PopupMenu soakMenu;
         soakMenu.addItem(Soak60, TRANS("Run for 60 minutes"));
@@ -230,6 +231,12 @@ void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
     {
         if (onUiScale)
             onUiScale(1.0 + 0.25 * (menuItemID - UiScaleFirst));
+        return;
+    }
+    if (menuItemID == ReportProblem) // P8-10
+    {
+        if (onReportProblem)
+            onReportProblem();
         return;
     }
     if (menuItemID == CheckUpdates || menuItemID == AutoUpdateCheck || menuItemID == DownloadUpdate) // P8-08

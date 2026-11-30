@@ -21,6 +21,14 @@ Once a day, a few seconds after it starts, Devil-DJ asks GitHub whether a newer 
 - **Options > Check for updates automatically (once a day)** turns the daily check off or on.
 - To update, close Devil-DJ and run the new installer over the old one. Your library, settings and recordings stay.
 
+## Crash reports
+
+If Devil-DJ ever closes by itself, it asks at the next start whether to send a report. Nothing is sent unless you post it yourself:
+
+- The report is a zip with the crash file, that session's log and a short summary (version and Windows edition).
+- The log names the tracks you loaded; your Windows user name is taken out. The crash file holds part of what Devil-DJ had in memory. You can open the zip and look before you send it.
+- **Don't ask again** stops the question; **Options > Report a problem...** still makes a report when you want one.
+
 When you uninstall, Devil-DJ asks whether to delete the library and settings as well; the answer defaults to No. Your music and `Documents\Devil-DJ` are never touched.
 
 ## Size
@@ -91,4 +99,5 @@ If you move your music, use **Decks > Relocate missing files** to find it again.
 | The touchpad seems dead while you play pads from the keyboard | Windows mutes a precision touchpad while keys are pressed: Options > Touchpad and keyboard pads together… explains the fix. |
 | A track won't load | It may be damaged or not an audio file; the status line says why. |
 | "The library was damaged" at start | Devil-DJ has put back the newest backup; anything added after that backup needs adding again. The damaged file is kept beside it. |
+| Devil-DJ closed by itself | At the next start it asks to send a report. **Send a report...** makes a zip in `Documents\Devil-DJ\Crash reports`, shows it, and opens a new issue on GitHub: describe what you were doing, drag the zip into the box and press Create. **Options > Report a problem...** does the same at any time. |
 | Something else | The newest log in `%LOCALAPPDATA%\Devil-DJ\logs` says what happened (paste it into Explorer's address bar). |

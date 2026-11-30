@@ -570,7 +570,7 @@ Spec: `docs/CODEBEAT_SPEC.md`. The pattern language is written from scratch in p
 - [ ] **P8-07 Code signing** — sign exe and installer (certificate or cloud signing service); verify SmartScreen behaviour.
 - [x] **P8-08 Updates** — update check against a release JSON on the website; optional auto-update library (licence check first). *(2026-11-30: the owner chose GitHub - the check reads the project's latest GitHub release; no auto-update library, the installer opens in the browser.)*
 - [x] **P8-09 User guide** — `docs/user-guide/` (getting started, keymap, Beat Maker, Code Beat tutorial).
-- [ ] **P8-10 Crash reporting** — opt-in upload of minidumps + logs.
+- [x] **P8-10 Crash reporting** — opt-in upload of minidumps + logs. *(2026-11-30: the owner chose GitHub issues - after a crash Devil-DJ asks; yes makes a zip of the dump and the log, shows it and opens a pre-filled issue, the person drags the zip in. No upload service.)*
 - [ ] **P8-11 Release candidate** — 2-week beta with testers, fix-only branch, tag `v1.0.0`.
 
 **1.0 gate:** signed installer on the website; clean install on a fresh Windows 11 VM; MVP + Beta checklists re-run on the release build.

@@ -9,6 +9,7 @@
 #include "OnboardingWizard.h"
 #include "StartupTimer.h"
 #include "TouchpadCheck.h"
+#include "CrashReport.h"
 #include "UpdateCheck.h"
 
 #include "engine/AudioDeviceService.h"
@@ -249,6 +250,7 @@ public:
         menu->setAutoUpdateCheck(settings->get(keys::checkForUpdates));
         menu->onAutoUpdateCheck = [this](bool on) { settings->set(keys::checkForUpdates, on); };
         menu->onCheckForUpdates = [this] { checkForUpdates(true); };
+        menu->onReportProblem = [this] { reportProblem(); }; // P8-10
         menu->onDownloadUpdate = [this]
         {
             if (foundUpdate)
@@ -406,6 +408,8 @@ public:
             guide = mainComponent->libraryTrackCount() == 0;
             settings->set(keys::onboardingDone, true); // shown once, however it is closed
         }
+        if (!unattended)
+            offerCrashReport(); // P8-10
         if (!unattended && updates::isDue(settings->get(keys::checkForUpdates),
                                           static_cast<double>(juce::Time::currentTimeMillis()) / 1000.0,
                                           settings->get(keys::lastUpdateCheck)))
@@ -468,6 +472,72 @@ public:
             });
         if (!started && manual)
             mainComponent->showNotice(TRANS("Already checking for updates..."));
+    }
+
+    // P8-10: after a crash, ask (once per crash) whether to send a report; old dumps beyond the newest few go.
+    void offerCrashReport()
+    {
+        const auto dir = logDirectory();
+        crash::pruneDumps(dir);
+        const auto fresh = crash::newDumps(dir, static_cast<juce::int64>(settings->get(keys::crashHandledUpTo)));
+        if (fresh.isEmpty())
+            return;
+        const auto newest = fresh[0];
+        settings->set(keys::crashHandledUpTo, static_cast<double>(newest.getLastModificationTime().toMilliseconds()));
+        util::logInfo("Crash reports: {} new crash file(s), the newest {}", fresh.size(), newest.getFileName().toStdString());
+        if (!settings->get(keys::askCrashReports))
+            return;
+        const int crashes = fresh.size();
+        juce::Timer::callAfterDelay(2500, [this, newest, crashes]
+        {
+            juce::AlertWindow::showAsync(juce::MessageBoxOptions()
+                                             .withIconType(juce::MessageBoxIconType::WarningIcon)
+                                             .withTitle("Devil-DJ closed unexpectedly")
+                                             .withMessage(crash::askText(newest.getLastModificationTime(), crashes))
+                                             .withButton("Send a report...")
+                                             .withButton("Don't ask again")
+                                             .withButton("Not now"),
+                                         [this, newest](int button)
+                                         {
+                                             if (button == 1)
+                                                 sendReport(newest);
+                                             else if (button == 2 && settings != nullptr)
+                                                 settings->set(keys::askCrashReports, false);
+                                         });
+        });
+    }
+
+    // P8-10: Options > Report a problem - the newest crash file (if any) and this session's log.
+    void reportProblem()
+    {
+        const auto dumps = crash::findDumps(logDirectory());
+        sendReport(dumps.isEmpty() ? juce::File() : dumps[0], logDirectory().getChildFile("devil-dj.log"));
+    }
+
+    // P8-10: the zip in Documents\Devil-DJ\Crash reports, shown in Explorer, and the pre-filled GitHub issue.
+    void sendReport(const juce::File& dump, juce::File log = {})
+    {
+        const bool crashed = dump.existsAsFile();
+        if (log == juce::File())
+            log = crash::logForDump(logDirectory(), dump);
+        const crash::Info info{getApplicationVersion(), juce::SystemStats::getOperatingSystemName(),
+                               crashed ? dump.getLastModificationTime() : juce::Time::getCurrentTime()};
+        const auto zip = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
+                             .getChildFile("Devil-DJ/Crash reports")
+                             .getChildFile(crash::reportName(info.crashedAt, crashed));
+        const auto written = crash::writeReport(zip, dump, log, info,
+                                                juce::File::getSpecialLocation(juce::File::userHomeDirectory).getFullPathName(),
+                                                juce::SystemStats::getLogonName());
+        if (written.failed())
+        {
+            util::logWarning("Crash reports: {}", written.getErrorMessage().toStdString());
+            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Report",
+                                                   "Devil-DJ couldn't make the report: " + written.getErrorMessage());
+            return;
+        }
+        util::logInfo("Crash reports: wrote {}", zip.getFileName().toStdString());
+        zip.revealToUser();
+        crash::issueUrl(info, zip.getFileName(), crashed).launchInDefaultBrowser();
     }
 
     // P8-08: the newer version - Download (opens the installer in the browser), Skip this version, or Later.

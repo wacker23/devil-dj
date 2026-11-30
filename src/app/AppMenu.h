@@ -124,6 +124,7 @@ public:
     std::function<void()> onDownloadUpdate;
     void setAutoUpdateCheck(bool on) { autoUpdateCheck = on; }
     void setAvailableUpdate(const juce::String& version) { availableUpdate = version; } // "" = none
+    std::function<void()> onReportProblem; // P8-10: a report zip (the newest crash file and the log) for a GitHub issue
     std::function<void()> onOpenKeymapFolder;
     std::function<void(double minutes)> onSoakTest; // 0 = stop
     std::function<void(int deck)> onToggleKeyLock;
@@ -209,6 +210,7 @@ private:
         CheckUpdates = 2620, // P8-08
         AutoUpdateCheck = 2621,
         DownloadUpdate = 2622,
+        ReportProblem = 2630, // P8-10
         KeyLockA,
         KeyLockB,
         CrashUiThread,

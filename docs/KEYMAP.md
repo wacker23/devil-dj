@@ -216,6 +216,7 @@ Zoomed waveform gestures: grab-and-move (dragging left pushes the track forward,
 | --- | --- |
 | UI size 100-200 % (applies at once; touch mode adds 25 %) | Options > UI size |
 | Theme: dark (Graphite) or light (applies at the next start) | Options > Theme |
+| Report a problem (a zip of the crash file and the log, and a GitHub issue) | Options > Report a problem... |
 | Check for updates now / daily check on or off / download a found update | Options > Check for updates now, Check for updates automatically, Download Devil-DJ x.y.z |
 | Move between controls in a window (settings, setup guide, MIDI Learn ...) | Tab / Shift+Tab, Space or Enter to press (in the performance view Tab loads deck A instead) |
 

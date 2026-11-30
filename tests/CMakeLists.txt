@@ -37,6 +37,7 @@ target_sources(DevilDJTests PRIVATE
     app/SavedTransitionTests.cpp
     app/SpotifyAuthTests.cpp
     app/UpdateCheckTests.cpp
+    app/CrashReportTests.cpp
     app/SpotifyImportTests.cpp
     app/CodeSoundBankTests.cpp
     app/CodeDeckChannelTests.cpp

@@ -162,6 +162,13 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part X — Crash reports (Phase 8, P8-10)
+
+- [ ] **X1** Start the app with the Debug menu: `Devil-DJ.exe --debug-menu` (or run the Debug build), then Debug > Crash test (UI thread). Start Devil-DJ again. *Expect:* after a few seconds, "Devil-DJ closed unexpectedly" with **Send a report... / Don't ask again / Not now**.
+- [ ] **X2** Press **Send a report...**. *Expect:* Explorer shows `devil-dj-crash-<date>.zip` in `Documents\Devil-DJ\Crash reports`; the browser opens a new issue on the GitHub repository with the title "Crash in Devil-DJ <version>". Open the zip: the crash file, `devil-dj.log` (no Windows user name in it) and `report.txt`. Close the issue page without posting, or post it as a test.
+- [ ] **X3** Start Devil-DJ again. *Expect:* no question (that crash was already dealt with).
+- [ ] **X4** Options > **Report a problem...**. *Expect:* a `devil-dj-report-<date>.zip` and an issue page titled "Problem in Devil-DJ <version>".
+
 ## Part U — Updates (Phase 8, P8-08)
 
 - [ ] **U1** Options > **Check for updates now**. *Expect:* before any release is published on GitHub: "No version of Devil-DJ has been published on GitHub yet". After one is published with a higher version than yours: "Update available" with its notes and **Download / Skip this version / Later**.
