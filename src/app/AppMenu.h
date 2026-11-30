@@ -109,6 +109,7 @@ public:
     std::function<void()> onMidiLearn;  // P7-02
     std::function<void()> onMicrophone; // P7-03
     std::function<void()> onMidiClock;  // P7-05
+    std::function<void()> onKeyboardMap; // the keyboard map, open until a click or a key
     std::function<void()> onTouchpadTip; // the touchpad and the keyboard pads together
     std::function<void()> onSetupGuide;  // P8-02: the first-run wizard again
     std::function<void()> onUserGuide;   // P8-09: the user guide in the browser
@@ -191,6 +192,7 @@ private:
         Soak5,
         SoakStop,
         TouchpadTip,
+        KeyboardMap,
         SetupGuide,
         UserGuide,
         UiScaleFirst = 2600, // + 0..4: 100 / 125 / 150 / 175 / 200 %

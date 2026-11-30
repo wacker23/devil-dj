@@ -111,6 +111,46 @@ TEST_CASE("Overlay reflects a user rebinding (Done when)", "[ui][keymap]")
     CHECK(overlay.createComponentSnapshot(overlay.getLocalBounds()).getWidth() == 1280);
 }
 
+// Owner, 2026-11-30: "Ctrl+/ doesn't show the guide". A quick tap now keeps it open; holding still works.
+TEST_CASE("Keyboard map: held, tapped, toggled, opened from the menu", "[ui][keymap]")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    KeymapOverlay overlay;
+    overlay.setVisible(false);
+
+    // Held for a second: shown while down, gone on release.
+    overlay.holdStart(10.0);
+    CHECK(overlay.isVisible());
+    CHECK_FALSE(overlay.isPinned());
+    overlay.holdEnd(11.0);
+    CHECK_FALSE(overlay.isVisible());
+
+    // A quick tap: stays open (pinned), and takes clicks so one closes it.
+    overlay.holdStart(20.0);
+    overlay.holdEnd(20.1);
+    CHECK(overlay.isVisible());
+    CHECK(overlay.isPinned());
+    bool self = false, child = false;
+    overlay.getInterceptsMouseClicks(self, child);
+    CHECK(self);
+
+    // Ctrl+/ again closes it; that press's release doesn't reopen or pin it.
+    overlay.holdStart(30.0);
+    CHECK_FALSE(overlay.isVisible());
+    overlay.holdEnd(30.1);
+    CHECK_FALSE(overlay.isVisible());
+    CHECK_FALSE(overlay.isPinned());
+
+    // Options > Keyboard map: open at once until closed (a click or a key, MainComponent).
+    overlay.open();
+    CHECK(overlay.isVisible());
+    CHECK(overlay.isPinned());
+    overlay.close();
+    CHECK_FALSE(overlay.isVisible());
+    overlay.getInterceptsMouseClicks(self, child);
+    CHECK_FALSE(self); // closed: clicks go to the decks again
+}
+
 TEST_CASE("Keymap overlay screenshot", "[.screenshot]")
 {
     juce::ScopedJuceInitialiser_GUI gui;

@@ -2,6 +2,7 @@
 #include "ui/Theme.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace devildj::ui
 {
@@ -127,6 +128,53 @@ void KeymapOverlay::setBindings(const std::vector<KeyBinding>& bindings)
     repaint();
 }
 
+void KeymapOverlay::holdStart(double nowSeconds)
+{
+    if (pinned && isVisible())
+    {
+        close();
+        closingTap = true;
+        return;
+    }
+    closingTap = false;
+    pinned = false;
+    pressedAt = nowSeconds;
+    setVisible(true);
+    toFront(false);
+}
+
+void KeymapOverlay::holdEnd(double nowSeconds)
+{
+    if (std::exchange(closingTap, false) || !isVisible() || pinned)
+        return;
+    if (nowSeconds - pressedAt < kTapSeconds)
+        pin();
+    else
+        close();
+}
+
+void KeymapOverlay::open()
+{
+    closingTap = false;
+    setVisible(true);
+    toFront(false);
+    pin();
+}
+
+void KeymapOverlay::pin()
+{
+    pinned = true;
+    setInterceptsMouseClicks(true, false); // a click anywhere closes it
+    repaint();
+}
+
+void KeymapOverlay::close()
+{
+    pinned = false;
+    setInterceptsMouseClicks(false, false);
+    setVisible(false);
+}
+
 void KeymapOverlay::setStatus(juce::String text)
 {
     status = std::move(text);
@@ -142,7 +190,8 @@ void KeymapOverlay::paint(juce::Graphics& g)
 
     g.setColour(kPlain);
     g.setFont(juce::FontOptions(18.0f, juce::Font::bold));
-    g.drawText(TRANS("Keyboard map (hold Ctrl + /)"), title, juce::Justification::centredLeft);
+    g.drawText(pinned ? TRANS("Keyboard map (click or press any key to close)") : TRANS("Keyboard map (hold Ctrl + /)"), title,
+               juce::Justification::centredLeft);
     g.setColour(kLegend);
     g.setFont(juce::FontOptions(13.0f));
     g.drawText(status, title, juce::Justification::centredRight);

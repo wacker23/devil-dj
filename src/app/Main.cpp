@@ -361,6 +361,7 @@ public:
         menu->onReloadKeymap = [this] { mainComponent->reloadKeymap(); };
         menu->onEditKeymap = [this] { mainComponent->editKeymap(); };
         menu->onTouchpadTip = [this] { showTouchpadTip(false); };
+        menu->onKeyboardMap = [this] { mainComponent->showKeyboardMap(); };
         menu->onSoakTest = [this](double minutes)
         {
             if (minutes <= 0.0)

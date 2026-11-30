@@ -42,7 +42,21 @@ public:
 
     void paint(juce::Graphics& g) override;
 
+    // Showing it (owner, 2026-11-30: a quick Ctrl+/ showed nothing). Held: shown while Ctrl+/ is down. A quick tap
+    // (under kTapSeconds) or open() pins it: it stays until a click, another key (closeIfPinned) or Ctrl+/ again.
+    static constexpr double kTapSeconds = 0.4;
+    void holdStart(double nowSeconds); // Ctrl+/ pressed
+    void holdEnd(double nowSeconds);   // Ctrl+/ released
+    void open();                       // pinned at once (Options > Keyboard map)
+    void close();
+    bool isPinned() const noexcept { return pinned; }
+    void mouseDown(const juce::MouseEvent&) override { close(); }
+
 private:
+    void pin();
+    double pressedAt = 0.0;
+    bool pinned = false;
+    bool closingTap = false; // the press that closed a pinned map: its release does nothing
     std::unordered_map<std::uint16_t, Labels> current;
     juce::String status;
 };

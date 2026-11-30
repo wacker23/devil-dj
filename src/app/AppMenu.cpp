@@ -195,7 +195,7 @@ juce::PopupMenu AppMenu::getMenuForIndex(int topLevelMenuIndex, const juce::Stri
         menu.addItem(MidiClock, TRANS("MIDI clock (tempo sync with a DAW or another app)..."));
         menu.addItem(OpenKeymapFolder, TRANS("Open keymap folder (keymap.json)"));
         menu.addItem(ReloadKeymap, TRANS("Reload keymap"));
-        menu.addItem(-1, TRANS("Hold Ctrl + / to see the keyboard map"), false);
+        menu.addItem(KeyboardMap, TRANS("Keyboard map (or hold Ctrl + /)"));
         menu.addItem(TouchpadTip, TRANS("Touchpad and keyboard pads together..."));
         menu.addItem(SetupGuide, TRANS("Setup guide (sound, music, keys)..."));
         menu.addItem(UserGuide, TRANS("User guide (opens in your web browser)"));
@@ -436,6 +436,10 @@ void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
                 onSetupGuide();
             break;
 
+        case KeyboardMap:
+            if (onKeyboardMap)
+                onKeyboardMap();
+            break;
         case TouchpadTip:
             if (onTouchpadTip)
                 onTouchpadTip();

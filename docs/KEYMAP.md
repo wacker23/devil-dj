@@ -2,7 +2,7 @@
 
 Left hand plays Deck A, right hand plays Deck B. In 4-deck mode (Options > 4 decks, P7-01) each hand has a layer key - Shift+Tab flips the left hand between A and C, Shift+Enter the right hand between B and D, so A and D (or C and B) can be played at once; every deck key below then plays that hand's deck. A key held while its layer flips still lets go of the deck it pressed. Bindings use **physical key positions** (scan codes on a US-layout keyboard), so they work with any input language, including the Korean IME. Every binding can be changed in the keymap editor and exported as JSON.
 
-Hold **Ctrl + /** to see the current map drawn on a keyboard (it works while the search box or another text field has the keyboard, too). **Options > Edit keymap...** (P3-20) changes it: pick an action, SET KEY, press the key (if another action had it, that one loses it and the editor says so); CLEAR, DEFAULT, the presets *Default* and *Laptop compact* (the F-key actions on Alt + the number row: F1 -> Alt+1 ... F10 -> Alt+0, Shift+F1 -> Alt+Shift+1 ...), IMPORT / EXPORT a keymap JSON, SAVE. To change keys before the keymap editor exists, put a `keymap.json` in `Documents\Devil-DJ\Keymaps` (Options > Open keymap folder creates the folder and a `keymap.example.json`), then Options > Reload keymap. Each entry moves one action to a new key, e.g. `{ "action": "deckA.Cue", "key": "C" }`; `"key": ""` removes a key. Action names are `deckA.` / `deckB.` + the deck action (Cue, Play, BendDown, KillLow, ...) or `global.` + the global action (CrossfaderCentre, Quantize, ...), as listed in `src/ui/Actions.h`.
+Hold **Ctrl + /** to see the current map drawn on a keyboard (it works while the search box or another text field has the keyboard, too). A quick tap keeps it open until a click or a key; Options > Keyboard map opens it from the menu. **Options > Edit keymap...** (P3-20) changes it: pick an action, SET KEY, press the key (if another action had it, that one loses it and the editor says so); CLEAR, DEFAULT, the presets *Default* and *Laptop compact* (the F-key actions on Alt + the number row: F1 -> Alt+1 ... F10 -> Alt+0, Shift+F1 -> Alt+Shift+1 ...), IMPORT / EXPORT a keymap JSON, SAVE. To change keys before the keymap editor exists, put a `keymap.json` in `Documents\Devil-DJ\Keymaps` (Options > Open keymap folder creates the folder and a `keymap.example.json`), then Options > Reload keymap. Each entry moves one action to a new key, e.g. `{ "action": "deckA.Cue", "key": "C" }`; `"key": ""` removes a key. Action names are `deckA.` / `deckB.` + the deck action (Cue, Play, BendDown, KillLow, ...) or `global.` + the global action (CrossfaderCentre, Quantize, ...), as listed in `src/ui/Actions.h`.
 
 Performance keys are active whenever no text field (search box, code editor, rename field) has focus. A unit test checks that the default map has no conflicts.
 
@@ -77,7 +77,7 @@ Implemented so far (P1-16): cue, play, pitch bend, tempo steps, filter sweep / r
 | Full screen | F11 |
 | Debug overlay (CPU, xruns, late events) | F12 |
 | Panic: release all loops, rolls, holds and FX | Esc |
-| Show keymap overlay (hold) | Ctrl+/ |
+| Show keymap overlay (hold; a quick tap keeps it open) | Ctrl+/ |
 
 Space is deliberately unbound in performance view to avoid accidental stops; it plays/stops the Beat Maker when that panel has focus.
 

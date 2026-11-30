@@ -27,7 +27,7 @@ A step-by-step test of everything built in Phases 0–6, for the owner to run on
 - [ ] **A3** Options > **Audio settings...**: pick your laptop's output, 48 kHz, buffer 256. *Expect:* no error; the status overlay (F12) shows the device, the buffer and a low CPU load.
 - [ ] **A4** Debug menu (if shown) > **Test tone 440 Hz on/off**. *Expect:* a clean steady tone; off again.
 - [ ] **A5** F12 (status overlay) open for a minute with nothing playing. *Expect:* xruns stay 0.
-- [ ] **A6** Hold **Ctrl+/**. *Expect:* the keymap drawn on a keyboard; release hides it.
+- [ ] **A6** Hold **Ctrl+/**. *Expect:* the keymap drawn on a keyboard; release hides it. Tap Ctrl+/ quickly: it stays open until you click or press a key. Options > **Keyboard map** opens it too.
 
 ## Part B — Library and analysis (Phase 2)
 

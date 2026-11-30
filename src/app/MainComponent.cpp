@@ -937,6 +937,12 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
 
 // ---- keys (P1-16): physical key -> KeyboardController -> ActionDispatcher -> handlers below ----
 
+void MainComponent::showKeyboardMap()
+{
+    keymapOverlay.setBindings(keyboard.currentBindings());
+    keymapOverlay.open();
+}
+
 bool MainComponent::onPhysicalKey(const ui::KeyboardController::KeyEvent& e)
 {
     // The keymap editor waiting for a key (P3-20): it gets the next one (modifiers alone don't count).
@@ -952,6 +958,22 @@ bool MainComponent::onPhysicalKey(const ui::KeyboardController::KeyEvent& e)
     {
         keyboard.releaseAll();
         return false;
+    }
+    // A pinned keyboard map closes on the next key (Ctrl+/ itself goes on to the overlay's own toggle).
+    if (keymapOverlay.isPinned() && e.down && !e.repeat && !ui::scan::isModifier(e.scanCode))
+    {
+        const auto& all = keyboard.currentBindings();
+        const bool isMapKey = std::any_of(all.begin(), all.end(),
+                                          [&e](const ui::KeyBinding& b)
+                                          {
+                                              return b.command == ui::globalCommand(ui::GlobalAction::KeymapOverlay) &&
+                                                     b.chord == ui::KeyChord{e.scanCode, e.modifiers};
+                                          });
+        if (!isMapKey)
+        {
+            keymapOverlay.close();
+            return true;
+        }
     }
     const auto* focused = juce::Component::getCurrentlyFocusedComponent();
     const bool typing = dynamic_cast<const juce::TextInputTarget*>(focused) != nullptr;
@@ -1313,15 +1335,15 @@ void MainComponent::registerActions()
     actions.setHandler(ui::globalCommand(GA::KeymapOverlay),
                        [this](Phase p)
                        {
+                           const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
                            if (p == Phase::Press)
                            {
                                keymapOverlay.setBindings(keyboard.currentBindings());
-                               keymapOverlay.setVisible(true);
-                               keymapOverlay.toFront(false);
+                               keymapOverlay.holdStart(now); // a quick tap keeps it open
                            }
                            else if (p == Phase::Release)
                            {
-                               keymapOverlay.setVisible(false);
+                               keymapOverlay.holdEnd(now);
                            }
                        });
     onPress(ui::globalCommand(GA::FullScreen),

@@ -11,6 +11,15 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · Fix 2: the keyboard map is easier to open (owner: still not showing)
+- After the text-field fix the owner still saw no map. Two likely causes I could not check while their app ran:
+  - a quick tap shows nothing, because the map was shown only while Ctrl+/ is held;
+  - another program takes Ctrl+/ first (Razer Synapse, NVIDIA Share and Copilot were running).
+- Now:
+  - a quick tap of Ctrl+/ (under 0.4 s) keeps the map open until a click, a key or Ctrl+/ again; holding works as before;
+  - Options > Keyboard map opens it from the menu, whatever happens to the shortcut.
+- Test "held, tapped, toggled, opened from the menu". Suites: Debug 779 of 779. Release: five timing tests failed in the parallel run (the owner's app was running). All five pass alone.
+
 ## 2026-11-30 · Fix: Ctrl+/ showed no keyboard map (owner's report)
 - Likely cause: a text field had the keyboard (e.g. after clicking the library search box). In a text field no shortcut was taken, Ctrl+/ included.
 - Fix: the keyboard map (hold Ctrl+/) now opens from a text field too. Ctrl+/ types nothing, and every other shortcut still stays out of text fields.

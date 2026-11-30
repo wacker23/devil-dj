@@ -112,6 +112,7 @@ public:
     juce::String librarySummary();
     // P8-04: a short notice for the owner (the audio device went / came back) in the status line, and logged.
     void showNotice(const juce::String& text);
+    void showKeyboardMap(); // Options > Keyboard map: open until a click or a key
     bool firstFramePainted = false; // P8-03
     int libraryTrackCount();
     void importToLibrary(const juce::Array<juce::File>& filesOrFolders,
