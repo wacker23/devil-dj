@@ -8,10 +8,10 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 # to read crash files from testers - P8-10).
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,Release>:ProgramDatabase>")
 
-project(DevilDJ VERSION 0.1.0 LANGUAGES C CXX)
+project(DevilDJ VERSION 1.0.0 LANGUAGES C CXX)
 # P8-11: the pre-release label ("rc.1", "rc.2", ...; "" for a final release). The app, the installer and the git tag
 # read the version from these two lines (tools/version.ps1, docs/RELEASE.md).
-set(DEVILDJ_PRERELEASE "")
+set(DEVILDJ_PRERELEASE "rc.1")
 if(DEVILDJ_PRERELEASE)
     set(DEVILDJ_VERSION_STRING "${PROJECT_VERSION}-${DEVILDJ_PRERELEASE}")
 else()
