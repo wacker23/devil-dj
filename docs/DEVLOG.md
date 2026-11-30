@@ -19,6 +19,7 @@ Template:
   - `tools/make_release.ps1`: clean tree, Release build, tests (failed ones rerun alone), installer, then `build/release/<version>/` with the setup, symbols zip, SHA256SUMS and draft notes.
   - `docs/RELEASE.md` (versions, the fix-only `release/1.0` branch, publishing on GitHub, the beta, 1.0.0) and `docs/BETA.md` (for testers).
 - Tests / measurements: `[updates]` gained "release candidates are offered to release-candidate builds only".
+- Published: the owner published `v1.0.0-rc.1` on 2026-11-30 as a GitHub pre-release on `release/1.0` (34fda55), with the setup attached (19,875,444 bytes, the same file as built). The download link works. `/releases/latest` still answers 404, so final builds see no update, as intended.
 - Notes / follow-ups: the 2-week beta, rc.2+ and the `v1.0.0` tag wait on the owner. The 1.0 gate still needs P8-07 signing (owner's choice) and the TESTPLAN run.
 
 ## 2026-11-30 · P8-10 Crash reporting (to GitHub issues, the owner's choice)
