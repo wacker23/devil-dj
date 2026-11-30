@@ -1,4 +1,5 @@
 #include "ui/TransitionEditor.h"
+#include "ui/Theme.h"
 
 #include "dsp/fx/BeatFx.h"
 
@@ -13,15 +14,15 @@ namespace
 using engine::Lane;
 using GA = GlobalAction;
 
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kGrid(0xff2c2c36);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0483c);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kGrid = ::devildj::ui::theme::line;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
 // Each lane its own colour (our own palette).
-const juce::Colour kLaneColours[engine::kLaneCount] = {juce::Colour(0xfff0f0f0), juce::Colour(0xffe0483c), juce::Colour(0xffe8a23c),
-                                                       juce::Colour(0xff4fb3e8), juce::Colour(0xff3cc46a), juce::Colour(0xffb57cf0)};
+const juce::Colour kLaneColours[engine::kLaneCount] = {juce::Colour(0xfff0f0f0), ::devildj::ui::theme::accent, juce::Colour(0xffe8a23c),
+                                                       juce::Colour(0xff4fb3e8), ::devildj::ui::theme::green, juce::Colour(0xffb57cf0)};
 const char* kLaneNames[engine::kLaneCount] = {"VOLUME", "LOW", "MID", "HIGH", "FILTER", "FX"};
 constexpr double kBefore = 8.0, kAfter = 4.0; // beats shown around it
 
@@ -618,7 +619,8 @@ void TransitionEditor::drawWaveform(juce::Graphics& g, const Track& t, double st
     const auto& w = *t.waveform;
     const float mid = static_cast<float>(area.getCentreY());
     const float scale = area.getHeight() * 0.45f;
-    const juce::Colour bands[3] = {juce::Colour(0xff8a3a2e), juce::Colour(0xff9a7a3a), juce::Colour(0xff3a6a8a)};
+    const juce::Colour bands[3] = {::devildj::ui::theme::bandLow.withAlpha(0.7f), ::devildj::ui::theme::bandMid.withAlpha(0.7f),
+                                   ::devildj::ui::theme::bandHigh.withAlpha(0.7f)};
     for (int x = area.getX(); x < area.getRight(); ++x)
     {
         const double s0 = t.grid.sampleAt(startBeat + beatAt(x)), s1 = t.grid.sampleAt(startBeat + beatAt(x + 1));

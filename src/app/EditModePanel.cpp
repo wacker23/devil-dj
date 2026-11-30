@@ -1,4 +1,5 @@
 #include "EditModePanel.h"
+#include "ui/Theme.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,10 +9,10 @@ namespace devildj::app
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0383e);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
 constexpr int kPeakBlock = 512;
 constexpr int kMaxUndo = 100;
 
@@ -362,7 +363,7 @@ void EditModePanel::paint(juce::Graphics& g)
     g.drawText("Edit: " + name, area.removeFromTop(26), juce::Justification::centredLeft, true);
 
     const auto tl = timelineArea();
-    g.setColour(juce::Colour(0xff0e0e12));
+    g.setColour(::devildj::ui::theme::well);
     g.fillRect(tl);
     const auto n = current.length();
     // The pieces, tinted by their place in the track.
@@ -400,19 +401,19 @@ void EditModePanel::paint(juce::Graphics& g)
     {
         if (dense && i % 4 != 0)
             continue;
-        g.setColour(juce::Colours::white.withAlpha(i % 4 == 0 ? 0.22f : 0.1f));
+        g.setColour(::devildj::ui::theme::ink.withAlpha(i % 4 == 0 ? 0.22f : 0.1f));
         g.drawVerticalLine(xAt(lines[i]), static_cast<float>(tl.getY()), static_cast<float>(tl.getBottom()));
     }
-    g.setColour(juce::Colours::white);
+    g.setColour(::devildj::ui::theme::ink);
     for (int i = 1; i < static_cast<int>(current.pieces.size()); ++i)
         g.fillRect(xAt(current.pieceStart(i)) - 1, tl.getY(), 2, tl.getHeight());
     // The selection / cursor.
     if (selTo > selFrom)
     {
-        g.setColour(juce::Colour(0xfff0c040).withAlpha(0.25f));
+        g.setColour(::devildj::ui::theme::gold.withAlpha(0.25f));
         g.fillRect(juce::Rectangle<int>::leftTopRightBottom(xAt(selFrom), tl.getY(), xAt(selTo), tl.getBottom()));
     }
-    g.setColour(juce::Colour(0xfff0c040));
+    g.setColour(::devildj::ui::theme::gold);
     g.fillRect(xAt(selFrom) - 1, tl.getY(), 2, tl.getHeight());
     g.setColour(kDim);
     g.drawRect(tl);

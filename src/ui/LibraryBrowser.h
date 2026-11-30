@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ui/FileBrowserPanel.h"
+#include "ui/Theme.h"
 #include "ui/TrackTableModel.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -278,7 +279,7 @@ private:
                 return;
             const auto r = getRowPosition(std::min(insertRow, getNumRows() - 1), true);
             const int y = insertRow >= getNumRows() ? r.getBottom() : r.getY();
-            g.setColour(juce::Colour(0xffe0483c));
+            g.setColour(::devildj::ui::theme::accent);
             g.fillRect(0, y - 1, getWidth(), 3);
         }
 

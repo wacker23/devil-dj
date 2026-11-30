@@ -1,4 +1,5 @@
 #include "ui/FxPanel.h"
+#include "ui/Theme.h"
 #include "util/PaintProfiler.h"
 
 #include <algorithm>
@@ -11,10 +12,10 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
 const juce::Colour kFxColour(0xff9a5ce0);
-const juce::Colour kText(0xffe8e8ee);
+const juce::Colour& kText = ::devildj::ui::theme::text;
 
 void styleButton(juce::TextButton& b)
 {

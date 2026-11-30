@@ -1,4 +1,5 @@
 #include "WaveformView.h"
+#include "ui/Theme.h"
 #include "util/PaintProfiler.h"
 
 #include "ui/StemStrip.h"
@@ -12,9 +13,9 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff121216);
-const juce::Colour kGrid(0xff26262e);
-const juce::Colour kCueColour(0xfff0a030);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kGrid = ::devildj::ui::theme::line;
+const juce::Colour& kCueColour = ::devildj::ui::theme::amber;
 constexpr int kStatsWindow = 120; // frames (~2 s at 60 Hz)
 } // namespace
 
@@ -171,7 +172,7 @@ void WaveformView::paint(juce::Graphics& g)
                     break;
                 const auto x = static_cast<float>((at - leftSample) / spp);
                 const bool downbeat = grid.barBeatOf(b) == 1;
-                g.setColour(downbeat ? juce::Colour(0xffe0483c).withAlpha(0.8f) : juce::Colours::white.withAlpha(0.18f));
+                g.setColour(downbeat ? ::devildj::ui::theme::accent.withAlpha(0.8f) : ::devildj::ui::theme::ink.withAlpha(0.18f));
                 g.fillRect(x, area.getY(), downbeat ? 1.5f : 1.0f, area.getHeight());
             }
         }
@@ -249,6 +250,9 @@ void WaveformView::paint(juce::Graphics& g)
             // Snapped to a physical pixel, so the copy is a plain blit (no filtering).
             const auto shift = std::round(static_cast<float>((static_cast<double>(leftColumn) * sppPhys - leftSample) / spp) * scale) / scale;
             const auto visible = c.image.getClippedImage({srcX, 0, viewColumns, heightPx}); // shares the pixels
+            // drawImage uses the opacity of the current colour: the last beat line's (0.18, or 0.8 on a downbeat),
+            // which made the bars flicker with the beat. Always fully opaque.
+            g.setOpacity(1.0f);
             g.drawImage(visible, juce::Rectangle<float>(shift, 0.0f, static_cast<float>(viewColumns) / scale,
                                                         static_cast<float>(getHeight())),
                         juce::RectanglePlacement::stretchToFit, false);
@@ -306,7 +310,7 @@ void WaveformView::paint(juce::Graphics& g)
                 const auto x = static_cast<float>((*at - leftSample) / spp);
                 if (x < area.getX() - 34.0f || x > area.getRight() + 34.0f)
                     continue;
-                const auto colour = isOut ? juce::Colour(0xffe0483c) : juce::Colour(0xff3cc46a);
+                const auto colour = isOut ? ::devildj::ui::theme::accent : ::devildj::ui::theme::green;
                 g.setColour(colour);
                 g.fillRect(x - 1.0f, area.getY(), 2.0f, area.getHeight());
                 const juce::Rectangle<float> flag(isOut ? x - 30.0f : x, area.getY() + 12.0f, 30.0f, 13.0f);
@@ -325,7 +329,7 @@ void WaveformView::paint(juce::Graphics& g)
                 const auto x = static_cast<float>((at - leftSample) / spp);
                 if (x < area.getX() - 60.0f || x > area.getRight() + 2.0f)
                     continue;
-                g.setColour(juce::Colours::white.withAlpha(0.7f));
+                g.setColour(::devildj::ui::theme::ink.withAlpha(0.7f));
                 for (float y = area.getY(); y < area.getBottom() - 15.0f; y += 8.0f)
                     g.fillRect(x - 0.5f, y, 1.0f, 4.0f);
                 const juce::Rectangle<float> flag(x, area.getBottom() - 15.0f, 8.0f + 6.0f * static_cast<float>(label.length()), 15.0f);
@@ -339,7 +343,7 @@ void WaveformView::paint(juce::Graphics& g)
         {
             const auto x0 = static_cast<float>((s.loopStart - leftSample) / spp);
             const auto x1 = static_cast<float>((s.loopEnd - leftSample) / spp);
-            const auto green = juce::Colour(0xff3cc46a);
+            const auto green = ::devildj::ui::theme::green;
             g.setColour(green.withAlpha(0.18f));
             g.fillRect(juce::Rectangle<float>(x0, area.getY(), x1 - x0, area.getHeight()).getIntersection(area));
             g.setColour(green);
@@ -354,7 +358,7 @@ void WaveformView::paint(juce::Graphics& g)
                 const auto x = static_cast<float>((at - leftSample) / spp);
                 if (x < area.getX() - 8.0f || x > area.getRight() + 8.0f)
                     continue;
-                g.setColour(rgb != 0 ? juce::Colour(0xff000000u | rgb) : juce::Colours::white.withAlpha(0.85f));
+                g.setColour(rgb != 0 ? juce::Colour(0xff000000u | rgb) : ::devildj::ui::theme::ink.withAlpha(0.85f));
                 g.fillRect(x - 0.5f, area.getY(), 1.0f, area.getHeight());
                 juce::Path tri;
                 tri.addTriangle(x - 6.0f, area.getY(), x + 6.0f, area.getY(), x, area.getY() + 9.0f);
@@ -411,7 +415,7 @@ void WaveformView::paint(juce::Graphics& g)
             const auto ghostX = static_cast<float>((s.slipPositionSamples + (pos - s.positionSamples) - leftSample) / spp);
             if (ghostX >= area.getX() - 2.0f && ghostX <= area.getRight() + 2.0f)
             {
-                g.setColour(juce::Colour(0xffe0a030).withAlpha(0.9f));
+                g.setColour(::devildj::ui::theme::amber.withAlpha(0.9f));
                 g.fillRect(ghostX - 1.0f, area.getY(), 2.0f, area.getHeight());
                 juce::Path marker;
                 marker.addTriangle(ghostX - 5.0f, area.getBottom(), ghostX + 5.0f, area.getBottom(), ghostX,
@@ -433,16 +437,16 @@ void WaveformView::paint(juce::Graphics& g)
     }
     else
     {
-        g.setColour(juce::Colours::white.withAlpha(0.3f));
+        g.setColour(::devildj::ui::theme::ink.withAlpha(0.3f));
         g.setFont(juce::FontOptions(14.0f));
         g.drawText(juce::String("Deck ") + engine::deckLetter(deck) + ": no track", getLocalBounds(),
                    juce::Justification::centred);
     }
 
     // Playhead and labels.
-    g.setColour(juce::Colours::white);
+    g.setColour(::devildj::ui::theme::ink);
     g.fillRect(centreX - 1.0f, area.getY(), 2.0f, area.getHeight());
-    g.setColour(juce::Colours::white.withAlpha(0.6f));
+    g.setColour(::devildj::ui::theme::ink.withAlpha(0.6f));
     g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
     g.drawText(juce::String::charToString(static_cast<juce::juce_wchar>(engine::deckLetter(deck))),
                getLocalBounds().reduced(6, 4), juce::Justification::topLeft);

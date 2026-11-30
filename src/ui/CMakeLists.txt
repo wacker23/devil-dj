@@ -71,6 +71,9 @@ target_sources(devildj_ui INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/TrackTableModel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/TrackTableModel.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/DebugOverlay.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/GraphiteLookAndFeel.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Icons.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Theme.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/WaveformColours.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/WaveformView.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/WaveformView.h")

@@ -603,13 +603,20 @@ bool KeyboardController::handle(const KeyEvent& e, KeyContext focus, bool textIn
     // In a text field nothing is a shortcut - except in the code editor (P5-13), where its own keys are (Ctrl+Enter,
     // Ctrl+., ...), and only those: never a deck's, which would fire on plain typing.
     std::optional<CommandId> command;
+    // The keyboard map (hold Ctrl+/) works in a text field too: the owner had the search box focused and the map
+    // never showed. Ctrl+/ types nothing, so no typing is lost.
     if (textInputFocused)
     {
-        if (focus != KeyContext::CodeBeat)
-            return false;
         for (const auto& b : bindings)
-            if (b.context == KeyContext::CodeBeat && b.chord == KeyChord{e.scanCode, e.modifiers})
+        {
+            if (b.chord != KeyChord{e.scanCode, e.modifiers})
+                continue;
+            if ((focus == KeyContext::CodeBeat && b.context == KeyContext::CodeBeat) ||
+                (b.context == KeyContext::Main && b.command == globalCommand(GlobalAction::KeymapOverlay)))
                 command = b.command;
+        }
+        if (!command)
+            return false;
     }
     else
         command = lookup({e.scanCode, e.modifiers}, focus);

@@ -1,4 +1,5 @@
 #include "ui/StepGrid.h"
+#include "ui/Theme.h"
 
 #include "beatmaker/DrumKits.h"
 
@@ -10,14 +11,14 @@ namespace devildj::ui
 namespace
 {
 constexpr int kSampleFileId = 1000; // the sound picker's "Sample file..." item
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kBeat(0xff272730);
-const juce::Colour kBar(0xff30303c);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0483c);
-const juce::Colour kOn(0xffe8a23c);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kBeat = ::devildj::ui::theme::raised;
+const juce::Colour& kBar = ::devildj::ui::theme::line;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
+const juce::Colour& kOn = ::devildj::ui::theme::gold;
 
 using GA = GlobalAction;
 
@@ -113,7 +114,7 @@ StepGrid::StepGrid()
         styleButton(*b);
         addAndMakeVisible(*b);
     }
-    rec.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffe0483c));
+    rec.setColour(juce::TextButton::buttonOnColourId, ::devildj::ui::theme::accent);
     rec.setTooltip("Record: while playing, hits (1-8, a click on a track's name, the BEAT PADS pads) go into the "
                    "nearest step, on top of what is there (Ctrl+R)");
     rec.onClick = [this] { perform(GA::BeatMakerRecord); };
@@ -286,7 +287,7 @@ void StepGrid::refresh()
         auto& b = patternButtons[static_cast<std::size_t>(i)];
         b.setToggleState(i == patternIndex, juce::dontSendNotification);
         // Playing: green letters; queued: amber (P4-09).
-        const auto colour = i == playingPatternNow ? juce::Colour(0xff3cc46a) : i == queuedPatternNow ? kOn : kText;
+        const auto colour = i == playingPatternNow ? ::devildj::ui::theme::green : i == queuedPatternNow ? kOn : kText;
         b.setColour(juce::TextButton::textColourOffId, colour);
         b.setColour(juce::TextButton::textColourOnId, i == playingPatternNow || i == queuedPatternNow ? colour : juce::Colours::white);
     }
@@ -886,7 +887,7 @@ void StepGrid::paint(juce::Graphics& g)
             }
             if (s == playingStep)
             {
-                g.setColour(juce::Colours::white.withAlpha(0.25f));
+                g.setColour(::devildj::ui::theme::ink.withAlpha(0.25f));
                 g.fillRect(box);
             }
             if (r == track && s == step)

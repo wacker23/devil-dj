@@ -136,6 +136,12 @@ juce::PopupMenu AppMenu::getMenuForIndex(int topLevelMenuIndex, const juce::Stri
                           std::abs(uiScale - scale) < 1e-3);
         }
         menu.addSubMenu(TRANS("UI size"), sizes);
+        juce::PopupMenu themes; // P8-01
+        themes.addItem(ThemeDark, TRANS("Dark (Graphite)"), true, theme == 0);
+        themes.addItem(ThemeLight, TRANS("Light (for daylight)"), true, theme == 1);
+        themes.addSeparator();
+        themes.addItem(-1, TRANS("Applies the next time Devil-DJ starts"), false);
+        menu.addSubMenu(TRANS("Theme"), themes);
         menu.addItem(FourDecks, TRANS("4 decks (C below A, D below B; Shift+Tab / Shift+Enter switch the hands)"), true,
                      fourDecks);
         juce::PopupMenu layout; // P3-23
@@ -219,6 +225,12 @@ void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
     {
         if (onUiScale)
             onUiScale(1.0 + 0.25 * (menuItemID - UiScaleFirst));
+        return;
+    }
+    if (menuItemID == ThemeDark || menuItemID == ThemeLight) // P8-01
+    {
+        if (onTheme)
+            onTheme(menuItemID == ThemeLight ? 1 : 0);
         return;
     }
     if (menuItemID == QuantizeToggle || (menuItemID >= QuantizeFirst && menuItemID <= QuantizeLast))

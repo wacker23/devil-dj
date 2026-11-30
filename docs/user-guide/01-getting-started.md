@@ -17,7 +17,7 @@ When you uninstall, Devil-DJ asks whether to delete the library and settings as 
 
 ## Size
 
-**Options > UI size** makes everything 100–200 % big; touch mode adds another 25 %.
+**Options > UI size** makes everything 100–200 % big; touch mode adds another 25 %. **Options > Theme** switches between the dark look and a light one for daylight; it applies the next time Devil-DJ starts.
 
 ## The setup guide
 

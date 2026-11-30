@@ -1,4 +1,5 @@
 #include "ui/KeymapEditor.h"
+#include "ui/Theme.h"
 
 #include "ui/Actions.h"
 
@@ -7,11 +8,11 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0483c);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
 } // namespace
 
 KeymapEditor::KeymapEditor(std::vector<KeyBinding> current)

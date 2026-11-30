@@ -1,6 +1,7 @@
 #pragma once
 
 #include "analysis/WaveformBuilder.h"
+#include "ui/Theme.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -15,11 +16,11 @@ inline juce::Colour bandColour(int band) noexcept
     switch (band)
     {
         case analysis::Waveform::Low:
-            return juce::Colour(0xffc0302a);
+            return ::devildj::ui::theme::bandLow;
         case analysis::Waveform::Mid:
-            return juce::Colour(0xfff0a030);
+            return ::devildj::ui::theme::bandMid;
         default:
-            return juce::Colour(0xffd8f0ff);
+            return ::devildj::ui::theme::bandHigh;
     }
 }
 

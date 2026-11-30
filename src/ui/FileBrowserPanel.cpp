@@ -1,4 +1,5 @@
 #include "FileBrowserPanel.h"
+#include "ui/Theme.h"
 
 #include "engine/TrackDecoder.h"
 
@@ -9,10 +10,10 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kText(0xffd8d8e0);
-const juce::Colour kAccent(0xffe0483c);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kText = ::devildj::ui::theme::soft;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
 } // namespace
 
 juce::String FileBrowserPanel::audioPatterns()

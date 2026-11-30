@@ -1,4 +1,5 @@
 #include "ui/CodeEditorPanel.h"
+#include "ui/Theme.h"
 
 #include <algorithm>
 
@@ -7,15 +8,15 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff121217);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kCode(0xff5fd38a);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kCode = ::devildj::ui::theme::deckD;
 constexpr int kTabHeight = 26;
 constexpr int kBarHeight = 22;
-const juce::Colour kError(0xffe05050);
-const juce::Colour kWarning(0xffe0a030);
+const juce::Colour& kError = ::devildj::ui::theme::accent;
+const juce::Colour& kWarning = ::devildj::ui::theme::amber;
 
 void styleTab(juce::TextButton& b)
 {

@@ -11,6 +11,28 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · Fix: Ctrl+/ showed no keyboard map (owner's report)
+- Likely cause: a text field had the keyboard (e.g. after clicking the library search box). In a text field no shortcut was taken, Ctrl+/ included.
+- Fix: the keyboard map (hold Ctrl+/) now opens from a text field too. Ctrl+/ types nothing, and every other shortcut still stays out of text fields.
+- Regression test "the keyboard map opens from a text field". Plain "/" and Ctrl+Z in a field stay the field's own.
+
+## 2026-11-30 · Fix: the zoomed waveform blinked with the beat (owner's report)
+- Cause (from P8-03): the cached bar strip is drawn with `Graphics::drawImage`, which uses the opacity of the current colour. The last colour set was the last beat line's: 18 % for a plain beat, 80 % for a downbeat. So the bars dimmed and brightened as the beats scrolled past the right edge.
+- Fix: `setOpacity(1.0f)` before the strip is drawn.
+- Regression test "bars at full strength whatever beat line was drawn last": grids shifted by 0-3 beats. All 4 fail without the fix and pass with it.
+
+## 2026-11-30 · P8-01 Visual identity (Graphite)
+- The owner chose direction C, "Graphite", from five on the design canvas (A Hellfire, B Neon Hex, C Graphite, D and E mixes of B and C).
+- What changed:
+  - `ui/Theme.h`: the colours as named roles (ground, panel, raised, well, line, text, soft, dim, ink, accent, gold, amber, green, blue, deck A-D and their tints, the three waveform bands), dark and light. `theme::apply` runs at start, before any window exists.
+  - The UI's ~170 colour constants in 37 files are now references to those roles (`const juce::Colour& kText = theme::text;`), so nothing copies a colour at static-init time. Inline literals, waveform bands and white overlays (beat lines, playheads, now `ink`) follow the theme too.
+  - `ui/GraphiteLookAndFeel`: JUCE's own widgets in the theme, Segoe UI (built into Windows, nothing shipped), 6-unit corners.
+  - `ui/Icons.h`: our own 10 line icons (play, pause, cue, sync, loop, FX, mic, record, phones, settings) on a 24-unit grid, drawn beside button labels (icon alone when the button is narrow). Used on play/pause, cue and sync on every deck, the mixer's headphone cue, and record.
+  - Options > Theme: Dark (Graphite) / Light (for daylight), saved as `theme`, applies at the next start.
+- Tests: `[theme]`, 6 cases. Contrast in both themes (text 7:1 or more on every surface, labels 4.5:1 on the window), deck A and B differ in lightness, references follow a switch, the look-and-feel takes the theme, every icon parses inside its grid, an icon button draws its icon.
+  - The lightness check caught light deck B (#1d6fa3) having the same lightness as light deck A. It is now #14507a.
+- Checked on my own instance with 4 decks playing, screenshots in both themes. That pass found the master meter's black well and the selected left-hand tab's white text in the light theme; both fixed.
+
 ## 2026-11-30 · Fix: a test that crashed instead of failing (the one-off segfault)
 - What happened: "Analysis service: 500 tracks while two decks play" crashed once in a parallel run.
   - The test declares the audio device, then the engine and the deck buffers, and only detached the engine from the device at its very end.

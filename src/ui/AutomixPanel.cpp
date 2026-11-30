@@ -1,15 +1,16 @@
 #include "ui/AutomixPanel.h"
+#include "ui/Theme.h"
 
 namespace devildj::ui
 {
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kOn(0xff3cc46a);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kOn = ::devildj::ui::theme::green;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
 
 const char* styleName(int style)
 {

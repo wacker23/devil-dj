@@ -1,4 +1,5 @@
 #include "MixerControls.h"
+#include "ui/Theme.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,9 +10,9 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kTrack(0xff2a2a33);
-const juce::Colour kText(0xffd8d8e0);
-const juce::Colour kCap(0xffe8e8ee);
+const juce::Colour& kTrack = ::devildj::ui::theme::raised;
+const juce::Colour& kText = ::devildj::ui::theme::soft;
+const juce::Colour& kCap = ::devildj::ui::theme::text;
 } // namespace
 
 std::unique_ptr<juce::AccessibilityHandler> ValueControl::createAccessibilityHandler()
@@ -151,7 +152,7 @@ void ValueControl::paint(juce::Graphics& g)
         g.setColour(accent);
         g.strokePath(arc, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        g.setColour(hot ? juce::Colour(0xff3a3a46) : juce::Colour(0xff30303a));
+        g.setColour(hot ? ::devildj::ui::theme::line : ::devildj::ui::theme::raised);
         g.fillEllipse(knob.reduced(6.0f));
         g.setColour(kCap);
         const juce::Point<float> tip(c.x + (r - 8.0f) * std::sin(angle), c.y - (r - 8.0f) * std::cos(angle));
@@ -213,7 +214,7 @@ float LevelMeterView::levelToProportion(float linear) noexcept
 void LevelMeterView::paint(juce::Graphics& g)
 {
     const auto area = getLocalBounds().toFloat();
-    g.setColour(juce::Colour(0xff0d0d10));
+    g.setColour(::devildj::ui::theme::well);
     g.fillRoundedRectangle(area, 2.0f);
     const auto [l, r] = source ? source() : std::pair<float, float>{0.0f, 0.0f};
     const float barWidth = (area.getWidth() - 3.0f) / 2.0f;
@@ -223,13 +224,13 @@ void LevelMeterView::paint(juce::Graphics& g)
     {
         const float x = area.getX() + 1.0f + static_cast<float>(index++) * (barWidth + 1.0f);
         const float top = area.getBottom() - levelToProportion(level) * area.getHeight();
-        juce::ColourGradient grad(juce::Colour(0xff3cc46a), x, area.getBottom(), juce::Colour(0xffe0483c), x,
+        juce::ColourGradient grad(::devildj::ui::theme::green, x, area.getBottom(), ::devildj::ui::theme::accent, x,
                                   area.getY(), false);
         grad.addColour(levelToProportion(std::pow(10.0f, -9.0f / 20.0f)), juce::Colour(0xfff0c030)); // -9 dB
         g.setGradientFill(grad);
         g.fillRect(x, top, barWidth, area.getBottom() - top);
     }
-    g.setColour(juce::Colours::white.withAlpha(0.35f));
+    g.setColour(::devildj::ui::theme::ink.withAlpha(0.35f));
     g.fillRect(area.getX(), zeroDb, area.getWidth(), 1.0f); // 0 dB line
 }
 

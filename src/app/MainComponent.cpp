@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "ui/Theme.h"
 #include "StartupTimer.h"
 #include "util/PaintProfiler.h"
 
@@ -676,8 +677,9 @@ MainComponent::MainComponent(engine::AudioEngine& audioEngine, engine::AudioDevi
     }
     for (auto* tab : {&fxTab, &samplerTab, &recordTab, &automixTab})
     {
-        tab->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1f1f26));
-        tab->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3a3a46));
+        tab->setColour(juce::TextButton::buttonColourId, ::devildj::ui::theme::panel);
+        tab->setColour(juce::TextButton::buttonOnColourId, ::devildj::ui::theme::line);
+        tab->setColour(juce::TextButton::textColourOnId, ::devildj::ui::theme::text);
         tab->setWantsKeyboardFocus(false);
         addAndMakeVisible(*tab);
     }
@@ -1760,7 +1762,7 @@ void MainComponent::openBridge(std::int64_t targetId)
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(panel);
     options.dialogTitle = "Bridge";
-    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.dialogBackgroundColour = ::devildj::ui::theme::ground;
     options.useNativeTitleBar = true;
     options.resizable = false;
     options.launchAsync();
@@ -1829,7 +1831,7 @@ void MainComponent::openSmartSort(std::int64_t playlistId, const juce::String& n
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(panel);
     options.dialogTitle = "Smart Sort";
-    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.dialogBackgroundColour = ::devildj::ui::theme::ground;
     options.useNativeTitleBar = true;
     options.resizable = true;
     if (auto* window = options.launchAsync())
@@ -1894,7 +1896,7 @@ void MainComponent::openEditMode(engine::DeckId deck)
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(panel);
     options.dialogTitle = juce::String("Edit mode - deck ") + engine::deckLetter(deck);
-    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.dialogBackgroundColour = ::devildj::ui::theme::ground;
     options.useNativeTitleBar = true;
     options.resizable = true;
     if (auto* window = options.launchAsync())
@@ -2823,7 +2825,7 @@ void MainComponent::showCareView()
     juce::DialogWindow::LaunchOptions o;
     o.content.setNonOwned(careView.get());
     o.dialogTitle = "What you care about";
-    o.dialogBackgroundColour = juce::Colour(0xff17181c);
+    o.dialogBackgroundColour = ::devildj::ui::theme::ground;
     o.escapeKeyTriggersCloseButton = true;
     o.useNativeTitleBar = true;
     o.resizable = false;
@@ -3709,7 +3711,7 @@ void MainComponent::showSpotifyImport()
     juce::DialogWindow::LaunchOptions o;
     o.content.setOwned(content);
     o.dialogTitle = "Import Spotify playlists";
-    o.dialogBackgroundColour = juce::Colour(0xff16161b);
+    o.dialogBackgroundColour = ::devildj::ui::theme::ground;
     o.escapeKeyTriggersCloseButton = true;
     o.useNativeTitleBar = true;
     o.resizable = true;
@@ -4877,7 +4879,7 @@ void MainComponent::paint(juce::Graphics& g)
                       juce::String(JUCE_MINOR_VERSION) + "." + juce::String(JUCE_BUILDNUMBER) + "  |  TagLib " +
                       juce::String(version.majorVersion()) + "." + juce::String(version.minorVersion()) + "." +
                       juce::String(version.patchVersion());
-    g.setColour(juce::Colours::white.withAlpha(0.35f));
+    g.setColour(::devildj::ui::theme::ink.withAlpha(0.35f));
     g.setFont(juce::FontOptions(13.0f));
     g.drawText(info, getLocalBounds().reduced(12), juce::Justification::bottomLeft);
 }
@@ -5020,7 +5022,7 @@ void MainComponent::editKeymap()
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(editor);
     options.dialogTitle = "Keymap";
-    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.dialogBackgroundColour = ::devildj::ui::theme::ground;
     options.escapeKeyTriggersCloseButton = false; // Esc may be the key being set
     options.useNativeTitleBar = true;
     options.resizable = true;
@@ -5224,7 +5226,7 @@ void MainComponent::showMidiClock()
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(panel);
     options.dialogTitle = "MIDI clock";
-    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.dialogBackgroundColour = ::devildj::ui::theme::ground;
     options.useNativeTitleBar = true;
     options.resizable = false;
     options.launchAsync();
@@ -5254,7 +5256,7 @@ void MainComponent::showMicSettings()
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(panel);
     options.dialogTitle = "Microphone";
-    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.dialogBackgroundColour = ::devildj::ui::theme::ground;
     options.useNativeTitleBar = true;
     options.resizable = false;
     options.launchAsync();
@@ -5305,7 +5307,7 @@ void MainComponent::editMidi()
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(editor);
     options.dialogTitle = "MIDI Learn";
-    options.dialogBackgroundColour = juce::Colour(0xff16161b);
+    options.dialogBackgroundColour = ::devildj::ui::theme::ground;
     options.useNativeTitleBar = true;
     options.resizable = true;
     options.launchAsync();

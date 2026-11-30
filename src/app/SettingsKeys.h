@@ -60,6 +60,8 @@ inline const SettingKey<bool> touchpadTipDismissed{"touchpadTipDismissed", false
 inline const SettingKey<bool> onboardingDone{"onboardingDone", false};
 // P8-05: the UI size (1 = 100 %; touch mode adds 25 %). The app is English only (owner, 2026-11-30).
 inline const SettingKey<double> uiScale{"uiScale", 1.0};
+// P8-01: the theme (0 = dark Graphite, 1 = light). Read at start, before the UI is built.
+inline const SettingKey<int> theme{"theme", 0};
 
 // Folder shown in the temporary file browser (P1-18). Empty = the Music folder.
 inline const SettingKey<juce::String> browserFolder{"browserFolder", {}};

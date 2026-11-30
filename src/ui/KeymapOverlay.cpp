@@ -1,4 +1,5 @@
 #include "KeymapOverlay.h"
+#include "ui/Theme.h"
 
 #include <algorithm>
 
@@ -7,13 +8,13 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kKey(0xff24242c);
-const juce::Colour kDeckA(0xff5a2020);
-const juce::Colour kDeckB(0xff1f3550);
-const juce::Colour kLegend(0xff9a9aa6);
-const juce::Colour kPlain(0xfff0f0f5);
-const juce::Colour kShift(0xfff0a030);
-const juce::Colour kCtrl(0xff6ec0f0);
+const juce::Colour& kKey = ::devildj::ui::theme::raised;
+const juce::Colour& kDeckA = ::devildj::ui::theme::tintA;
+const juce::Colour& kDeckB = ::devildj::ui::theme::tintB;
+const juce::Colour& kLegend = ::devildj::ui::theme::dim;
+const juce::Colour& kPlain = ::devildj::ui::theme::text;
+const juce::Colour& kShift = ::devildj::ui::theme::amber;
+const juce::Colour& kCtrl = ::devildj::ui::theme::deckB;
 } // namespace
 
 const std::vector<KeymapOverlay::KeyCap>& KeymapOverlay::layout()
@@ -134,7 +135,7 @@ void KeymapOverlay::setStatus(juce::String text)
 
 void KeymapOverlay::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colours::black.withAlpha(0.78f));
+    g.fillAll(::devildj::ui::theme::ground.withAlpha(0.9f));
     auto area = getLocalBounds().toFloat().reduced(24.0f);
     auto title = area.removeFromTop(30.0f);
     auto footer = area.removeFromBottom(24.0f);
@@ -163,7 +164,7 @@ void KeymapOverlay::paint(juce::Graphics& g)
                                                  : kKey;
         g.setColour(fill);
         g.fillRoundedRectangle(r, u * 0.08f);
-        g.setColour(juce::Colours::white.withAlpha(0.12f));
+        g.setColour(::devildj::ui::theme::ink.withAlpha(0.12f));
         g.drawRoundedRectangle(r, u * 0.08f, 1.0f);
 
         auto inner = r.reduced(u * 0.07f, u * 0.05f);

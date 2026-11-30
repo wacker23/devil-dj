@@ -1,4 +1,5 @@
 #include "ui/SamplerPanel.h"
+#include "ui/Theme.h"
 #include "util/PaintProfiler.h"
 
 #include "dsp/fx/ColorFx.h"
@@ -10,12 +11,12 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
 const juce::Colour kSamplerColour(0xff3cc4b4);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kCueColour(0xfff0a030);
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kCueColour = ::devildj::ui::theme::amber;
 
 void style(juce::TextButton& b)
 {
@@ -105,7 +106,7 @@ SamplerPanel::SamplerPanel(engine::AudioEngine& e)
         style(*b);
         addAndMakeVisible(*b);
     }
-    rec.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffe0483c));
+    rec.setColour(juce::TextButton::buttonOnColourId, ::devildj::ui::theme::accent);
     rec.setTooltip("Record pad presses into the sequence (it plays while recording: overdub); again: stop recording");
     rec.onClick = [this]
     {
@@ -152,7 +153,7 @@ SamplerPanel::SamplerPanel(engine::AudioEngine& e)
     level->onChange = [this](double v) { sendParam(engine::ChannelParam::Fader, static_cast<float>(v)); };
     addAndMakeVisible(*level);
     filter = std::make_unique<ValueControl>("FILTER", ValueControl::Style::Knob, 0.5);
-    filter->setAccent(juce::Colour(0xff4aa8e0));
+    filter->setAccent(::devildj::ui::theme::deckB);
     filter->onChange = [this](double v) { sendParam(engine::ChannelParam::Filter, static_cast<float>(v)); };
     addAndMakeVisible(*filter);
     setBank(0);

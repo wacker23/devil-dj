@@ -1,4 +1,5 @@
 #include "ui/NextTrackPanel.h"
+#include "ui/Theme.h"
 #include "util/PaintProfiler.h"
 
 #include "util/MusicalKey.h"
@@ -10,12 +11,14 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0483c);
-const juce::Colour kGood(0xff3cc46a), kWeak(0xffe0a030), kClash(0xffe0483c);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
+const juce::Colour& kGood = ::devildj::ui::theme::green;
+const juce::Colour& kWeak = ::devildj::ui::theme::amber;
+const juce::Colour& kClash = ::devildj::ui::theme::accent;
 } // namespace
 
 NextTrackPanel::NextTrackPanel()
@@ -49,7 +52,7 @@ NextTrackPanel::NextTrackPanel()
     {
         const bool up = b == &thumbsUp;
         b->setColour(juce::TextButton::buttonColourId, kPanel);
-        b->setColour(juce::TextButton::textColourOffId, up ? juce::Colour(0xff3cc46a) : juce::Colour(0xffe0483c));
+        b->setColour(juce::TextButton::textColourOffId, up ? ::devildj::ui::theme::green : ::devildj::ui::theme::accent);
         b->setTooltip(up ? "The last transition was good (') - the Track Matcher learns from it"
                          : "The last transition was bad (Shift+') - the Track Matcher learns from it");
         b->setWantsKeyboardFocus(false);

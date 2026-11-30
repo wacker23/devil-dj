@@ -175,6 +175,24 @@ TEST_CASE("Keyboard controller: modifiers alone, unbound keys, text fields, focu
     CHECK_FALSE(k.handle(up(scan::G))); // the late release is ignored
 }
 
+// Regression (owner, 2026-11-30): Ctrl+/ showed nothing while the search box had the focus.
+TEST_CASE("Keyboard controller: the keyboard map opens from a text field", "[ui][keys]")
+{
+    Recorder r;
+    KeyboardController k(r.dispatcher);
+    const auto overlay = globalCommand(GlobalAction::KeymapOverlay);
+    CHECK(k.handle(down(scan::Slash, mods::Ctrl), KeyContext::Main, true));
+    REQUIRE(r.log.size() == 1);
+    CHECK(r.log.back() == std::pair{overlay, ActionPhase::Press});
+    CHECK(k.handle(up(scan::Slash, mods::Ctrl), KeyContext::Main, true));
+    CHECK(r.log.back() == std::pair{overlay, ActionPhase::Release});
+    // Other shortcuts still stay out of a text field: "/" types, Ctrl+Z is the field's own undo.
+    r.log.clear();
+    CHECK_FALSE(k.handle(down(scan::Slash), KeyContext::Main, true));
+    CHECK_FALSE(k.handle(down(scan::Z, mods::Ctrl), KeyContext::Main, true));
+    CHECK(r.log.empty());
+}
+
 TEST_CASE("Keyboard controller: a focused panel's keys win over the main view's", "[ui][keys]")
 {
     Recorder r;

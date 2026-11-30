@@ -1,4 +1,5 @@
 #include "ui/CodeChannelStrip.h"
+#include "ui/Theme.h"
 
 #include "dsp/fx/ColorFx.h"
 
@@ -7,12 +8,12 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kCode(0xff5fd38a);
-const juce::Colour kCue(0xffe0a030);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kCode = ::devildj::ui::theme::deckD;
+const juce::Colour& kCue = ::devildj::ui::theme::amber;
 
 void style(juce::TextButton& b)
 {
@@ -51,7 +52,7 @@ CodeChannelStrip::CodeChannelStrip(engine::AudioEngine& e)
     level->onChange = [this](double v) { sendParam(engine::ChannelParam::Fader, static_cast<float>(v)); };
     addAndMakeVisible(*level);
     filter = std::make_unique<ValueControl>("FILTER", ValueControl::Style::Knob, 0.5);
-    filter->setAccent(juce::Colour(0xff4aa8e0));
+    filter->setAccent(::devildj::ui::theme::deckB);
     filter->onChange = [this](double v) { sendParam(engine::ChannelParam::Filter, static_cast<float>(v)); };
     addAndMakeVisible(*filter);
 }

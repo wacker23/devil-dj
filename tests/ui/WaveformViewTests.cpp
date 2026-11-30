@@ -271,3 +271,30 @@ TEST_CASE("Waveform view: beat lines from the deck's grid, downbeats in red", "[
     const auto c = plain.getPixelAt(columnAt(0.25 * kRate), 2);
     CHECK_FALSE((c.getRed() > 150 && c.getRed() > 2 * c.getGreen()));
 }
+// Regression (owner, 2026-11-30): the zoomed waveform blinked with the beat. The cached strip was drawn at the
+// opacity of the last beat line's colour (0.18, or 0.8 when that line was a downbeat).
+TEST_CASE("Waveform view: bars at full strength whatever beat line was drawn last", "[ui][waveform][grid]")
+{
+    Rig rig;
+    rig.engine.send(engine::Seek{0, 30.0 * kRate});
+    rig.run(2);
+    const auto barBrightness = [&rig]
+    {
+        const auto image = rig.waveA.createComponentSnapshot(rig.waveA.getLocalBounds());
+        double sum = 0.0;
+        for (int y = 20; y < image.getHeight() - 20; ++y)
+            for (int x = 640; x < image.getWidth(); ++x)
+                sum += image.getPixelAt(x, y).getBrightness();
+        return sum;
+    };
+    const double noGrid = barBrightness();
+    REQUIRE(noGrid > 0.0);
+    // Grids shifted so the last line in view is a downbeat, then a plain beat, then each of the others.
+    for (int shift = 0; shift < 4; ++shift)
+    {
+        auto grid = devildj::util::Beatgrid::constant((0.25 + 0.5 * shift) * kRate, 120.0, kRate);
+        rig.waveA.setGridSource([grid] { return grid; });
+        INFO("grid shifted by " << shift << " beats");
+        CHECK(barBrightness() > 0.95 * noGrid);
+    }
+}

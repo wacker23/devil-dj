@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/TrackDecoder.h"
+#include "ui/Theme.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -78,9 +79,9 @@ private:
 // Highlight for a drop target: accent outline and a "Drop to load" label.
 inline void drawDropHighlight(juce::Graphics& g, juce::Rectangle<float> area, const juce::String& text)
 {
-    g.setColour(juce::Colour(0xffe0483c).withAlpha(0.18f));
+    g.setColour(::devildj::ui::theme::accent.withAlpha(0.18f));
     g.fillRoundedRectangle(area, 8.0f);
-    g.setColour(juce::Colour(0xffe0483c));
+    g.setColour(::devildj::ui::theme::accent);
     g.drawRoundedRectangle(area.reduced(1.5f), 8.0f, 3.0f);
     g.setColour(juce::Colours::white);
     g.setFont(juce::FontOptions(20.0f, juce::Font::bold));

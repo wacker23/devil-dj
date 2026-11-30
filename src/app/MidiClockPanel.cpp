@@ -1,13 +1,14 @@
 #include "MidiClockPanel.h"
+#include "ui/Theme.h"
 
 namespace devildj::app
 {
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
 using Mode = MidiClockSettings::Mode;
 } // namespace
 

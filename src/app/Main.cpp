@@ -19,6 +19,8 @@
 #include "library/Database.h"
 #include "util/CrashHandler.h"
 #include "util/Log.h"
+#include "ui/GraphiteLookAndFeel.h"
+#include "ui/Theme.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -70,9 +72,6 @@ public:
         startup::mark("process to initialise");
         startDiagnostics();
 
-        lookAndFeel.setColourScheme(juce::LookAndFeel_V4::getDarkColourScheme());
-        juce::LookAndFeel::setDefaultLookAndFeel(&lookAndFeel);
-
         // A restore staged last time (Options > Restore library from a backup...) goes in before anything reads
         // the library or the settings (P2-11).
         const auto restored = backup::applyPendingRestore(libraryFile(), Settings::defaultFile());
@@ -84,6 +83,10 @@ public:
         settings = std::make_unique<Settings>();
         startup::mark("settings");
         util::logInfo("Settings: {}", settings->getFile().getFullPathName().toStdString());
+        // P8-01: the theme goes in before any component exists, so every file's colours follow it.
+        ui::theme::apply(settings->get(keys::theme) == 1 ? ui::theme::Mode::Light : ui::theme::Mode::Dark);
+        lookAndFeel.refresh();
+        juce::LookAndFeel::setDefaultLookAndFeel(&lookAndFeel);
 
         startAudio();
         startup::mark("audio");
@@ -233,6 +236,13 @@ public:
             settings->set(keys::uiScale, scale);
             menu->setUiScale(scale);
             applyUiScale();
+        };
+        menu->setTheme(settings->get(keys::theme));
+        menu->onTheme = [this](int t)
+        {
+            settings->set(keys::theme, t);
+            menu->setTheme(t);
+            mainComponent->showNotice(TRANS("Theme saved - it applies the next time Devil-DJ starts."));
         };
         menu->onToggleDebugOverlay = [this] { mainComponent->toggleDebugOverlay(); };
         menu->onToggleTestTone = [this] { mainComponent->toggleTestTone(); };
@@ -460,7 +470,7 @@ public:
         options.content.setOwned(wizard);
         options.dialogTitle = "Devil-DJ setup";
         options.componentToCentreAround = mainWindow.get();
-        options.dialogBackgroundColour = juce::Colour(0xff16161b);
+        options.dialogBackgroundColour = ::devildj::ui::theme::ground;
         options.escapeKeyTriggersCloseButton = true;
         options.useNativeTitleBar = true;
         options.resizable = false;
@@ -864,7 +874,7 @@ private:
         return error;
     }
 
-    juce::LookAndFeel_V4 lookAndFeel;
+    ui::GraphiteLookAndFeel lookAndFeel; // P8-01
     std::unique_ptr<Settings> settings;
     std::unique_ptr<engine::AudioEngine> engine;
     std::unique_ptr<engine::AudioDeviceService> audio;

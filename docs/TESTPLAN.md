@@ -162,6 +162,14 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part W — Look and themes (Phase 8, P8-01)
+
+- [ ] **W1** Start the app. *Expect:* dark grey surfaces, red for what plays, text in Segoe UI; the play, cue and sync buttons show their icons, the mixer's CUE buttons a pair of headphones.
+- [ ] **W2** Play a track; look at the waveform, the beat lines and the playhead. *Expect:* low red, mid amber, high pale; everything easy to read.
+- [ ] **W3** Options > Theme > **Light (for daylight)**. *Expect:* a notice that it applies at the next start. Close and start the app.
+- [ ] **W4** *Expect:* light surfaces, dark text, waveforms, meters and lines still clear; nothing white-on-white or invisible. Open a few windows (Audio settings, the keyboard map with Ctrl+/, Beat Maker) and check the same.
+- [ ] **W5** Options > Theme > **Dark (Graphite)**, restart. *Expect:* back to the dark look.
+
 ## Part V — UI size, accessibility (Phase 8, P8-05)
 
 - [ ] **V1** Options > UI size > 150 %. *Expect:* everything grows at once and stays sharp. 100 % takes it back, and touch mode on top makes it 25 % bigger still.

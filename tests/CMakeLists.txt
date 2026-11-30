@@ -161,6 +161,7 @@ target_sources(DevilDJTests PRIVATE
     ui/WaveformViewTests.cpp
     ui/StemStripTests.cpp
     ui/CareViewTests.cpp
+    ui/ThemeTests.cpp
     util/BeatgridTests.cpp
     util/CrashHandlerTests.cpp
     util/FractionTests.cpp

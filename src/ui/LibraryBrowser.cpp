@@ -1,4 +1,5 @@
 #include "LibraryBrowser.h"
+#include "ui/Theme.h"
 #include "util/PaintProfiler.h"
 
 #include "engine/TrackDecoder.h"
@@ -22,12 +23,12 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kRowAlt(0xff23232b);
-const juce::Colour kText(0xffd8d8e0);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0483c);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kRowAlt = ::devildj::ui::theme::raised;
+const juce::Colour& kText = ::devildj::ui::theme::soft;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
 
 constexpr int kRowHeight = 22;
 constexpr int kTreeWidth = 210;

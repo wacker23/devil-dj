@@ -1,21 +1,22 @@
 #include "BridgePanel.h"
+#include "ui/Theme.h"
 
 namespace devildj::app
 {
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kRow(0xff0e0e12);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0383e);
-const juce::Colour kGood(0xff4a8fc0);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kRow = ::devildj::ui::theme::well;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
+const juce::Colour& kGood = ::devildj::ui::theme::blue;
 constexpr int kRowHeight = 104;
 
 juce::Colour hopColour(double s)
 {
-    return s >= 0.75 ? kGood : s >= 0.6 ? juce::Colour(0xfff0c040) : kAccent;
+    return s >= 0.75 ? kGood : s >= 0.6 ? ::devildj::ui::theme::gold : kAccent;
 }
 } // namespace
 

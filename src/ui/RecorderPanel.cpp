@@ -1,4 +1,6 @@
 #include "ui/RecorderPanel.h"
+#include "ui/Icons.h"
+#include "ui/Theme.h"
 #include "util/PaintProfiler.h"
 
 #include <cmath>
@@ -8,16 +10,16 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kRecColour(0xffe0483c);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kRecColour = ::devildj::ui::theme::accent;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
 
 void style(juce::TextButton& b)
 {
     b.setColour(juce::TextButton::buttonColourId, kPanel);
-    b.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3a3a46));
+    b.setColour(juce::TextButton::buttonOnColourId, ::devildj::ui::theme::line);
     b.setColour(juce::TextButton::textColourOffId, kText);
     b.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     b.setWantsKeyboardFocus(false);
@@ -43,6 +45,7 @@ RecorderPanel::RecorderPanel(engine::AudioEngine& e, engine::Recorder& r)
     }
     rec.setColour(juce::TextButton::buttonOnColourId, kRecColour);
     rec.setTooltip("Record the mix (F9): start / stop");
+    icons::setIcon(rec, icons::Icon::Record); // P8-01
     rec.onClick = [this]
     {
         if (onRecord)
@@ -155,7 +158,7 @@ void RecorderPanel::paint(juce::Graphics& g)
     const float fraction = juce::jlimit(0.0f, 1.0f, (db + 60.0f) / 60.0f);
     g.setColour(kPanel);
     g.fillRoundedRectangle(meterArea.toFloat(), 3.0f);
-    g.setColour(db > -1.0f ? kRecColour : juce::Colour(0xff3cc46a));
+    g.setColour(db > -1.0f ? kRecColour : ::devildj::ui::theme::green);
     g.fillRoundedRectangle(meterArea.toFloat().withWidth(meterArea.getWidth() * fraction), 3.0f);
 }
 

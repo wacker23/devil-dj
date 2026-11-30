@@ -1,4 +1,5 @@
 #include "ui/StemStrip.h"
+#include "ui/Theme.h"
 
 #include <cmath>
 
@@ -7,8 +8,8 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kPanel(0xff24272e);
-const juce::Colour kDim(0xff6b7080);
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
 constexpr float kGap = 4.0f;
 constexpr float kWaveWidth = 44.0f;
 constexpr float kDragPixelsForFull = 80.0f; // a full 0..100 % swing
@@ -16,8 +17,8 @@ constexpr float kDragPixelsForFull = 80.0f; // a full 0..100 % swing
 
 const juce::Colour& StemStrip::stemColour(int stem) noexcept
 {
-    static const std::array<juce::Colour, kStems> colours{juce::Colour(0xfff0a030), juce::Colour(0xff3c8ce0),
-                                                          juce::Colour(0xff3cc46a), juce::Colour(0xffd05ad0)};
+    static const std::array<juce::Colour, kStems> colours{::devildj::ui::theme::amber, juce::Colour(0xff3c8ce0),
+                                                          ::devildj::ui::theme::green, juce::Colour(0xffd05ad0)};
     return colours[static_cast<std::size_t>(std::clamp(stem, 0, kStems - 1))];
 }
 
@@ -98,7 +99,7 @@ void StemStrip::paint(juce::Graphics& g)
         }
         if (loaded && (solo & bit))
         {
-            g.setColour(juce::Colours::white);
+            g.setColour(::devildj::ui::theme::ink);
             g.drawRoundedRectangle(b.reduced(1.0f), 4.0f, 2.0f);
         }
         g.setColour(!loaded ? kDim : heard ? juce::Colours::black : colour.withAlpha(0.7f));

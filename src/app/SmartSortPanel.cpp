@@ -1,4 +1,5 @@
 #include "SmartSortPanel.h"
+#include "ui/Theme.h"
 
 #include "library/Connection.h"
 #include "library/PlaylistRepository.h"
@@ -16,13 +17,13 @@ namespace devildj::app
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPlot(0xff0e0e12);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0383e);
-const juce::Colour kEnergy(0xfff0c040);
-const juce::Colour kGood(0xff4a8fc0);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPlot = ::devildj::ui::theme::well;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
+const juce::Colour& kEnergy = ::devildj::ui::theme::gold;
+const juce::Colour& kGood = ::devildj::ui::theme::blue;
 using Shape = matcher::EnergyArc::Shape;
 constexpr Shape kShapes[] = {Shape::None, Shape::WarmUp, Shape::Peak, Shape::Wave, Shape::CoolDown, Shape::Custom};
 } // namespace
@@ -105,7 +106,7 @@ void FlowView::paint(juce::Graphics& g)
 {
     g.fillAll(kPlot);
     const auto p = plot();
-    g.setColour(juce::Colours::white.withAlpha(0.08f));
+    g.setColour(::devildj::ui::theme::ink.withAlpha(0.08f));
     for (int i = 1; i < 10; ++i)
         g.drawHorizontalLine(static_cast<int>(p.getY() + p.getHeight() * i / 10.0f), p.getX(), p.getRight());
     const auto y = [&](double energy) { return p.getBottom() - static_cast<float>(std::clamp(energy, 0.0, 1.0)) * p.getHeight(); };

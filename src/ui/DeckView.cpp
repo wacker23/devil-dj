@@ -1,6 +1,8 @@
 #include "DeckView.h"
+#include "ui/Theme.h"
 #include "util/PaintProfiler.h"
 
+#include "ui/Icons.h"
 #include "ui/WaveformColours.h"
 
 #include <algorithm>
@@ -11,12 +13,12 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kAccent(0xffe0483c); // Devil-DJ red
-const juce::Colour kCueColour(0xfff0a030);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent; // Devil-DJ red
+const juce::Colour& kCueColour = ::devildj::ui::theme::amber;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
 constexpr int kMargin = 8;
 constexpr int kTempoWidth = 46;
 } // namespace
@@ -85,6 +87,10 @@ DeckView::DeckView(engine::AudioEngine& audioEngine, engine::DeckId deckId, Trac
             engine.send(engine::CueRelease{deck});
     };
     play.onClick = [this] { engine.send(engine::TogglePlay{deck}); };
+    // P8-01: the icon set beside the transport labels.
+    icons::setIcon(play, icons::Icon::Play);
+    icons::setIcon(*cue, icons::Icon::Cue);
+    icons::setIcon(sync, icons::Icon::Sync);
     grid.onClick = [this]
     {
         if (onGridMenu)
@@ -122,7 +128,7 @@ DeckView::DeckView(engine::AudioEngine& audioEngine, engine::DeckId deckId, Trac
                     onLoopButton(static_cast<LoopButton>(i));
             };
             b.setColour(juce::TextButton::buttonColourId, kPanel);
-            b.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff3cc46a));
+            b.setColour(juce::TextButton::buttonOnColourId, ::devildj::ui::theme::green);
             b.setColour(juce::TextButton::textColourOffId, kText);
             b.setColour(juce::TextButton::textColourOnId, juce::Colours::black);
             b.setWantsKeyboardFocus(false);
@@ -265,12 +271,13 @@ void DeckView::refresh()
         clearPreview(); // the loaded track is on the deck now
 
     play.setButtonText(state.playing && !state.cuePreview ? "PAUSE" : "PLAY");
+    icons::setIcon(play, state.playing && !state.cuePreview ? icons::Icon::Pause : icons::Icon::Play);
     play.setToggleState(state.playing && !state.cuePreview, juce::dontSendNotification);
     cue->setToggleState(state.cuePreview, juce::dontSendNotification);
     keyLock.setToggleState(state.keyLock, juce::dontSendNotification);
     slip.setToggleState(state.slip, juce::dontSendNotification);
     reverse.setToggleState(state.reverse, juce::dontSendNotification);
-    slip.setColour(juce::TextButton::buttonOnColourId, state.slipping ? juce::Colour(0xffe0a030) : kAccent);
+    slip.setColour(juce::TextButton::buttonOnColourId, state.slipping ? ::devildj::ui::theme::amber : kAccent);
     for (auto* b : {static_cast<juce::Button*>(cue.get()), static_cast<juce::Button*>(&play),
                     static_cast<juce::Button*>(&keyLock), static_cast<juce::Button*>(&slip),
                     static_cast<juce::Button*>(&reverse), static_cast<juce::Button*>(&grid),
@@ -419,7 +426,7 @@ void DeckView::paint(juce::Graphics& g)
     auto badge = header.removeFromLeft(compact ? 32 : 40).reduced(0, compact ? 2 : 4).toFloat();
     g.setColour(state.playing ? kAccent : kPanel.brighter(0.15f));
     g.fillRoundedRectangle(badge, 6.0f);
-    g.setColour(juce::Colours::white);
+    g.setColour(state.playing ? juce::Colours::white : kText);
     g.setFont(juce::FontOptions(24.0f * scale, juce::Font::bold));
     g.drawText(juce::String::charToString(static_cast<juce::juce_wchar>(engine::deckLetter(deck))),
                badge.toNearestInt(), juce::Justification::centred);
@@ -862,14 +869,14 @@ void DeckView::Overview::paint(juce::Graphics& g)
     {
         const float x0 = area.getX() + area.getWidth() * static_cast<float>(s.loopStart / s.lengthSamples);
         const float x1 = area.getX() + area.getWidth() * static_cast<float>(s.loopEnd / s.lengthSamples);
-        g.setColour(juce::Colour(0xff3cc46a).withAlpha(0.35f));
+        g.setColour(::devildj::ui::theme::green.withAlpha(0.35f));
         g.fillRect(juce::Rectangle<float>(x0, area.getY(), std::max(2.0f, x1 - x0), area.getHeight()));
     }
     // Memory cues (P3-02): small triangles along the top.
     for (const auto& [at, rgb] : deckView.memoryCues)
     {
         const float x = area.getX() + area.getWidth() * static_cast<float>(at / s.lengthSamples);
-        g.setColour(rgb != 0 ? juce::Colour(0xff000000u | rgb) : juce::Colours::white.withAlpha(0.85f));
+        g.setColour(rgb != 0 ? juce::Colour(0xff000000u | rgb) : ::devildj::ui::theme::ink.withAlpha(0.85f));
         juce::Path tri;
         tri.addTriangle(x - 4.0f, area.getY(), x + 4.0f, area.getY(), x, area.getY() + 6.0f);
         g.fillPath(tri);
@@ -899,10 +906,10 @@ void DeckView::Overview::paint(juce::Graphics& g)
     if (s.slipping) // slip (P3-04): the shadow playhead
     {
         const float x = area.getX() + area.getWidth() * static_cast<float>(s.slipPositionSamples / s.lengthSamples);
-        g.setColour(juce::Colour(0xffe0a030));
+        g.setColour(::devildj::ui::theme::amber);
         g.fillRect(x - 1.0f, area.getY(), 2.0f, area.getHeight());
     }
-    g.setColour(juce::Colours::white);
+    g.setColour(::devildj::ui::theme::ink);
     g.fillRect(playedX - 1.0f, area.getY(), 2.0f, area.getHeight());
 }
 

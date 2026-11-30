@@ -397,6 +397,11 @@ Waveform cache format `.wfm` (P2-17, `analysis/WaveformCache`): header (magic `D
   - Owner-facing strings in the menus, the setup guide, the audio settings page, the library browser and the keyboard map are wrapped in `TRANS()` / `NEEDS_TRANS()`. With no translation installed these return the English text. A Korean table was built and then removed at the owner's request; the menu bar still finds its menus by index.
   - UI size: `uiScale` (1-2) x touch mode's 1.25, as `Desktop::setGlobalScaleFactor`, applied at once.
   - Accessibility: `ValueControl` (every knob and fader) reports itself as a slider named by its label, with a 0..1 value a screen reader can read and set. Dialogs keep JUCE's focus order (reading order) for Tab / Shift+Tab.
+- As built (P8-01), the look (Graphite, the owner's choice):
+  - `ui/Theme.h` holds the colours as mutable inline roles. `theme::apply(Dark|Light)` sets them once in `Main::initialise`, after the settings are read and before any component exists. The UI's files hold `const juce::Colour&` references to the roles, never copies.
+  - `ui/GraphiteLookAndFeel` (the app's default look-and-feel) gives JUCE's widgets the theme colours and Segoe UI, and draws an icon beside a button's label when the button carries one (`icons::setIcon`).
+  - `ui/Icons.h`: the icon set as SVG path data on a 24-unit grid, parsed once.
+  - Options > Theme saves `theme` (0 dark, 1 light). It applies at the next start, because the colours are read while components are built.
 - As built (P8-03), performance:
   - Measuring:
     - `DEVILDJ_PROFILE_DIR` points the library, settings and backups at a test profile (`app/DataDir.h`).

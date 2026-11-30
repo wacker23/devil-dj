@@ -1,4 +1,5 @@
 #include "AudioSettingsWindow.h"
+#include "ui/Theme.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,13 +12,13 @@ namespace
 constexpr float kToneGainDb = -18.0f;
 constexpr int kWidth = 860;
 constexpr int kHeight = 610;
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff9a9aa6);
-const juce::Colour kAccent(0xffe0483c);
-const juce::Colour kCue(0xfff0a030);
-const juce::Colour kGood(0xff3cc46a);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
+const juce::Colour& kCue = ::devildj::ui::theme::amber;
+const juce::Colour& kGood = ::devildj::ui::theme::green;
 
 struct LayoutInfo
 {
@@ -35,7 +36,7 @@ void styleBox(juce::ComboBox& b)
 {
     b.setColour(juce::ComboBox::backgroundColourId, kPanel);
     b.setColour(juce::ComboBox::textColourId, kText);
-    b.setColour(juce::ComboBox::outlineColourId, juce::Colours::white.withAlpha(0.15f));
+    b.setColour(juce::ComboBox::outlineColourId, ::devildj::ui::theme::ink.withAlpha(0.15f));
     b.setColour(juce::ComboBox::arrowColourId, kDim);
 }
 } // namespace

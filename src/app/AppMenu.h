@@ -115,6 +115,8 @@ public:
     // P8-05: the UI size (1.0 .. 2.0).
     std::function<void(double scale)> onUiScale;
     void setUiScale(double scale) { uiScale = scale; }
+    std::function<void(int theme)> onTheme; // P8-01: 0 dark, 1 light (applies at the next start)
+    void setTheme(int t) { theme = t; }
     std::function<void()> onOpenKeymapFolder;
     std::function<void(double minutes)> onSoakTest; // 0 = stop
     std::function<void(int deck)> onToggleKeyLock;
@@ -130,6 +132,7 @@ public:
 
 private:
     double uiScale = 1.0;
+    int theme = 0;
     enum ItemId
     {
         AudioSettings = 1,
@@ -191,6 +194,8 @@ private:
         SetupGuide,
         UserGuide,
         UiScaleFirst = 2600, // + 0..4: 100 / 125 / 150 / 175 / 200 %
+        ThemeDark = 2610,
+        ThemeLight = 2611,
         KeyLockA,
         KeyLockB,
         CrashUiThread,

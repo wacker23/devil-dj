@@ -1,4 +1,5 @@
 #include "ui/PianoRoll.h"
+#include "ui/Theme.h"
 
 #include "beatmaker/NoteEdit.h"
 #include "beatmaker/SynthPresets.h"
@@ -10,15 +11,15 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kRowIn(0xff23232b);
-const juce::Colour kRowOut(0xff1a1a20);
-const juce::Colour kLine(0xff30303c);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff8a8a96);
-const juce::Colour kAccent(0xffe0483c);
-const juce::Colour kNote(0xff4fb3e8);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kRowIn = ::devildj::ui::theme::raised;
+const juce::Colour& kRowOut = ::devildj::ui::theme::panel;
+const juce::Colour& kLine = ::devildj::ui::theme::line;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
+const juce::Colour& kNote = ::devildj::ui::theme::deckB;
 
 using GA = GlobalAction;
 using beatmaker::ArpSettings;

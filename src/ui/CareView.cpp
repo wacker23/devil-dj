@@ -1,4 +1,5 @@
 #include "ui/CareView.h"
+#include "ui/Theme.h"
 
 #include <algorithm>
 #include <numeric>
@@ -8,7 +9,10 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff17181c), kText(0xffd8dae0), kDim(0xff7a7f8c), kBar(0xff8fd0ff);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kText = ::devildj::ui::theme::soft;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kBar = ::devildj::ui::theme::deckB;
 constexpr int kRow = 22;
 } // namespace
 

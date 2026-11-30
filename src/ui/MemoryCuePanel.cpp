@@ -1,15 +1,16 @@
 #include "MemoryCuePanel.h"
+#include "ui/Theme.h"
 
 namespace devildj::ui
 {
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kText(0xffe8e8ee);
-const juce::Colour kDim(0xff9a9aa6);
-const juce::Colour kAccent(0xffe0483c);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kText = ::devildj::ui::theme::text;
+const juce::Colour& kDim = ::devildj::ui::theme::dim;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
 } // namespace
 
 MemoryCuePanel::MemoryCuePanel()
@@ -93,14 +94,14 @@ void MemoryCuePanel::paintListBoxItem(int row, juce::Graphics& g, int width, int
     const auto& r = rows[static_cast<std::size_t>(row)];
     g.fillAll(selected ? kAccent.withAlpha(0.35f) : (row % 2 == 0 ? kPanel : kBackground));
     auto area = juce::Rectangle<int>(0, 0, width, height).reduced(6, 0);
-    const auto marker = r.colour ? juce::Colour(0xff000000u | *r.colour) : juce::Colours::white.withAlpha(0.7f);
+    const auto marker = r.colour ? juce::Colour(0xff000000u | *r.colour) : ::devildj::ui::theme::ink.withAlpha(0.7f);
     g.setColour(marker);
     g.fillRoundedRectangle(area.removeFromLeft(6).reduced(0, 6).toFloat(), 2.0f);
     area.removeFromLeft(8);
     g.setColour(kText);
     g.setFont(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 13.0f, juce::Font::plain));
     g.drawText(r.time, area.removeFromLeft(70), juce::Justification::centredLeft);
-    g.setColour(r.loop ? juce::Colour(0xff3cc46a) : kDim);
+    g.setColour(r.loop ? ::devildj::ui::theme::green : kDim);
     g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
     g.drawText(r.loop ? "LOOP" : "CUE", area.removeFromLeft(40), juce::Justification::centredLeft);
     g.setColour(kText);

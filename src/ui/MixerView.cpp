@@ -1,4 +1,6 @@
 #include "MixerView.h"
+#include "ui/Icons.h"
+#include "ui/Theme.h"
 #include "util/PaintProfiler.h"
 
 #include "dsp/fx/ColorFx.h"
@@ -11,11 +13,11 @@ namespace devildj::ui
 
 namespace
 {
-const juce::Colour kBackground(0xff16161b);
-const juce::Colour kPanel(0xff1f1f26);
-const juce::Colour kAccent(0xffe0483c);
-const juce::Colour kCueColour(0xfff0a030);
-const juce::Colour kText(0xffd8d8e0);
+const juce::Colour& kBackground = ::devildj::ui::theme::ground;
+const juce::Colour& kPanel = ::devildj::ui::theme::panel;
+const juce::Colour& kAccent = ::devildj::ui::theme::accent;
+const juce::Colour& kCueColour = ::devildj::ui::theme::amber;
+const juce::Colour& kText = ::devildj::ui::theme::soft;
 constexpr double kKill = -1000.0;
 
 juce::String dbText(double db)
@@ -104,7 +106,7 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
         }
 
         c.filter = std::make_unique<ValueControl>("FILTER", S::Knob, 0.5);
-        c.filter->setAccent(juce::Colour(0xff4aa8e0));
+        c.filter->setAccent(::devildj::ui::theme::deckB);
         c.filter->onChange = [this, param](double v) { send(param(P::Filter), v); };
         c.filter->valueText = [this](double v) { return colorKnobText(engine.readState().colorFx, v); };
 
@@ -116,6 +118,7 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
 
         c.cue = std::make_unique<juce::TextButton>("CUE");
         c.cue->setClickingTogglesState(false);
+        icons::setIcon(*c.cue, icons::Icon::Phones); // P8-01
         c.cue->setColour(juce::TextButton::buttonColourId, kPanel);
         c.cue->setColour(juce::TextButton::buttonOnColourId, kCueColour);
         c.cue->setColour(juce::TextButton::textColourOnId, juce::Colours::black);
@@ -155,7 +158,7 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
     xfader->onChange = [this](double v) { send(engine::ParamId::Crossfader, v); };
     // Color FX (P3-10): what the FILTER knobs do.
     colorButton.setColour(juce::TextButton::buttonColourId, kPanel);
-    colorButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff4aa8e0));
+    colorButton.setColour(juce::TextButton::textColourOffId, ::devildj::ui::theme::deckB);
     colorButton.setWantsKeyboardFocus(false);
     colorButton.setTooltip("Color FX: what the channels' FILTER knobs do - filter, space, dub echo, noise, crush, "
                            "pitch (centre = off, left / right two characters)");
@@ -179,7 +182,7 @@ MixerView::MixerView(engine::AudioEngine& audioEngine)
     for (auto* b : {&micButton, &talkButton})
     {
         b->setColour(juce::TextButton::buttonColourId, kPanel);
-        b->setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffe0483c));
+        b->setColour(juce::TextButton::buttonOnColourId, ::devildj::ui::theme::accent);
         b->setColour(juce::TextButton::textColourOffId, kText);
         b->setWantsKeyboardFocus(false);
         b->addMouseListener(this, false);
