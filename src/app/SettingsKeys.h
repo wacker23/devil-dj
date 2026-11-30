@@ -62,6 +62,11 @@ inline const SettingKey<bool> onboardingDone{"onboardingDone", false};
 inline const SettingKey<double> uiScale{"uiScale", 1.0};
 // P8-01: the theme (0 = dark Graphite, 1 = light). Read at start, before the UI is built.
 inline const SettingKey<int> theme{"theme", 0};
+// P8-08: the automatic update check (once a day, against the project's GitHub releases), when it last ran (Unix
+// seconds) and a version the owner chose to skip ("" = none).
+inline const SettingKey<bool> checkForUpdates{"checkForUpdates", true};
+inline const SettingKey<double> lastUpdateCheck{"lastUpdateCheck", 0.0};
+inline const SettingKey<juce::String> skippedUpdate{"skippedUpdate", ""};
 
 // Folder shown in the temporary file browser (P1-18). Empty = the Music folder.
 inline const SettingKey<juce::String> browserFolder{"browserFolder", {}};

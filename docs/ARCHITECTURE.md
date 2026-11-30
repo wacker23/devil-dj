@@ -402,6 +402,11 @@ Waveform cache format `.wfm` (P2-17, `analysis/WaveformCache`): header (magic `D
   - `ui/GraphiteLookAndFeel` (the app's default look-and-feel) gives JUCE's widgets the theme colours and Segoe UI, and draws an icon beside a button's label when the button carries one (`icons::setIcon`).
   - `ui/Icons.h`: the icon set as SVG path data on a 24-unit grid, parsed once.
   - Options > Theme saves `theme` (0 dark, 1 light). It applies at the next start, because the colours are read while components are built.
+- As built (P8-08), updates:
+  - `app/UpdateCheck` asks `api.github.com/repos/wacker23/devil-dj/releases/latest` (GitHub's releases API; drafts and pre-releases are never offered). `updates::evaluate` turns the reply into up to date / available / no releases / failed; only links under `https://github.com/wacker23/devil-dj/` are opened, and the installer is the asset named `*-setup.exe`.
+  - `updates::Checker` runs one check on its own `std::thread` (8 s connection timeout) and posts the answer to the message thread; destroying it waits for the check and drops the answer. Nothing touches the audio thread.
+  - Settings: `checkForUpdates` (on), `lastUpdateCheck` (Unix seconds; the automatic check runs 5 s after a start, once a day, not in unattended runs), `skippedUpdate`. `DEVILDJ_UPDATE_URL` overrides the address (a `file://` JSON for smoke tests).
+  - The automatic check only leaves a status notice and Options > Download; Check for updates now answers in a dialog. Nothing is downloaded or installed by the app. The repository must stay public for the check to see releases.
 - As built (P8-03), performance:
   - Measuring:
     - `DEVILDJ_PROFILE_DIR` points the library, settings and backups at a test profile (`app/DataDir.h`).

@@ -39,6 +39,8 @@ target_sources(devildj_app_core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/TransitionPresets.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/PlaylistMatch.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/PlaylistMatch.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UpdateCheck.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UpdateCheck.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/SpotifyApi.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/SpotifyApi.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/SpotifyImport.cpp"

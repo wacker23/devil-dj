@@ -200,6 +200,11 @@ juce::PopupMenu AppMenu::getMenuForIndex(int topLevelMenuIndex, const juce::Stri
         menu.addItem(SetupGuide, TRANS("Setup guide (sound, music, keys)..."));
         menu.addItem(UserGuide, TRANS("User guide (opens in your web browser)"));
         menu.addSeparator();
+        if (availableUpdate.isNotEmpty())
+            menu.addItem(DownloadUpdate, TRANS("Download Devil-DJ") + " " + availableUpdate + "...");
+        menu.addItem(CheckUpdates, TRANS("Check for updates now"));
+        menu.addItem(AutoUpdateCheck, TRANS("Check for updates automatically (once a day)"), true, autoUpdateCheck);
+        menu.addSeparator();
         juce::PopupMenu soakMenu;
         soakMenu.addItem(Soak60, TRANS("Run for 60 minutes"));
         soakMenu.addItem(Soak5, TRANS("Run for 5 minutes"));
@@ -225,6 +230,20 @@ void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
     {
         if (onUiScale)
             onUiScale(1.0 + 0.25 * (menuItemID - UiScaleFirst));
+        return;
+    }
+    if (menuItemID == CheckUpdates || menuItemID == AutoUpdateCheck || menuItemID == DownloadUpdate) // P8-08
+    {
+        if (menuItemID == CheckUpdates && onCheckForUpdates)
+            onCheckForUpdates();
+        else if (menuItemID == AutoUpdateCheck)
+        {
+            autoUpdateCheck = !autoUpdateCheck;
+            if (onAutoUpdateCheck)
+                onAutoUpdateCheck(autoUpdateCheck);
+        }
+        else if (menuItemID == DownloadUpdate && onDownloadUpdate)
+            onDownloadUpdate();
         return;
     }
     if (menuItemID == ThemeDark || menuItemID == ThemeLight) // P8-01

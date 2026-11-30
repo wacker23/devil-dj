@@ -11,6 +11,11 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · P8-08 Updates (from GitHub releases, the owner's choice)
+- What changed: `app/UpdateCheck` (version parse and compare with pre-releases, the GitHub reply read into a release, a checker on its own thread). Options menu: Check for updates now, Check for updates automatically (once a day), and Download Devil-DJ x.y.z once one is found. The automatic check runs 5 s after start and only leaves a status notice; the manual one answers with Download / Skip this version / Later. Download opens the installer (`*-setup.exe` asset) in the browser.
+- Tests / measurements: 8 `[updates]` cases (versions, newer / equal / older, links outside the project refused, 404 / offline / 403 / broken replies, the daily timing, the threaded checker and its teardown, a local file in place of GitHub).
+- Notes / follow-ups: no auto-update library (the plan's optional part); the owner runs the new installer, which keeps the data. A release needs a tag like `v0.2.0` and the installer attached as an asset; the repository must stay public. The app's version comes from `project(DevilDJ VERSION ...)` in CMakeLists.txt and the installer's `/DAppVersion`, which must match the tag.
+
 ## 2026-11-30 · Fix 4: the right Ctrl under the Korean layout (found with the F12 key line)
 - The owner: the left Ctrl works, the right one doesn't (it did before). Their F12 line: the hook saw Ctrl go down, but neither the queue nor the physical state said Ctrl.
 - Cause: with the Korean layout active, Windows turns the key at the right Ctrl position into Hanja (and right Alt into Hangul). So it worked whenever English was the active layout.

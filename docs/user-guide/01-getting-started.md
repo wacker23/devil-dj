@@ -13,6 +13,14 @@ Your data lives outside the program folder, so updating or reinstalling keeps it
 | Logs and waveform caches | `%LOCALAPPDATA%\Devil-DJ` |
 | Your beats, edits, recordings, samples and keymaps | `Documents\Devil-DJ` |
 
+## Updates
+
+Once a day, a few seconds after it starts, Devil-DJ asks GitHub whether a newer version has been published (github.com/wacker23/devil-dj/releases). It sends nothing about you or your music: only the version you have, in the request's name tag, and your internet address, as any web request does. When there is one, the status line says so and **Options > Download Devil-DJ x.y.z...** appears. Nothing pops up during a set.
+
+- **Options > Check for updates now** asks at once and answers in a window: **Download** opens the installer in your web browser, **Skip this version** stops the reminders until the next one, **Later** closes it.
+- **Options > Check for updates automatically (once a day)** turns the daily check off or on.
+- To update, close Devil-DJ and run the new installer over the old one. Your library, settings and recordings stay.
+
 When you uninstall, Devil-DJ asks whether to delete the library and settings as well; the answer defaults to No. Your music and `Documents\Devil-DJ` are never touched.
 
 ## Size

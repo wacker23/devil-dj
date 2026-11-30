@@ -568,7 +568,7 @@ Spec: `docs/CODEBEAT_SPEC.md`. The pattern language is written from scratch in p
 - [x] **P8-05 Accessibility + localization** — keyboard focus order, UI scale setting, strings in a table; English + Korean UI. *(2026-11-30: the owner wants the app in English only - the Korean UI was built and then removed; the strings stay wrapped in `TRANS()`, which returns the English text.)*
 - [x] **P8-06 Installer** — Inno Setup script, per-user install, file associations for `.ddjbeat`, uninstaller keeps the library unless asked.
 - [ ] **P8-07 Code signing** — sign exe and installer (certificate or cloud signing service); verify SmartScreen behaviour.
-- [ ] **P8-08 Updates** — update check against a release JSON on the website; optional auto-update library (licence check first).
+- [x] **P8-08 Updates** — update check against a release JSON on the website; optional auto-update library (licence check first). *(2026-11-30: the owner chose GitHub - the check reads the project's latest GitHub release; no auto-update library, the installer opens in the browser.)*
 - [x] **P8-09 User guide** — `docs/user-guide/` (getting started, keymap, Beat Maker, Code Beat tutorial).
 - [ ] **P8-10 Crash reporting** — opt-in upload of minidumps + logs.
 - [ ] **P8-11 Release candidate** — 2-week beta with testers, fix-only branch, tag `v1.0.0`.

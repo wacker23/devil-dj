@@ -9,6 +9,7 @@
 #include "OnboardingWizard.h"
 #include "StartupTimer.h"
 #include "TouchpadCheck.h"
+#include "UpdateCheck.h"
 
 #include "engine/AudioDeviceService.h"
 #include "engine/AudioEngine.h"
@@ -244,6 +245,15 @@ public:
             menu->setTheme(t);
             mainComponent->showNotice(TRANS("Theme saved - it applies the next time Devil-DJ starts."));
         };
+        // P8-08: updates from the project's GitHub releases.
+        menu->setAutoUpdateCheck(settings->get(keys::checkForUpdates));
+        menu->onAutoUpdateCheck = [this](bool on) { settings->set(keys::checkForUpdates, on); };
+        menu->onCheckForUpdates = [this] { checkForUpdates(true); };
+        menu->onDownloadUpdate = [this]
+        {
+            if (foundUpdate)
+                showUpdate(*foundUpdate);
+        };
         menu->onToggleDebugOverlay = [this] { mainComponent->toggleDebugOverlay(); };
         menu->onToggleTestTone = [this] { mainComponent->toggleTestTone(); };
         menu->onLoadTrack = [this](int deck) { mainComponent->chooseTrackForDeck(static_cast<engine::DeckId>(deck)); };
@@ -396,10 +406,88 @@ public:
             guide = mainComponent->libraryTrackCount() == 0;
             settings->set(keys::onboardingDone, true); // shown once, however it is closed
         }
+        if (!unattended && updates::isDue(settings->get(keys::checkForUpdates),
+                                          static_cast<double>(juce::Time::currentTimeMillis()) / 1000.0,
+                                          settings->get(keys::lastUpdateCheck)))
+            juce::Timer::callAfterDelay(5000, [this] { checkForUpdates(false); }); // P8-08: after the start settles
         if (guide)
             juce::Timer::callAfterDelay(600, [this] { showSetupGuide(true); });
         else if (!unattended && touchpad::showAtStart(touchpad::readSensitivity(), settings->get(keys::touchpadTipDismissed)))
             juce::Timer::callAfterDelay(1500, [this] { showTouchpadTip(true); });
+    }
+
+    // P8-08: ask GitHub for the latest release. The automatic check (manual = false) only leaves a notice and the
+    // Options > Download item, so nothing pops up during a set; Check for updates now answers in a dialog.
+    void checkForUpdates(bool manual)
+    {
+        if (updateChecker == nullptr)
+            updateChecker = std::make_unique<updates::Checker>(
+                updates::Version::parse(JUCE_APPLICATION_VERSION_STRING).value_or(updates::Version{}));
+        const bool started = updateChecker->start(
+            [this, manual](const updates::Result& r)
+            {
+                if (settings == nullptr || mainComponent == nullptr)
+                    return;
+                using S = updates::Result::Status;
+                if (r.status != S::failed)
+                    settings->set(keys::lastUpdateCheck, static_cast<double>(juce::Time::currentTimeMillis()) / 1000.0);
+                const auto current = updateChecker->currentVersion().toString();
+                switch (r.status)
+                {
+                    case S::available:
+                    {
+                        const auto version = r.release.version.toString();
+                        util::logInfo("Updates: {} is available (this is {})", version.toStdString(), current.toStdString());
+                        foundUpdate = r.release;
+                        menu->setAvailableUpdate(version);
+                        menu->menuItemsChanged();
+                        if (manual)
+                            showUpdate(r.release);
+                        else if (version != settings->get(keys::skippedUpdate))
+                            mainComponent->showNotice("Devil-DJ " + version + " is available - Options > Download Devil-DJ " + version);
+                        break;
+                    }
+                    case S::upToDate:
+                        if (manual)
+                            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Updates",
+                                                                   "You have the latest version of Devil-DJ (" + current + ").");
+                        break;
+                    case S::noReleases:
+                        if (manual)
+                            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Updates",
+                                                                   "No version of Devil-DJ has been published on GitHub yet. "
+                                                                   "You have " + current + ".");
+                        break;
+                    case S::failed:
+                        util::logWarning("Updates: the check failed: {}", r.error.toStdString());
+                        if (manual)
+                            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Updates",
+                                                                   "Devil-DJ couldn't check for updates: " + r.error + ".");
+                        break;
+                }
+            });
+        if (!started && manual)
+            mainComponent->showNotice(TRANS("Already checking for updates..."));
+    }
+
+    // P8-08: the newer version - Download (opens the installer in the browser), Skip this version, or Later.
+    void showUpdate(const updates::Release& release)
+    {
+        const auto current = updateChecker != nullptr ? updateChecker->currentVersion() : updates::Version{};
+        juce::AlertWindow::showAsync(juce::MessageBoxOptions()
+                                         .withIconType(juce::MessageBoxIconType::InfoIcon)
+                                         .withTitle("Update available")
+                                         .withMessage(updates::describe(release, current))
+                                         .withButton("Download")
+                                         .withButton("Skip this version")
+                                         .withButton("Later"),
+                                     [this, release](int button)
+                                     {
+                                         if (button == 1)
+                                             juce::URL(release.downloadUrl).launchInDefaultBrowser();
+                                         else if (button == 2 && settings != nullptr)
+                                             settings->set(keys::skippedUpdate, release.version.toString());
+                                     });
     }
 
     // P8-09: the user guide - installed next to the exe (user-guide\index.html); in a build from source, the
@@ -628,6 +716,7 @@ public:
     void shutdown() override
     {
         saveMixerState();
+        updateChecker = nullptr; // P8-08: waits for a running check (it times out) and drops its answer
         if (mainWindow != nullptr)
             mainWindow->setMenuBar(nullptr);
         backupThread = nullptr; // waits for a running backup before the library closes
@@ -887,6 +976,8 @@ private:
     std::unique_ptr<juce::FileChooser> fileChooser;
     std::unique_ptr<MainWindow> mainWindow;
     std::unique_ptr<AppMenu> menu;
+    std::unique_ptr<updates::Checker> updateChecker; // P8-08
+    std::optional<updates::Release> foundUpdate;
     MainComponent* mainComponent = nullptr; // owned by mainWindow
 };
 

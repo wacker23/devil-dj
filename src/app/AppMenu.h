@@ -118,6 +118,12 @@ public:
     void setUiScale(double scale) { uiScale = scale; }
     std::function<void(int theme)> onTheme; // P8-01: 0 dark, 1 light (applies at the next start)
     void setTheme(int t) { theme = t; }
+    // P8-08: updates - check now, the daily check on / off, and the download of a newer version (when one was found).
+    std::function<void()> onCheckForUpdates;
+    std::function<void(bool on)> onAutoUpdateCheck;
+    std::function<void()> onDownloadUpdate;
+    void setAutoUpdateCheck(bool on) { autoUpdateCheck = on; }
+    void setAvailableUpdate(const juce::String& version) { availableUpdate = version; } // "" = none
     std::function<void()> onOpenKeymapFolder;
     std::function<void(double minutes)> onSoakTest; // 0 = stop
     std::function<void(int deck)> onToggleKeyLock;
@@ -134,6 +140,8 @@ public:
 private:
     double uiScale = 1.0;
     int theme = 0;
+    bool autoUpdateCheck = true;
+    juce::String availableUpdate;
     enum ItemId
     {
         AudioSettings = 1,
@@ -198,6 +206,9 @@ private:
         UiScaleFirst = 2600, // + 0..4: 100 / 125 / 150 / 175 / 200 %
         ThemeDark = 2610,
         ThemeLight = 2611,
+        CheckUpdates = 2620, // P8-08
+        AutoUpdateCheck = 2621,
+        DownloadUpdate = 2622,
         KeyLockA,
         KeyLockB,
         CrashUiThread,

@@ -162,6 +162,13 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part U — Updates (Phase 8, P8-08)
+
+- [ ] **U1** Options > **Check for updates now**. *Expect:* before any release is published on GitHub: "No version of Devil-DJ has been published on GitHub yet". After one is published with a higher version than yours: "Update available" with its notes and **Download / Skip this version / Later**.
+- [ ] **U2** In the update window press **Download**. *Expect:* your browser downloads `Devil-DJ-x.y.z-setup.exe` (or opens the release page, when no installer is attached).
+- [ ] **U3** Turn off **Options > Check for updates automatically**, restart, then turn it back on. *Expect:* the tick stays as you left it.
+- [ ] **U4** Without internet, Check for updates now. *Expect:* "couldn't check for updates: no connection to GitHub"; the app keeps working.
+
 ## Part W — Look and themes (Phase 8, P8-01)
 
 - [ ] **W1** Start the app. *Expect:* dark grey surfaces, red for what plays, text in Segoe UI; the play, cue and sync buttons show their icons, the mixer's CUE buttons a pair of headphones.
