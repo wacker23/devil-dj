@@ -67,7 +67,7 @@ TEST_CASE("Separate headphone device: a second sound card plays the cue while th
     REQUIRE(audio.initialise({}).isEmpty());
     REQUIRE(audio.setOutputDevice("Speakers").isEmpty());
     engine::AudioEngine e;
-    audio.setAudioCallback(&e);
+    const devildj::test::ScopedAudioCallback attached(audio, &e);
     e.send(engine::SetOutputLayout{engine::OutputLayout::SeparateCueDevice});
 
     engine::CueDevice phones(audio, e.separateCueOutput());

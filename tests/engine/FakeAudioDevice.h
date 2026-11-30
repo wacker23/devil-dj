@@ -122,6 +122,27 @@ private:
     std::thread thread;
 };
 
+// A callback attached to a device for one scope. Declare it right where the callback is attached (after the
+// callback, its tracks and the device): it is destroyed first, so when the test ends - or a REQUIRE throws and
+// the stack unwinds - the device stops calling the callback before the callback and what it plays are gone.
+// Without it, a failed check turned into a use-after-free on the device thread (a segfault, not a failure).
+template <typename Service>
+class ScopedAudioCallback
+{
+public:
+    ScopedAudioCallback(Service& s, juce::AudioIODeviceCallback* callback)
+        : service(s)
+    {
+        service.setAudioCallback(callback);
+    }
+    ~ScopedAudioCallback() { service.setAudioCallback(nullptr); }
+    ScopedAudioCallback(const ScopedAudioCallback&) = delete;
+    ScopedAudioCallback& operator=(const ScopedAudioCallback&) = delete;
+
+private:
+    Service& service;
+};
+
 class FakeAudioDeviceType final : public juce::AudioIODeviceType
 {
 public:

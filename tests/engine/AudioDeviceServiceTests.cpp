@@ -84,7 +84,7 @@ TEST_CASE("AudioDeviceService switches type, device, rate and buffer without res
     auto service = makeService();
     REQUIRE(service->initialise({}).isEmpty());
     TestCallback callback;
-    service->setAudioCallback(&callback);
+    const devildj::test::ScopedAudioCallback attached(*service, &callback);
     REQUIRE(waitFor([&] { return callback.calls > 5; }));
 
     CHECK(service->setDeviceType("Fake Exclusive").isEmpty());
@@ -184,7 +184,7 @@ TEST_CASE("AudioDeviceService counts xruns when the callback overruns its buffer
     REQUIRE(service->setBufferSize(256).isEmpty());
 
     TestCallback callback;
-    service->setAudioCallback(&callback);
+    const devildj::test::ScopedAudioCallback attached(*service, &callback);
     REQUIRE(waitFor([&] { return callback.calls > 20; }));
     CHECK(service->getStatus().xruns == 0);
 
@@ -252,7 +252,7 @@ TEST_CASE("Engine routes cue to outputs 3/4 on a 4-output device", "[engine][Aud
 
     devildj::engine::AudioEngine engine;
     engine.send(devildj::engine::SetOutputLayout{devildj::engine::OutputLayout::FourChannel});
-    service.setAudioCallback(&engine);
+    const devildj::test::ScopedAudioCallback attached(service, &engine);
     REQUIRE(waitFor([&] { return engine.readState().blockCounter > 5; }));
 
     const auto& state = engine.readState();

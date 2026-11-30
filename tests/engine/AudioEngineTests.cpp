@@ -201,7 +201,7 @@ TEST_CASE("AudioEngine runs as the device callback", "[engine][AudioEngine]")
     REQUIRE(service.setSampleRate(44100.0).isEmpty());
 
     AudioEngine engine;
-    service.setAudioCallback(&engine);
+    const devildj::test::ScopedAudioCallback attached(service, &engine);
 
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
     while (engine.readState().blockCounter < 20 && std::chrono::steady_clock::now() < deadline)

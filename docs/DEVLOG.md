@@ -11,6 +11,18 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · Fix: a test that crashed instead of failing (the one-off segfault)
+- What happened: "Analysis service: 500 tracks while two decks play" crashed once in a parallel run.
+  - The test declares the audio device, then the engine and the deck buffers, and only detached the engine from the device at its very end.
+  - So when any REQUIRE failed (most likely "the decks play" after a fixed 300 ms, which a loaded machine can miss), the unwind destroyed the deck buffers and the engine while the fake device's thread was still calling them: a use-after-free.
+  - Proved by forcing a failure at that point: a segfault 3 times out of 3.
+  - The app is not affected (it detaches the engine before tearing anything down); only the tests had the order wrong.
+- Fix:
+  - `test::ScopedAudioCallback` attaches on construction and detaches on destruction. It replaces the bare `setAudioCallback(&x)` in all seven tests that had the same latent bug (device service, engine, cue device, track loader, analysis service).
+  - The analysis test waits up to 5 s for the decks to start instead of a fixed 300 ms.
+- Checked: the same forced failure now fails cleanly (exit 42, one FAILED line) 3 times out of 3; the affected groups pass (1,736 assertions).
+- Full suites: Debug 770 of 770. Release: one parallel run had this test fail cleanly (no crash: the guard at work); the next parallel run passed 764 of 764. That failure is the test's own load-sensitive check (no audio glitches while four heavy tests share the CPU), as before.
+
 ## 2026-11-30 · P8-05 follow-up: English only (owner's decision)
 - The owner wants the app only in English. Removed:
   - Options > Language and the follow-Windows default, so a Korean Windows also gets English;
@@ -23,7 +35,7 @@ Template:
   - UI size;
   - the knob / fader accessibility (its test moved to `tests/app/AccessibilityTests.cpp`).
 - Tests: Release 763 of 764 and Debug 769 of 770 pass in the parallel runs. Debug's Code render test (against real-time playback) passes alone.
-- Seen once, not reproduced: in the parallel Release run, "Analysis service: 500 tracks while two decks play" (500 MP3s through Media Foundation on the analysis workers, two key-locked decks playing) ended in a segfault after 3 s. 6 runs alone and 12 with four copies at once all passed. To look into: a rare race on that path could crash the app during analysis.
+- Seen once in the parallel Release run: "Analysis service: 500 tracks while two decks play" ended in a segfault after 3 s (found and fixed next: the test's own teardown order).
 
 ## 2026-11-30 · P8-05 Accessibility + localization (English + Korean UI)
 - What changed:

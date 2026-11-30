@@ -343,8 +343,10 @@ void analyzeWhileDecksPlay(const juce::File& source, int kTracks, bool keyLock)
         engine.send(engine::Play{static_cast<engine::DeckId>(d)});
         decks.push_back(std::move(t));
     }
-    audio.setAudioCallback(&engine);
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    const devildj::test::ScopedAudioCallback attached(audio, &engine);
+    // Up to 5 s for the commands to reach the engine (a loaded machine can be slow to start the fake device).
+    for (int i = 0; i < 100 && !(engine.readState().decks[0].playing && engine.readState().decks[1].playing); ++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
     REQUIRE(engine.readState().decks[0].playing);
     REQUIRE(engine.readState().decks[1].playing);
 

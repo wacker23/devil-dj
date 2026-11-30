@@ -347,7 +347,7 @@ TEST_CASE("Loading a 10-minute MP3 doesn't glitch the audio callback", "[engine]
     loader.callbacks.onError = [&](DeckId, const juce::File&, const juce::String& e) { error = e; };
 
     engine.send(SetTestTone{true, 440.0f, -20.0f, Bus::Master, 0.0f});
-    service.setAudioCallback(&engine);
+    const devildj::test::ScopedAudioCallback attached(service, &engine);
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
     const auto before = engine.readState();
