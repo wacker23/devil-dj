@@ -1,5 +1,7 @@
 #include "KeyboardController.h"
 
+#include <cstdio>
+
 #include <juce_core/juce_core.h>
 
 #if JUCE_WINDOWS
@@ -689,28 +691,70 @@ struct PhysicalKeyHook::Impl
     HHOOK hook = nullptr;
     static inline Impl* active = nullptr; // one per UI thread is enough (the app has one)
 
-    static std::uint8_t currentModifiers() noexcept
+    template <typename Read>
+    static std::uint8_t readModifiers(Read read) noexcept
     {
         std::uint8_t m = mods::None;
-        if (GetKeyState(VK_SHIFT) & 0x8000)
+        if (read(VK_SHIFT) & 0x8000)
             m |= mods::Shift;
-        if (GetKeyState(VK_CONTROL) & 0x8000)
+        if (read(VK_CONTROL) & 0x8000)
             m |= mods::Ctrl;
-        if (GetKeyState(VK_MENU) & 0x8000)
+        if (read(VK_MENU) & 0x8000)
             m |= mods::Alt;
         return m;
+    }
+
+    static inline ModifierReading lastReading{};
+    static inline std::uint8_t seenModifiers = 0;
+    static inline std::uint16_t lastScan = 0, lastVk = 0;
+    static inline bool lastDown = false;
+
+    static void noteModifierKey(std::uint16_t scanCode, bool down) noexcept
+    {
+        const std::uint8_t bit = scanCode == scan::LeftCtrl || scanCode == scan::RightCtrl     ? mods::Ctrl
+                                 : scanCode == scan::LeftShift || scanCode == scan::RightShift ? mods::Shift
+                                 : scanCode == scan::LeftAlt || scanCode == scan::RightAlt     ? mods::Alt
+                                                                                                : 0;
+        if (bit != 0)
+            seenModifiers = down ? static_cast<std::uint8_t>(seenModifiers | bit)
+                                 : static_cast<std::uint8_t>(seenModifiers & ~bit);
     }
 
     static LRESULT CALLBACK proc(int code, WPARAM wParam, LPARAM lParam)
     {
         if (code == HC_ACTION && active != nullptr && active->onKey)
-            if (const auto e =
-                    decode(static_cast<std::uintptr_t>(wParam), static_cast<std::intptr_t>(lParam), currentModifiers()))
+        {
+            ModifierReading r;
+            r.queue = readModifiers([](int vk) { return GetKeyState(vk); });
+            r.async = readModifiers([](int vk) { return GetAsyncKeyState(vk); });
+            if (const auto e = decode(static_cast<std::uintptr_t>(wParam), static_cast<std::intptr_t>(lParam), combine(r)))
+            {
+                noteModifierKey(e->scanCode, e->down);
+                r.seen = seenModifiers;
+                lastReading = r;
+                lastScan = e->scanCode;
+                lastVk = static_cast<std::uint16_t>(wParam);
+                lastDown = e->down;
                 if (active->onKey(*e))
                     return 1; // used: neither the IME nor JUCE sees it
+            }
+        }
         return CallNextHookEx(nullptr, code, wParam, lParam);
     }
 };
+
+std::string PhysicalKeyHook::lastKeyDescription()
+{
+    if (Impl::lastScan == 0)
+        return "Keys: none seen yet";
+    auto yesNo = [](std::uint8_t m, std::uint8_t bit) { return (m & bit) != 0 ? "yes" : "no"; };
+    char text[200];
+    std::snprintf(text, sizeof text, "Key: scan 0x%X vk 0x%X %s | Ctrl queue %s async %s seen %s | Shift %s/%s",
+                  Impl::lastScan, Impl::lastVk, Impl::lastDown ? "down" : "up", yesNo(Impl::lastReading.queue, mods::Ctrl),
+                  yesNo(Impl::lastReading.async, mods::Ctrl), yesNo(Impl::lastReading.seen, mods::Ctrl),
+                  yesNo(Impl::lastReading.queue, mods::Shift), yesNo(Impl::lastReading.async, mods::Shift));
+    return text;
+}
 
 PhysicalKeyHook::PhysicalKeyHook(Callback onKey)
     : impl(std::make_unique<Impl>())
@@ -742,6 +786,10 @@ PhysicalKeyHook::PhysicalKeyHook(Callback)
 {
 }
 PhysicalKeyHook::~PhysicalKeyHook() = default;
+std::string PhysicalKeyHook::lastKeyDescription()
+{
+    return "Keys: no hook on this platform";
+}
 bool PhysicalKeyHook::isInstalled() const noexcept
 {
     return false;

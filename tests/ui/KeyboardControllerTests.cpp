@@ -304,3 +304,20 @@ TEST_CASE("Keyboard controller: deck layers send each hand's keys to deck C / D 
     CHECK(k.isHeld(deckCommand(0, DA::Pad1)));
     k.releaseAll();
 }
+
+// Owner, 2026-11-30: no Ctrl shortcut worked on their laptop. A modifier counts when the message-queue state or the
+// physical (async) state says it is down, so an input method or a key tool that hides one from the queue state
+// no longer loses it.
+TEST_CASE("Hook modifiers: queue or physical state", "[ui][keys]")
+{
+    PhysicalKeyHook::ModifierReading r;
+    CHECK(PhysicalKeyHook::combine(r) == mods::None);
+    r.async = mods::Ctrl; // the queue state missed it
+    CHECK(PhysicalKeyHook::combine(r) == mods::Ctrl);
+    r.queue = mods::Shift;
+    CHECK(PhysicalKeyHook::combine(r) == (mods::Ctrl | mods::Shift));
+    r = {};
+    r.seen = mods::Ctrl; // diagnostics only: never makes a chord on its own
+    CHECK(PhysicalKeyHook::combine(r) == mods::None);
+    CHECK_FALSE(PhysicalKeyHook::lastKeyDescription().empty());
+}

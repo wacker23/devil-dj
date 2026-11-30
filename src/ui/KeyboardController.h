@@ -143,6 +143,20 @@ public:
     static std::optional<KeyboardController::KeyEvent> decode(std::uintptr_t wParam, std::intptr_t lParam,
                                                               std::uint8_t modifiers) noexcept;
 
+    // What Windows says about the modifiers, three ways (owner, 2026-11-30: no Ctrl shortcut worked on their
+    // laptop with English / Korean / Persian layouts and Razer Synapse). The message-queue state can miss a
+    // modifier an input method or a key tool took; the physical (async) state does not. A modifier counts when
+    // either says it is down.
+    struct ModifierReading
+    {
+        std::uint8_t queue = 0; // GetKeyState
+        std::uint8_t async = 0; // GetAsyncKeyState
+        std::uint8_t seen = 0;  // modifier keys this hook saw go down and not up (diagnostics only)
+    };
+    static std::uint8_t combine(const ModifierReading& r) noexcept { return r.queue | r.async; }
+    // The last key the hook saw, for the F12 overlay: "Key: scan 0x35 vk 0xBF down | Ctrl queue no, async yes".
+    static std::string lastKeyDescription();
+
 private:
     struct Impl;
     std::unique_ptr<Impl> impl;

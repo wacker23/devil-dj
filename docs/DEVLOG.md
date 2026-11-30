@@ -11,6 +11,13 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · Fix 3: Ctrl shortcuts lost on the owner's laptop
+- The owner: no Ctrl shortcut works (Ctrl+/, Ctrl+Enter / Ctrl+. in Code Beat); plain keys and Shift do.
+- On my own instance, Ctrl+/ sent through SendInput (scan codes) shows the map, so the path works there. The owner's laptop (Razer Blade 14) has English, Korean and Persian layouts and Razer Synapse running. The key hook read the modifiers only from `GetKeyState`, the message-queue state, which an input method or a key tool can leave out of step.
+- Now a modifier counts when the queue state or the physical state (`GetAsyncKeyState`) says it is down.
+- F12 shows the last key the hook saw: its scan and virtual-key codes, and whether Ctrl was down by the queue state, the physical state and the hook's own view of the Ctrl key. If Ctrl is still lost, that line says where.
+- Test "Hook modifiers: queue or physical state". Suites: Debug 780 of 780; Release: one timing test failed in the parallel run and passes alone.
+
 ## 2026-11-30 · Fix 2: the keyboard map is easier to open (owner: still not showing)
 - After the text-field fix the owner still saw no map. Two likely causes I could not check while their app ran:
   - a quick tap shows nothing, because the map was shown only while Ctrl+/ is held;

@@ -4809,6 +4809,8 @@ juce::StringArray MainComponent::statusLines()
 {
     juce::StringArray lines;
     const auto& state = engine.readState();
+    // The last key and what Windows said about Ctrl / Shift (owner's laptop lost every Ctrl shortcut).
+    lines.add(juce::String(ui::PhysicalKeyHook::lastKeyDescription()));
     // Master clock (P2-18): who leads, tempo, bar.beat.
     {
         const double beat = state.masterBeat;
