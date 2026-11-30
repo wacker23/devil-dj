@@ -46,19 +46,19 @@ struct ColumnInfo
 
 const ColumnInfo kColumns[] = {
     {TrackColumn::Number, "#", 44, true},
-    {TrackColumn::Colour, "Colour", 26, true},
-    {TrackColumn::Title, "Title", 260, true},
-    {TrackColumn::Artist, "Artist", 180, true},
-    {TrackColumn::Album, "Album", 160, false},
-    {TrackColumn::Bpm, "BPM", 56, true},
-    {TrackColumn::Key, "Key", 44, true},
-    {TrackColumn::Time, "Time", 52, true},
-    {TrackColumn::Rating, "Rating", 76, true},
-    {TrackColumn::Genre, "Genre", 120, true},
-    {TrackColumn::DateAdded, "Added", 84, true},
-    {TrackColumn::Comment, "Comment", 200, true},
-    {TrackColumn::Tags, "Tags", 160, true},
-    {TrackColumn::Mix, "Mix", 110, true}, // P4-19
+    {TrackColumn::Colour, NEEDS_TRANS("Colour"), 26, true},
+    {TrackColumn::Title, NEEDS_TRANS("Title"), 260, true},
+    {TrackColumn::Artist, NEEDS_TRANS("Artist"), 180, true},
+    {TrackColumn::Album, NEEDS_TRANS("Album"), 160, false},
+    {TrackColumn::Bpm, NEEDS_TRANS("BPM"), 56, true},
+    {TrackColumn::Key, NEEDS_TRANS("Key"), 44, true},
+    {TrackColumn::Time, NEEDS_TRANS("Time"), 52, true},
+    {TrackColumn::Rating, NEEDS_TRANS("Rating"), 76, true},
+    {TrackColumn::Genre, NEEDS_TRANS("Genre"), 120, true},
+    {TrackColumn::DateAdded, NEEDS_TRANS("Added"), 84, true},
+    {TrackColumn::Comment, NEEDS_TRANS("Comment"), 200, true},
+    {TrackColumn::Tags, NEEDS_TRANS("Tags"), 160, true},
+    {TrackColumn::Mix, NEEDS_TRANS("Mix"), 110, true}, // P4-19
 };
 
 juce::String stars(int rating)
@@ -177,7 +177,7 @@ LibraryBrowser::LibraryBrowser(library::Database* db, juce::File artworkFolder, 
             columnFlags &= ~juce::TableHeaderComponent::visible;
         if (c.id == TrackColumn::Colour)
             columnFlags &= ~juce::TableHeaderComponent::resizable;
-        header.addColumn(c.name, static_cast<int>(c.id), c.width, 20, 800, columnFlags);
+        header.addColumn(juce::translate(c.name), static_cast<int>(c.id), c.width, 20, 800, columnFlags); // P8-05
     }
     header.setSortColumnId(static_cast<int>(TrackColumn::Number), true);
     header.setPopupMenuActive(true); // right-click: show / hide columns
@@ -212,14 +212,14 @@ LibraryBrowser::LibraryBrowser(library::Database* db, juce::File artworkFolder, 
         b->setColour(juce::TextButton::textColourOffId, kText);
         b->setWantsKeyboardFocus(false);
     }
-    importButton.setTooltip("Add a folder of music to the library (or drop folders / files here)");
+    importButton.setTooltip(TRANS("Add a folder of music to the library (or drop folders / files here)"));
     importButton.onClick = [this]
     {
         if (onImport)
             onImport({});
     };
     importButton.setEnabled(tableModel != nullptr);
-    sizeButton.setTooltip("More room for the browser, over the waveforms (Ctrl+B)");
+    sizeButton.setTooltip(TRANS("More room for the browser, over the waveforms (Ctrl+B)"));
     sizeButton.onClick = [this]
     {
         if (onToggleSize)
@@ -227,8 +227,8 @@ LibraryBrowser::LibraryBrowser(library::Database* db, juce::File artworkFolder, 
     };
     loadA.onClick = [this] { loadSelected(0); };
     loadB.onClick = [this] { loadSelected(1); };
-    loadA.setTooltip("Load the selected track to deck A (Tab)");
-    loadB.setTooltip("Load the selected track to deck B (Enter)");
+    loadA.setTooltip(TRANS("Load the selected track to deck A (Tab)"));
+    loadB.setTooltip(TRANS("Load the selected track to deck B (Enter)"));
     for (auto* l : {&statusLabel, &countLabel, &activityLabel})
     {
         l->setColour(juce::Label::textColourId, kDim);
@@ -263,15 +263,15 @@ LibraryBrowser::LibraryBrowser(library::Database* db, juce::File artworkFolder, 
                 onSearchDone();
         };
     }
-    search.setTextToShowWhenEmpty("Search title, artist, album, comment (Ctrl+F)", kDim);
-    search.setTooltip("Type to filter; Enter or Esc gives the keys back to the decks");
+    search.setTextToShowWhenEmpty(TRANS("Search title, artist, album, comment (Ctrl+F)"), kDim);
+    search.setTooltip(TRANS("Type to filter; Enter or Esc gives the keys back to the decks"));
     for (auto* e : {&bpmFrom, &bpmTo})
     {
         e->setInputRestrictions(6, "0123456789.,");
         e->setJustification(juce::Justification::centred);
     }
-    bpmFrom.setTextToShowWhenEmpty("min", kDim);
-    bpmTo.setTextToShowWhenEmpty("max", kDim);
+    bpmFrom.setTextToShowWhenEmpty(TRANS("min"), kDim);
+    bpmTo.setTextToShowWhenEmpty(TRANS("max"), kDim);
     bpmLabel.setText("BPM", juce::dontSendNotification);
     bpmDash.setText("-", juce::dontSendNotification);
     for (auto* l : {&bpmLabel, &bpmDash})
@@ -281,11 +281,11 @@ LibraryBrowser::LibraryBrowser(library::Database* db, juce::File artworkFolder, 
         l->setJustificationType(juce::Justification::centred);
     }
 
-    keyBox.addItem("Any key", 1);
+    keyBox.addItem(TRANS("Any key"), 1);
     for (int pitch = 0; pitch < 12; ++pitch)
         for (int minor = 0; minor < 2; ++minor)
             keyBox.addItem(TrackTableModel::keyChoiceName(pitch + 12 * minor), 2 + pitch + 12 * minor);
-    ratingBox.addItem("Any rating", 1);
+    ratingBox.addItem(TRANS("Any rating"), 1);
     for (int r = 1; r <= 5; ++r)
         ratingBox.addItem(stars(r) + (r < 5 ? " or more" : ""), 1 + r);
     for (auto* box : {&keyBox, &ratingBox, &colourBox, &genreBox, &tagBox})
@@ -305,9 +305,9 @@ LibraryBrowser::LibraryBrowser(library::Database* db, juce::File artworkFolder, 
         b->setWantsKeyboardFocus(false);
     }
     filterButton.setClickingTogglesState(false);
-    filterButton.setTooltip("Filter by BPM, key, rating, colour, genre and tag");
+    filterButton.setTooltip(TRANS("Filter by BPM, key, rating, colour, genre and tag"));
     filterButton.onClick = [this] { setFiltersShown(!showFilters); };
-    clearButton.setTooltip("Clear the search and every filter");
+    clearButton.setTooltip(TRANS("Clear the search and every filter"));
     clearButton.onClick = [this] { clearFilters(); };
     refreshFilterChoices();
 
@@ -976,7 +976,7 @@ void LibraryBrowser::setKeyNotation(util::KeyNotation notation)
 
 void LibraryBrowser::setBig(bool big)
 {
-    sizeButton.setButtonText(big ? "SMALLER" : "BIGGER");
+    sizeButton.setButtonText(big ? TRANS("SMALLER") : TRANS("BIGGER"));
 }
 
 void LibraryBrowser::setActivity(const juce::String& text)
@@ -1046,7 +1046,7 @@ void LibraryBrowser::refreshFilterChoices()
     const auto keepTag = tagBox.getSelectedId() > 1 ? tagChoices[static_cast<std::size_t>(tagBox.getSelectedId() - 2)] : 0;
 
     genreBox.clear(juce::dontSendNotification);
-    genreBox.addItem("Any genre", 1);
+    genreBox.addItem(TRANS("Any genre"), 1);
     if (auto* s = reader->prepare("SELECT DISTINCT genre FROM tracks WHERE genre IS NOT NULL ORDER BY genre COLLATE NOCASE"))
     {
         int id = 2;
@@ -1064,7 +1064,7 @@ void LibraryBrowser::refreshFilterChoices()
 
     colourBox.clear(juce::dontSendNotification);
     colourChoices.clear();
-    colourBox.addItem("Any colour", 1);
+    colourBox.addItem(TRANS("Any colour"), 1);
     if (auto* s = reader->prepare("SELECT DISTINCT color FROM tracks WHERE color IS NOT NULL ORDER BY color"))
         while (s->step())
         {
@@ -1083,7 +1083,7 @@ void LibraryBrowser::refreshFilterChoices()
 
     tagBox.clear(juce::dontSendNotification);
     tagChoices.clear();
-    tagBox.addItem("Any tag", 1);
+    tagBox.addItem(TRANS("Any tag"), 1);
     library::TagRepository tags(*reader);
     std::unordered_map<std::int64_t, juce::String> categoryNames;
     for (const auto& c : tags.categories())
@@ -1697,7 +1697,7 @@ juce::PopupMenu LibraryBrowser::menuForTree(std::int64_t id, View section)
     {
         if (id == 0)
         {
-            m.addItem("New smart playlist...",
+            m.addItem(TRANS("New smart playlist..."),
                       [self]
                       {
                           if (self != nullptr)
@@ -1705,13 +1705,13 @@ juce::PopupMenu LibraryBrowser::menuForTree(std::int64_t id, View section)
                       });
             return m;
         }
-        m.addItem("Edit rules...",
+        m.addItem(TRANS("Edit rules..."),
                   [self, id]
                   {
                       if (self != nullptr)
                           self->editSmartPlaylist(id);
                   });
-        m.addItem("Delete...",
+        m.addItem(TRANS("Delete..."),
                   [self, id]
                   {
                       if (self != nullptr)
@@ -1726,7 +1726,7 @@ juce::PopupMenu LibraryBrowser::menuForTree(std::int64_t id, View section)
     const std::optional<std::int64_t> parent = id == 0 ? std::nullopt : std::optional<std::int64_t>(id);
     if (isFolder)
     {
-        m.addItem("New playlist",
+        m.addItem(TRANS("New playlist"),
                   [self, parent]
                   {
                       if (self != nullptr)
@@ -1737,7 +1737,7 @@ juce::PopupMenu LibraryBrowser::menuForTree(std::int64_t id, View section)
                                                 self->createPlaylist(name, parent);
                                         });
                   });
-        m.addItem("New folder",
+        m.addItem(TRANS("New folder"),
                   [self, parent]
                   {
                       if (self != nullptr)
@@ -1748,7 +1748,7 @@ juce::PopupMenu LibraryBrowser::menuForTree(std::int64_t id, View section)
                                                 self->createPlaylist(name, parent, true);
                                         });
                   });
-        m.addItem("Import M3U / M3U8 playlist...",
+        m.addItem(TRANS("Import M3U / M3U8 playlist..."),
                   [self, parent]
                   {
                       if (self != nullptr && self->onImportPlaylist)
@@ -1760,7 +1760,7 @@ juce::PopupMenu LibraryBrowser::menuForTree(std::int64_t id, View section)
         if (isFolder)
             m.addSeparator();
         const auto current = juce::String::fromUTF8(info->name.c_str());
-        m.addItem("Rename...",
+        m.addItem(TRANS("Rename..."),
                   [self, id, current]
                   {
                       if (self != nullptr)
@@ -1772,27 +1772,27 @@ juce::PopupMenu LibraryBrowser::menuForTree(std::int64_t id, View section)
                                         });
                   });
         if (info->kind == library::PlaylistKind::Playlist && onSmartSort)
-            m.addItem("Smart Sort (order it by the matcher and an energy arc)...",
+            m.addItem(TRANS("Smart Sort (order it by the matcher and an energy arc)..."),
                       [self, id, current]
                       {
                           if (self != nullptr && self->onSmartSort)
                               self->onSmartSort(id, current);
                       });
         if (!isFolder)
-            m.addItem("Export as M3U8...",
+            m.addItem(TRANS("Export as M3U8..."),
                       [self, id]
                       {
                           if (self != nullptr)
                               self->chooseExportFile(id);
                       });
         if (info->kind == library::PlaylistKind::History)
-            m.addItem("Export tracklist (text)...",
+            m.addItem(TRANS("Export tracklist (text)..."),
                       [self, id]
                       {
                           if (self != nullptr)
                               self->chooseTracklistFile(id);
                       });
-        m.addItem("Delete...",
+        m.addItem(TRANS("Delete..."),
                   [self, id]
                   {
                       if (self != nullptr)
@@ -1816,18 +1816,18 @@ juce::PopupMenu LibraryBrowser::menuForTracks()
     if (ids.empty())
         return m;
     juce::Component::SafePointer<LibraryBrowser> self(this);
-    m.addItem("Load to deck A", [self]
+    m.addItem(TRANS("Load to deck A"), [self]
               {
                   if (self != nullptr)
                       self->loadSelected(0);
               });
-    m.addItem("Load to deck B", [self]
+    m.addItem(TRANS("Load to deck B"), [self]
               {
                   if (self != nullptr)
                       self->loadSelected(1);
               });
     if (onBridgeTo)
-        m.addItem("Get me to this track (Bridge from the playing track)...", ids.size() == 1, false,
+        m.addItem(TRANS("Get me to this track (Bridge from the playing track)..."), ids.size() == 1, false,
                   [self, id = ids.front()]
                   {
                       if (self != nullptr && self->onBridgeTo)
@@ -1867,7 +1867,7 @@ juce::PopupMenu LibraryBrowser::menuForTracks()
         fill(add, std::nullopt);
     }
     add.addSeparator();
-    add.addItem("New playlist with these tracks...",
+    add.addItem(TRANS("New playlist with these tracks..."),
                 [self, ids]
                 {
                     if (self == nullptr)
@@ -1889,12 +1889,12 @@ juce::PopupMenu LibraryBrowser::menuForTracks()
                                           });
                                   });
                 });
-    m.addSubMenu("Add to playlist", add);
-    m.addSubMenu("Rating", ratingMenu());
-    m.addSubMenu("Colour", colourMenu());
-    m.addSubMenu("Tags", tagMenu());
+    m.addSubMenu(TRANS("Add to playlist"), add);
+    m.addSubMenu(TRANS("Rating"), ratingMenu());
+    m.addSubMenu(TRANS("Colour"), colourMenu());
+    m.addSubMenu(TRANS("Tags"), tagMenu());
     if (shownPlaylist() > 0)
-        m.addItem("Remove from playlist (Delete)", [self]
+        m.addItem(TRANS("Remove from playlist (Delete)"), [self]
                   {
                       if (self != nullptr)
                           self->removeSelectedFromPlaylist();
@@ -1902,12 +1902,12 @@ juce::PopupMenu LibraryBrowser::menuForTracks()
     if (onSeparateStems)
     {
         juce::PopupMenu stems;
-        stems.addItem("Fast (about half real time)", [self, ids]
+        stems.addItem(TRANS("Fast (about half real time)"), [self, ids]
                       {
                           if (self != nullptr && self->onSeparateStems)
                               self->onSeparateStems(ids, false);
                       });
-        stems.addItem("Quality (about 3x slower)", [self, ids]
+        stems.addItem(TRANS("Quality (about 3x slower)"), [self, ids]
                       {
                           if (self != nullptr && self->onSeparateStems)
                               self->onSeparateStems(ids, true);
@@ -1915,22 +1915,22 @@ juce::PopupMenu LibraryBrowser::menuForTracks()
         if (stemsBusy && stemsBusy())
         {
             stems.addSeparator();
-            stems.addItem("Cancel stem jobs", [self]
+            stems.addItem(TRANS("Cancel stem jobs"), [self]
                           {
                               if (self != nullptr && self->onCancelStems)
                                   self->onCancelStems();
                           });
         }
-        m.addSubMenu("Separate stems", stems);
+        m.addSubMenu(TRANS("Separate stems"), stems);
         if (stemsFolder && ids.size() == 1)
             if (const auto folder = stemsFolder(ids.front()); folder.isDirectory())
-                m.addItem("Show stems in Explorer", [folder] { folder.getChildFile("drums.flac").revealToUser(); });
+                m.addItem(TRANS("Show stems in Explorer"), [folder] { folder.getChildFile("drums.flac").revealToUser(); });
     }
     m.addSeparator();
     const auto file = selectedTrackFile();
-    m.addItem("Show in Explorer", file.existsAsFile(), false, [file] { file.revealToUser(); });
+    m.addItem(TRANS("Show in Explorer"), file.existsAsFile(), false, [file] { file.revealToUser(); });
     if (!file.existsAsFile())
-        m.addItem("Relocate (search a folder for it)...",
+        m.addItem(TRANS("Relocate (search a folder for it)..."),
                   [self, ids]
                   {
                       if (self != nullptr && self->onRelocate)
@@ -2200,7 +2200,7 @@ juce::PopupMenu LibraryBrowser::ratingMenu()
     const auto* first = tableModel != nullptr ? tableModel->row(trackTable.getSelectedRow()) : nullptr;
     juce::Component::SafePointer<LibraryBrowser> self(this);
     for (int r = 5; r >= 0; --r)
-        m.addItem((r == 0 ? juce::String("No rating") : stars(r)) + "   (Ctrl+Shift+" + juce::String(r) + ")", true,
+        m.addItem((r == 0 ? juce::String(TRANS("No rating")) : stars(r)) + "   (Ctrl+Shift+" + juce::String(r) + ")", true,
                   first != nullptr && first->rating == r,
                   [self, r]
                   {
@@ -2229,7 +2229,7 @@ juce::PopupMenu LibraryBrowser::colourMenu()
         m.addItem(std::move(item));
     }
     m.addSeparator();
-    m.addItem("No colour", true, first != nullptr && !first->colour,
+    m.addItem(TRANS("No colour"), true, first != nullptr && !first->colour,
               [self]
               {
                   if (self != nullptr)
@@ -2285,13 +2285,13 @@ juce::PopupMenu LibraryBrowser::tagMenu()
         juce::PopupMenu sub;
         addTags(sub, cat.id);
         sub.addSeparator();
-        sub.addItem("New tag in " + juce::String::fromUTF8(cat.name.c_str()) + "...", askNewTag(cat.id));
+        sub.addItem(TRANS("New tag in") + " " + juce::String::fromUTF8(cat.name.c_str()) + "...", askNewTag(cat.id));
         m.addSubMenu(juce::String::fromUTF8(cat.name.c_str()), sub);
     }
     addTags(m, std::nullopt);
     m.addSeparator();
-    m.addItem("New tag...", askNewTag(std::nullopt));
-    m.addItem("New category...",
+    m.addItem(TRANS("New tag..."), askNewTag(std::nullopt));
+    m.addItem(TRANS("New category..."),
               [self]
               {
                   if (self != nullptr)
@@ -2310,7 +2310,7 @@ juce::PopupMenu LibraryBrowser::tagMenu()
         juce::PopupMenu one;
         const auto catId = cat.id;
         const auto catName = juce::String::fromUTF8(cat.name.c_str());
-        one.addItem("Rename category...",
+        one.addItem(TRANS("Rename category..."),
                     [self, catId, catName]
                     {
                         if (self != nullptr)
@@ -2321,7 +2321,7 @@ juce::PopupMenu LibraryBrowser::tagMenu()
                                                   self->renameTagCategory(catId, name);
                                           });
                     });
-        one.addItem("Delete category and its tags",
+        one.addItem(TRANS("Delete category and its tags"),
                     [self, catId]
                     {
                         if (self != nullptr)
@@ -2334,7 +2334,7 @@ juce::PopupMenu LibraryBrowser::tagMenu()
         juce::PopupMenu one;
         const auto tagId = t.id;
         const auto tagName = juce::String::fromUTF8(t.name.c_str());
-        one.addItem("Rename tag...",
+        one.addItem(TRANS("Rename tag..."),
                     [self, tagId, tagName]
                     {
                         if (self != nullptr)
@@ -2345,7 +2345,7 @@ juce::PopupMenu LibraryBrowser::tagMenu()
                                                   self->renameTag(tagId, name);
                                           });
                     });
-        one.addItem("Delete tag",
+        one.addItem(TRANS("Delete tag"),
                     [self, tagId]
                     {
                         if (self != nullptr)
@@ -2354,7 +2354,7 @@ juce::PopupMenu LibraryBrowser::tagMenu()
         manage.addSubMenu("Tag: " + tagName, one);
     }
     if (manage.getNumItems() > 0)
-        m.addSubMenu("Rename / delete", manage);
+        m.addSubMenu(TRANS("Rename / delete"), manage);
     return m;
 }
 
@@ -2375,13 +2375,13 @@ juce::PopupMenu LibraryBrowser::menuForMissing()
 {
     juce::PopupMenu m;
     juce::Component::SafePointer<LibraryBrowser> self(this);
-    m.addItem("Check for missing files now",
+    m.addItem(TRANS("Check for missing files now"),
               [self]
               {
                   if (self != nullptr && self->onCheckMissing)
                       self->onCheckMissing();
               });
-    m.addItem("Relocate missing files (search a folder)...",
+    m.addItem(TRANS("Relocate missing files (search a folder)..."),
               [self]
               {
                   if (self != nullptr && self->onRelocate)

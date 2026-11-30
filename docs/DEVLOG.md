@@ -11,6 +11,36 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · P8-05 Accessibility + localization (English + Korean UI)
+- What changed:
+  - Language: 276 owner-facing strings in `TRANS()` / `NEEDS_TRANS()`:
+    - every menu (the bar's names too: menus are now found by index, not name);
+    - the setup guide, including its starter-key names;
+    - the audio settings page;
+    - the library browser: columns, filters, right-click menus, buttons, tooltips, the search hint;
+    - the keyboard map's title and legend.
+  - The Korean table is `src/app/lang/ko.txt`, embedded. Options > Language: English / 한국어, applied at the next start; the default follows Windows' display language.
+  - `tools/check_translations.py` runs as a ctest and fails on a string without Korean. It found its own bugs on the way: my script had wrapped quotes inside already wrapped strings, and a comment.
+  - The deck / mixer labels (CUE, SYNC, KEY LOCK, TRIM, HI / MID / LOW ...) stay in English, as on DJ gear. The less-used dialogs (MIDI Learn, Mic, MIDI clock, Smart Sort, Bridge, Edit mode, transition editor) are still English: a follow-up.
+  - Hangul is drawn through JUCE's font fallback (a Korean font Windows has), checked by rendering.
+  - UI size: Options > UI size, 100-200 %, applied at once, times 1.25 in touch mode.
+  - Accessibility:
+    - every knob and fader (`ValueControl`) is a screen-reader slider with its label and value (readable and settable);
+    - Tab / Shift+Tab move through a dialog's controls in reading order (JUCE's traverser);
+    - in the performance view, Tab stays "load deck A".
+  - `AppMenu` moved into app_core, so the tests can build the menus.
+- Tests:
+  - the language choice (setting, else Windows' language);
+  - the Korean table through TRANS, line breaks included, the English fallback for unknown strings, and English again after switching back;
+  - the menu bar's Korean names and the Options menu found by index;
+  - Hangul pixels drawn;
+  - a knob's accessibility (slider role, title, value read / set / onChange, the title following its label);
+  - the translation check (ctest).
+- Checked here:
+  - the setup guide rendered in Korean, every step (hidden snapshot test with `DEVILDJ_LANGUAGE=ko`);
+  - my instance started in Korean ("Language: ko (276 strings)") and passed a short soak.
+- TESTPLAN Part V: the owner reads the Korean and tries the UI size and Narrator.
+
 ## 2026-11-29 · P8-03 Performance pass
 - Measuring:
   - a test profile (`DEVILDJ_PROFILE_DIR`);

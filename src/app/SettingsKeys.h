@@ -58,6 +58,9 @@ inline const SettingKey<int> crossfaderAssignD{"crossfaderAssignD", 2};
 inline const SettingKey<bool> touchpadTipDismissed{"touchpadTipDismissed", false};
 // P8-02: the first-run setup guide was shown (or the library already had tracks when this build first ran).
 inline const SettingKey<bool> onboardingDone{"onboardingDone", false};
+// P8-05: the UI language ("en", "ko"; empty = Windows' display language) and size (1 = 100 %; touch mode adds 25 %).
+inline const SettingKey<juce::String> language{"language", ""};
+inline const SettingKey<double> uiScale{"uiScale", 1.0};
 
 // Folder shown in the temporary file browser (P1-18). Empty = the Music folder.
 inline const SettingKey<juce::String> browserFolder{"browserFolder", {}};

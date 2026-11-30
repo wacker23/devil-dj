@@ -565,7 +565,7 @@ Spec: `docs/CODEBEAT_SPEC.md`. The pattern language is written from scratch in p
 - [x] **P8-02 Onboarding** — first-run wizard: audio device + headphone mode, music folder import, keymap tour.
 - [x] **P8-03 Performance pass** — profile audio callback, UI frame time, startup time (< 3 s with 20k tracks), memory with 4 decks.
 - [x] **P8-04 Reliability pass** — fuzz file decoding with corrupt files, DB corruption recovery, unplugging the audio device mid-set (auto-recover).
-- [ ] **P8-05 Accessibility + localization** — keyboard focus order, UI scale setting, strings in a table; English + Korean UI.
+- [x] **P8-05 Accessibility + localization** — keyboard focus order, UI scale setting, strings in a table; English + Korean UI.
 - [x] **P8-06 Installer** — Inno Setup script, per-user install, file associations for `.ddjbeat`, uninstaller keeps the library unless asked.
 - [ ] **P8-07 Code signing** — sign exe and installer (certificate or cloud signing service); verify SmartScreen behaviour.
 - [ ] **P8-08 Updates** — update check against a release JSON on the website; optional auto-update library (licence check first).

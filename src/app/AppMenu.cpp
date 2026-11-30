@@ -17,44 +17,47 @@ AppMenu::AppMenu(juce::File logDir, bool debugMenu)
 
 juce::StringArray AppMenu::getMenuBarNames()
 {
-    juce::StringArray names{"Decks", "Mixer", "Options"};
+    juce::StringArray names{TRANS("Decks"), TRANS("Mixer"), TRANS("Options")}; // P8-05: shown translated
     if (showDebugMenu)
         names.add("Debug");
     return names;
 }
 
-juce::PopupMenu AppMenu::getMenuForIndex(int /*topLevelMenuIndex*/, const juce::String& menuName)
+juce::PopupMenu AppMenu::getMenuForIndex(int topLevelMenuIndex, const juce::String& /*shownName*/)
 {
+    // P8-05: by index - the names on the bar are translated.
+    static const char* const kMenus[] = {"Decks", "Mixer", "Options", "Debug"};
+    const juce::String menuName = topLevelMenuIndex >= 0 && topLevelMenuIndex < 4 ? kMenus[topLevelMenuIndex] : "";
     juce::PopupMenu menu;
     if (menuName == "Decks")
     {
-        menu.addItem(ImportFolder, "Add music folder to the library...");
-        menu.addItem(ImportPlaylist, "Import playlist (M3U / M3U8)...");
-        menu.addItem(ImportLibrary, "Import library from other software (XML)...");
-        menu.addItem(CheckMissing, "Check for missing files");
-        menu.addItem(Relocate, "Relocate missing files (search a folder)...");
+        menu.addItem(ImportFolder, TRANS("Add music folder to the library..."));
+        menu.addItem(ImportPlaylist, TRANS("Import playlist (M3U / M3U8)..."));
+        menu.addItem(ImportLibrary, TRANS("Import library from other software (XML)..."));
+        menu.addItem(CheckMissing, TRANS("Check for missing files"));
+        menu.addItem(Relocate, TRANS("Relocate missing files (search a folder)..."));
         menu.addSeparator();
-        menu.addItem(LoadDeckA, "Load track to deck A...");
-        menu.addItem(LoadDeckB, "Load track to deck B...");
+        menu.addItem(LoadDeckA, TRANS("Load track to deck A..."));
+        menu.addItem(LoadDeckB, TRANS("Load track to deck B..."));
         menu.addSeparator();
-        menu.addItem(UnloadDeckA, "Unload deck A");
-        menu.addItem(UnloadDeckB, "Unload deck B");
+        menu.addItem(UnloadDeckA, TRANS("Unload deck A"));
+        menu.addItem(UnloadDeckB, TRANS("Unload deck B"));
         menu.addSeparator();
-        menu.addItem(KeyLockA, "Key lock deck A (Ctrl+W)");
-        menu.addItem(KeyLockB, "Key lock deck B (Ctrl+I)");
-        menu.addItem(ResetTempoA, "Reset tempo deck A");
-        menu.addItem(ResetTempoB, "Reset tempo deck B");
+        menu.addItem(KeyLockA, TRANS("Key lock deck A (Ctrl+W)"));
+        menu.addItem(KeyLockB, TRANS("Key lock deck B (Ctrl+I)"));
+        menu.addItem(ResetTempoA, TRANS("Reset tempo deck A"));
+        menu.addItem(ResetTempoB, TRANS("Reset tempo deck B"));
         juce::PopupMenu ranges;
         ranges.addItem(TempoRange6, "+-6 %", true, tempoRange == 6.0);
         ranges.addItem(TempoRange10, "+-10 %", true, tempoRange == 10.0);
         ranges.addItem(TempoRange16, "+-16 %", true, tempoRange == 16.0);
         ranges.addItem(TempoRange50, "+-50 %", true, tempoRange == 50.0);
-        menu.addSubMenu("Tempo range", ranges);
+        menu.addSubMenu(TRANS("Tempo range"), ranges);
         // P3-05: how PAUSE stops, and the brake / spin-back times.
         juce::PopupMenu stops;
-        const char* styles[] = {"Instantly", "Vinyl brake", "Spin-back"};
+        const juce::String styles[] = {TRANS("Instantly"), TRANS("Vinyl brake"), TRANS("Spin-back")};
         for (int i = 0; i < 3; ++i)
-            stops.addItem(PauseStyleFirst + i, juce::String("Pause: ") + styles[i], true, pauseStyle == i);
+            stops.addItem(PauseStyleFirst + i, TRANS("Pause:") + " " + styles[i], true, pauseStyle == i);
         stops.addSeparator();
         juce::PopupMenu brakeTimes, spinTimes;
         for (int i = 0; i < 5; ++i)
@@ -63,130 +66,144 @@ juce::PopupMenu AppMenu::getMenuForIndex(int /*topLevelMenuIndex*/, const juce::
             brakeTimes.addItem(BrakeTimeFirst + i, name, true, std::abs(brakeSeconds - kStopTimes[i]) < 1e-6);
             spinTimes.addItem(SpinTimeFirst + i, name, true, std::abs(spinBackSeconds - kStopTimes[i]) < 1e-6);
         }
-        stops.addSubMenu("Brake time (Ctrl+Shift+D / L)", brakeTimes);
-        stops.addSubMenu("Spin-back time (Ctrl+Shift+F / ;)", spinTimes);
-        menu.addSubMenu("Pause / stop", stops);
+        stops.addSubMenu(TRANS("Brake time (Ctrl+Shift+D / L)"), brakeTimes);
+        stops.addSubMenu(TRANS("Spin-back time (Ctrl+Shift+F / ;)"), spinTimes);
+        menu.addSubMenu(TRANS("Pause / stop"), stops);
         menu.addSeparator();
-        menu.addItem(DebugOverlay, "Show status overlay (F12)");
+        menu.addItem(DebugOverlay, TRANS("Show status overlay (F12)"));
     }
     else if (menuName == "Mixer")
     {
-        menu.addItem(Isolator, "Isolator EQ (both channels)", true, isolator);
+        menu.addItem(Isolator, TRANS("Isolator EQ (both channels)"), true, isolator);
         juce::PopupMenu curves;
-        curves.addItem(CurveSmooth, "Smooth (constant power)", true, crossfaderCurve == 0);
-        curves.addItem(CurveLinear, "Linear", true, crossfaderCurve == 1);
-        curves.addItem(CurveCut, "Cut (scratch)", true, crossfaderCurve == 2);
-        menu.addSubMenu("Crossfader curve", curves);
+        curves.addItem(CurveSmooth, TRANS("Smooth (constant power)"), true, crossfaderCurve == 0);
+        curves.addItem(CurveLinear, TRANS("Linear"), true, crossfaderCurve == 1);
+        curves.addItem(CurveCut, TRANS("Cut (scratch)"), true, crossfaderCurve == 2);
+        menu.addSubMenu(TRANS("Crossfader curve"), curves);
         for (int deck = 0; deck < 2; ++deck)
         {
             juce::PopupMenu sides;
-            static const char* const names[] = {"A side", "THRU (ignores the crossfader)", "B side"};
+            const juce::String names[] = {TRANS("A side"), TRANS("THRU (ignores the crossfader)"), TRANS("B side")};
             for (int a = 0; a < 3; ++a)
                 sides.addItem(AssignFirst + deck * 3 + a, names[a], true, assign[deck] == a);
-            menu.addSubMenu(juce::String("Crossfader assign deck ") + (deck == 0 ? "A" : "B"), sides);
+            menu.addSubMenu(TRANS("Crossfader assign deck") + " " + (deck == 0 ? "A" : "B"), sides);
         }
         juce::PopupMenu mix;
-        static const char* const mixNames[] = {"Cue only", "Mostly cue", "Cue + master (both full)", "Mostly master",
-                                               "Master only"};
+        const juce::String mixNames[] = {TRANS("Cue only"), TRANS("Mostly cue"), TRANS("Cue + master (both full)"), TRANS("Mostly master"),
+                                               TRANS("Master only")};
         for (int i = 0; i < 5; ++i)
             mix.addItem(CueMixFirst + i, mixNames[i], true, cueMixIndex == i);
-        menu.addSubMenu("Headphone mix (cue / master)", mix);
+        menu.addSubMenu(TRANS("Headphone mix (cue / master)"), mix);
         // P3-17: the auto-transition (T).
         juce::PopupMenu transition;
         const int lengths[] = {8, 16, 32};
         for (int i = 0; i < 3; ++i)
-            transition.addItem(TransitionBeatsFirst + i, juce::String(lengths[i]) + " beats", true,
+            transition.addItem(TransitionBeatsFirst + i, juce::String(lengths[i]) + " " + TRANS("beats"), true,
                                transitionBeats == lengths[i]);
         transition.addSeparator();
-        const char* styles[] = {"Blend (crossfader, low EQ swap)", "With a filter sweep out", "Ending on an echo out"};
+        const juce::String styles[] = {TRANS("Blend (crossfader, low EQ swap)"), TRANS("With a filter sweep out"), TRANS("Ending on an echo out")};
         for (int i = 0; i < 3; ++i)
             transition.addItem(TransitionStyleFirst + i, styles[i], true, transitionStyle == i);
-        menu.addSubMenu("Auto-transition (T)", transition);
+        menu.addSubMenu(TRANS("Auto-transition (T)"), transition);
         juce::PopupMenu level;
         for (int i = 0; i < 4; ++i)
             level.addItem(LevelFirst + i, i == 0 ? juce::String("0 dB") : juce::String(-6 * i) + " dB", true,
                           levelIndex == i);
-        menu.addSubMenu("Headphone level", level);
+        menu.addSubMenu(TRANS("Headphone level"), level);
         menu.addSeparator();
-        menu.addItem(-1, "Crossfader: hold G / H to glide, Shift+G / Shift+H snap, B centre", false);
-        menu.addItem(-1, "Headphone CUE: Ctrl+E (A), Ctrl+O (B)", false);
-        menu.addItem(-1, "Kill low / mid / high: Ctrl+A/S/D (A), Ctrl+J/K/L (B)", false);
-        menu.addItem(-1, "Filter: hold Shift+3 / Shift+4 (A), Shift+9 / Shift+0 (B)", false);
-        menu.addItem(-1, "Filter reset: Shift+5 (A), Shift+- (B)", false);
+        menu.addItem(-1, TRANS("Crossfader: hold G / H to glide, Shift+G / Shift+H snap, B centre"), false);
+        menu.addItem(-1, TRANS("Headphone CUE: Ctrl+E (A), Ctrl+O (B)"), false);
+        menu.addItem(-1, TRANS("Kill low / mid / high: Ctrl+A/S/D (A), Ctrl+J/K/L (B)"), false);
+        menu.addItem(-1, TRANS("Filter: hold Shift+3 / Shift+4 (A), Shift+9 / Shift+0 (B)"), false);
+        menu.addItem(-1, TRANS("Filter reset: Shift+5 (A), Shift+- (B)"), false);
     }
     else if (menuName == "Options")
     {
-        menu.addItem(AudioSettings, "Audio settings...");
+        menu.addItem(AudioSettings, TRANS("Audio settings..."));
         menu.addSeparator();
-        menu.addItem(BackupNow, "Back up library now...");
-        menu.addItem(RestoreBackup, "Restore library from a backup...");
-        menu.addItem(OpenBackups, "Open backups folder");
+        menu.addItem(BackupNow, TRANS("Back up library now..."));
+        menu.addItem(RestoreBackup, TRANS("Restore library from a backup..."));
+        menu.addItem(OpenBackups, TRANS("Open backups folder"));
         menu.addSeparator();
-        menu.addItem(HighQualityResampling, "High-quality resampling (sinc)", true, highQuality);
-        menu.addItem(TouchMode, "Touch mode (larger controls)", true, touchMode);
-        menu.addItem(FourDecks, "4 decks (C below A, D below B; Shift+Tab / Shift+Enter switch the hands)", true,
+        menu.addItem(HighQualityResampling, TRANS("High-quality resampling (sinc)"), true, highQuality);
+        menu.addItem(TouchMode, TRANS("Touch mode (larger controls)"), true, touchMode);
+        // P8-05: the UI size, and the language (each name in its own language).
+        juce::PopupMenu sizes;
+        for (int i = 0; i < 5; ++i)
+        {
+            const double scale = 1.0 + 0.25 * i;
+            sizes.addItem(UiScaleFirst + i, juce::String(juce::roundToInt(100.0 * scale)) + " %", true,
+                          std::abs(uiScale - scale) < 1e-3);
+        }
+        menu.addSubMenu(TRANS("UI size"), sizes);
+        juce::PopupMenu languages;
+        languages.addItem(LanguageEnglish, "English", true, languageCode == "en");
+        languages.addItem(LanguageKorean, juce::String::fromUTF8("\xed\x95\x9c\xea\xb5\xad\xec\x96\xb4"), true,
+                          languageCode == "ko"); // 한국어
+        menu.addSubMenu(TRANS("Language"), languages);
+        menu.addItem(FourDecks, TRANS("4 decks (C below A, D below B; Shift+Tab / Shift+Enter switch the hands)"), true,
                      fourDecks);
         juce::PopupMenu layout; // P3-23
-        layout.addItem(LayoutHorizontal, "Waveforms across (one above the other)", true, layoutWaves == 0);
-        layout.addItem(LayoutVertical, "Waveforms upright (beside the mixer)", true, layoutWaves == 1);
+        layout.addItem(LayoutHorizontal, TRANS("Waveforms across (one above the other)"), true, layoutWaves == 0);
+        layout.addItem(LayoutVertical, TRANS("Waveforms upright (beside the mixer)"), true, layoutWaves == 1);
         layout.addSeparator();
-        layout.addItem(LayoutBigBrowser, "Enlarged browser (Ctrl+B)", true, layoutBigBrowser);
-        layout.addItem(LayoutNextTrack, "Next Track panel (beside the browser)", true, layoutNextTrack);
-        menu.addSubMenu("Layout", layout);
+        layout.addItem(LayoutBigBrowser, TRANS("Enlarged browser (Ctrl+B)"), true, layoutBigBrowser);
+        layout.addItem(LayoutNextTrack, TRANS("Next Track panel (beside the browser)"), true, layoutNextTrack);
+        menu.addSubMenu(TRANS("Layout"), layout);
         juce::PopupMenu spotify; // P4-20: playlists' track lists only; Spotify audio is never played
-        spotify.addItem(SpotifyClientId, spotifyHasClientId ? "Client ID (set)..." : "Client ID (needed first)...");
-        spotify.addItem(SpotifySignIn, spotifySignedIn ? "Signed in - sign in again" : "Sign in (in your browser)", spotifyHasClientId);
-        spotify.addItem(SpotifySignOut, "Sign out", spotifySignedIn);
+        spotify.addItem(SpotifyClientId, spotifyHasClientId ? TRANS("Client ID (set)...") : TRANS("Client ID (needed first)..."));
+        spotify.addItem(SpotifySignIn, spotifySignedIn ? TRANS("Signed in - sign in again") : TRANS("Sign in (in your browser)"), spotifyHasClientId);
+        spotify.addItem(SpotifySignOut, TRANS("Sign out"), spotifySignedIn);
         spotify.addSeparator();
-        spotify.addItem(SpotifyImport, "Import playlists (matched to your own files)...", spotifySignedIn);
-        menu.addSubMenu("Spotify", spotify);
+        spotify.addItem(SpotifyImport, TRANS("Import playlists (matched to your own files)..."), spotifySignedIn);
+        menu.addSubMenu(TRANS("Spotify"), spotify);
         juce::PopupMenu choices; // P6-11: what the Track Matcher learns from (kept on this computer)
-        choices.addItem(ChoiceLogToggle, "Log my choices (for the personal ranker)", true, choiceLogging);
+        choices.addItem(ChoiceLogToggle, TRANS("Log my choices (for the personal ranker)"), true, choiceLogging);
         choices.addSeparator();
-        choices.addItem(ChoiceLogExportCsv, "Export as CSV...");
-        choices.addItem(ChoiceLogExportJson, "Export as JSON...");
+        choices.addItem(ChoiceLogExportCsv, TRANS("Export as CSV..."));
+        choices.addItem(ChoiceLogExportJson, TRANS("Export as JSON..."));
         choices.addSeparator();
-        choices.addItem(ChoiceLogDelete, "Delete the log...");
+        choices.addItem(ChoiceLogDelete, TRANS("Delete the log..."));
         choices.addSeparator();
-        choices.addItem(ChoiceLogCare, "What you care about (the personal ranker)...");
-        menu.addSubMenu("Track Matcher log", choices);
+        choices.addItem(ChoiceLogCare, TRANS("What you care about (the personal ranker)..."));
+        menu.addSubMenu(TRANS("Track Matcher log"), choices);
         menu.addSeparator();
         juce::PopupMenu keyMenu;
-        keyMenu.addItem(KeyMusical, "Musical (Am, F#)", true, keyNotation == 0);
-        keyMenu.addItem(KeyCamelot, "Camelot (8A, 2B)", true, keyNotation == 1);
-        menu.addSubMenu("Show keys as", keyMenu);
+        keyMenu.addItem(KeyMusical, TRANS("Musical (Am, F#)"), true, keyNotation == 0);
+        keyMenu.addItem(KeyCamelot, TRANS("Camelot (8A, 2B)"), true, keyNotation == 1);
+        menu.addSubMenu(TRANS("Show keys as"), keyMenu);
         juce::PopupMenu gainMenu;
-        gainMenu.addItem(AutoGainToggle, "Auto Gain: set the trim when a track loads", true, autoGain);
+        gainMenu.addItem(AutoGainToggle, TRANS("Auto Gain: set the trim when a track loads"), true, autoGain);
         gainMenu.addSeparator();
         for (int i = 0; i < 4; ++i)
-            gainMenu.addItem(AutoGainTargetFirst + i, "Target " + juce::String(kAutoGainTargets[i]) + " LUFS", true,
+            gainMenu.addItem(AutoGainTargetFirst + i, TRANS("Target") + " " + juce::String(kAutoGainTargets[i]) + " LUFS", true,
                              autoGainTarget == kAutoGainTargets[i]);
-        menu.addSubMenu("Auto Gain", gainMenu);
+        menu.addSubMenu(TRANS("Auto Gain"), gainMenu);
         juce::PopupMenu quantizeMenu;
-        quantizeMenu.addItem(QuantizeToggle, "Quantize (` key)", true, quantize);
+        quantizeMenu.addItem(QuantizeToggle, TRANS("Quantize (` key)"), true, quantize);
         quantizeMenu.addSeparator();
-        static const char* const names[] = {"1/8 beat", "1/4 beat", "1/2 beat", "1 beat"};
+        const juce::String names[] = {TRANS("1/8 beat"), TRANS("1/4 beat"), TRANS("1/2 beat"), TRANS("1 beat")};
         for (int i = 0; i < 4; ++i)
             quantizeMenu.addItem(QuantizeFirst + i, names[i], true, quantizeEighths == kQuantizeEighths[i]);
-        menu.addSubMenu("Quantize", quantizeMenu);
-        menu.addItem(KeySyncCompatible, "Key Sync: compatible keys too (smaller moves)", true, keySyncCompatible);
+        menu.addSubMenu(TRANS("Quantize"), quantizeMenu);
+        menu.addItem(KeySyncCompatible, TRANS("Key Sync: compatible keys too (smaller moves)"), true, keySyncCompatible);
         menu.addSeparator();
-        menu.addItem(EditKeymap, "Edit keymap...");
-        menu.addItem(MidiLearn, "MIDI Learn (map a MIDI controller)...");
-        menu.addItem(Microphone, "Microphone (input, talkover, feedback reducer)...");
-        menu.addItem(MidiClock, "MIDI clock (tempo sync with a DAW or another app)...");
-        menu.addItem(OpenKeymapFolder, "Open keymap folder (keymap.json)");
-        menu.addItem(ReloadKeymap, "Reload keymap");
-        menu.addItem(-1, "Hold Ctrl + / to see the keyboard map", false);
-        menu.addItem(TouchpadTip, "Touchpad and keyboard pads together...");
-        menu.addItem(SetupGuide, "Setup guide (sound, music, keys)...");
-        menu.addItem(UserGuide, "User guide (opens in your web browser)");
+        menu.addItem(EditKeymap, TRANS("Edit keymap..."));
+        menu.addItem(MidiLearn, TRANS("MIDI Learn (map a MIDI controller)..."));
+        menu.addItem(Microphone, TRANS("Microphone (input, talkover, feedback reducer)..."));
+        menu.addItem(MidiClock, TRANS("MIDI clock (tempo sync with a DAW or another app)..."));
+        menu.addItem(OpenKeymapFolder, TRANS("Open keymap folder (keymap.json)"));
+        menu.addItem(ReloadKeymap, TRANS("Reload keymap"));
+        menu.addItem(-1, TRANS("Hold Ctrl + / to see the keyboard map"), false);
+        menu.addItem(TouchpadTip, TRANS("Touchpad and keyboard pads together..."));
+        menu.addItem(SetupGuide, TRANS("Setup guide (sound, music, keys)..."));
+        menu.addItem(UserGuide, TRANS("User guide (opens in your web browser)"));
         menu.addSeparator();
         juce::PopupMenu soakMenu;
-        soakMenu.addItem(Soak60, "Run for 60 minutes");
-        soakMenu.addItem(Soak5, "Run for 5 minutes");
-        soakMenu.addItem(SoakStop, "Stop soak test");
-        menu.addSubMenu("Soak test (needs tracks on A and B)", soakMenu);
+        soakMenu.addItem(Soak60, TRANS("Run for 60 minutes"));
+        soakMenu.addItem(Soak5, TRANS("Run for 5 minutes"));
+        soakMenu.addItem(SoakStop, TRANS("Stop soak test"));
+        menu.addSubMenu(TRANS("Soak test (needs tracks on A and B)"), soakMenu);
     }
     else if (menuName == "Debug")
     {
@@ -203,6 +220,12 @@ juce::PopupMenu AppMenu::getMenuForIndex(int /*topLevelMenuIndex*/, const juce::
 
 void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
 {
+    if (menuItemID >= UiScaleFirst && menuItemID < UiScaleFirst + 5) // P8-05
+    {
+        if (onUiScale)
+            onUiScale(1.0 + 0.25 * (menuItemID - UiScaleFirst));
+        return;
+    }
     if (menuItemID == QuantizeToggle || (menuItemID >= QuantizeFirst && menuItemID <= QuantizeLast))
     {
         if (menuItemID == QuantizeToggle)
@@ -394,6 +417,12 @@ void AppMenu::menuItemSelected(int menuItemID, int /*topLevelMenuIndex*/)
             fourDecks = !fourDecks;
             if (onFourDecks)
                 onFourDecks(fourDecks);
+            break;
+
+        case LanguageEnglish:
+        case LanguageKorean:
+            if (onLanguage)
+                onLanguage(menuItemID == LanguageKorean ? "ko" : "en");
             break;
 
         case UserGuide:

@@ -304,10 +304,10 @@ private:
     std::unique_ptr<juce::TreeViewItem> treeRoot;
     TrackTable trackTable{*this};
     FileBrowserPanel fileBrowser;
-    juce::TextButton importButton{"IMPORT"}, sizeButton{"BIGGER"}, loadA{"LOAD A"}, loadB{"LOAD B"};
+    juce::TextButton importButton{TRANS("IMPORT")}, sizeButton{TRANS("BIGGER")}, loadA{TRANS("LOAD A")}, loadB{TRANS("LOAD B")};
     juce::Label statusLabel, countLabel, activityLabel;
     juce::TextEditor search, bpmFrom, bpmTo;
-    juce::TextButton filterButton{"FILTER"}, clearButton{"CLEAR"};
+    juce::TextButton filterButton{TRANS("FILTER")}, clearButton{TRANS("CLEAR")};
     juce::ComboBox keyBox, ratingBox, colourBox, genreBox, tagBox;
     juce::Label bpmLabel, bpmDash;
     std::vector<std::uint32_t> colourChoices;

@@ -80,8 +80,9 @@ private:
     juce::ComboBox cueDeviceList; // P2-25: the headphone device for the separate-device layout
     juce::Label bufferHint, errorLabel;
     std::array<juce::TextButton, engine::kNumOutputLayouts> layoutButtons;
-    juce::TextButton toneSpeakers{"Tone in speakers"}, toneHeadphones{"Tone in headphones"}, toneStop{"Stop tone"};
-    juce::TextButton resetGlitches{"Reset"};
+    juce::TextButton toneSpeakers{TRANS("Tone in speakers")}, toneHeadphones{TRANS("Tone in headphones")},
+        toneStop{TRANS("Stop tone")};
+    juce::TextButton resetGlitches{TRANS("Reset")};
     bool toneOn = false;
     int glitchBaseline = 0;
     juce::String shownSetup; // what the combos show, to notice outside changes

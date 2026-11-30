@@ -15,6 +15,10 @@ Your data lives outside the program folder, so updating or reinstalling keeps it
 
 When you uninstall, Devil-DJ asks whether to delete the library and settings as well; the answer defaults to No. Your music and `Documents\Devil-DJ` are never touched.
 
+## Language and size
+
+Devil-DJ speaks English and Korean. It follows Windows' display language, and **Options > Language** changes it (from the next start). **Options > UI size** makes everything 100–200 % big; touch mode adds another 25 %.
+
 ## The setup guide
 
 The first time Devil-DJ starts, the setup guide opens. You can bring it back with **Options > Setup guide**.

@@ -7,12 +7,20 @@ namespace devildj::app
 
 namespace
 {
+// P8-05: the names starterKeys() shows (ui::commandName's), for the translation table.
+[[maybe_unused]] const char* const kStarterNames[] = {
+    NEEDS_TRANS("Deck A: Load track"), NEEDS_TRANS("Deck A: Play / pause"), NEEDS_TRANS("Deck A: Cue (hold to preview)"),
+    NEEDS_TRANS("Deck A: Sync on/off"), NEEDS_TRANS("Deck A: Pad 1"), NEEDS_TRANS("Deck B: Load track"),
+    NEEDS_TRANS("Deck B: Play / pause"), NEEDS_TRANS("Deck B: Cue (hold to preview)"), NEEDS_TRANS("Deck B: Sync on/off"),
+    NEEDS_TRANS("Deck B: Pad 1"), NEEDS_TRANS("Crossfader left (hold to glide)"), NEEDS_TRANS("Crossfader right (hold to glide)"),
+    NEEDS_TRANS("Browser: up"), NEEDS_TRANS("Browser: down"), NEEDS_TRANS("Browser: search"),
+    NEEDS_TRANS("Switch bottom panel"), NEEDS_TRANS("Show keymap (hold)")};
 const juce::Colour kBackground(0xff16161b);
 const juce::Colour kText(0xffe8e8ee);
 const juce::Colour kDim(0xff8a8a96);
 const juce::Colour kAccent(0xffe0383e);
 constexpr int kWidth = 900, kHeight = 760;
-constexpr const char* kStepNames[] = {"Welcome", "Sound", "Music", "Keys", "Done"};
+
 } // namespace
 
 OnboardingWizard::OnboardingWizard(Hooks h)
@@ -28,13 +36,14 @@ OnboardingWizard::OnboardingWizard(Hooks h)
         addChildComponent(*audio);
 
     const auto folder = defaultMusicFolder();
-    addMusic.setButtonText("Add " + folder.getFullPathName());
-    addMusic.setTooltip("Every audio file in it (and its subfolders) goes into the library and is analyzed in the background");
+    addMusic.setButtonText(TRANS("Add") + " " + folder.getFullPathName());
+    addMusic.setTooltip(TRANS("Every audio file in it (and its subfolders) goes into the library and is analyzed in the background"));
     addMusic.onClick = [this, folder]
     {
         if (hooks.importFolder)
             hooks.importFolder(folder);
-        musicStatus = "Adding " + folder.getFullPathName() + " - you can carry on; it continues in the background.";
+        musicStatus = TRANS("Adding") + " " + folder.getFullPathName() + " - " +
+                      TRANS("you can carry on; it continues in the background.");
         repaint();
     };
     chooseMusic.onClick = [this]
@@ -45,6 +54,9 @@ OnboardingWizard::OnboardingWizard(Hooks h)
     for (auto* b : {&addMusic, &chooseMusic})
         addChildComponent(*b);
 
+    backBtn.setButtonText(TRANS("BACK"));
+    skipBtn.setButtonText(TRANS("SKIP SETUP"));
+    chooseMusic.setButtonText(TRANS("Choose another folder..."));
     backBtn.onClick = [this] { back(); };
     nextBtn.onClick = [this] { next(); };
     skipBtn.onClick = [this] { finish(); };
@@ -87,7 +99,7 @@ std::vector<std::pair<juce::String, juce::String>> OnboardingWizard::starterKeys
         const auto it = std::find_if(bindings.begin(), bindings.end(), [id](const ui::KeyBinding& b)
                                      { return b.command == id && b.context == ui::KeyContext::Main; });
         if (it != bindings.end())
-            out.push_back({juce::String(ui::describeChord(it->chord)), juce::String(ui::commandName(id))});
+            out.push_back({juce::String(ui::describeChord(it->chord)), juce::translate(juce::String(ui::commandName(id)))});
     }
     return out;
 }
@@ -126,7 +138,7 @@ void OnboardingWizard::refresh()
     chooseMusic.setVisible(current == Step::Music);
     backBtn.setEnabled(current != Step::Welcome);
     skipBtn.setVisible(current != Step::Done);
-    nextBtn.setButtonText(current == Step::Done ? "START PLAYING" : "NEXT");
+    nextBtn.setButtonText(current == Step::Done ? TRANS("START PLAYING") : TRANS("NEXT"));
     resized();
     repaint();
 }
@@ -172,7 +184,8 @@ void OnboardingWizard::paint(juce::Graphics& g)
         g.setColour(now ? kAccent : done ? kText.withAlpha(0.6f) : kDim.withAlpha(0.5f));
         g.fillRect(cell.removeFromBottom(3));
         g.setColour(now ? kText : kDim);
-        g.drawText(juce::String(i + 1) + "  " + kStepNames[i], cell, juce::Justification::centredLeft);
+        const juce::String names[] = {TRANS("Welcome"), TRANS("Sound"), TRANS("Music"), TRANS("Keys"), TRANS("Done")};
+        g.drawText(juce::String(i + 1) + "  " + names[i], cell, juce::Justification::centredLeft);
     }
     auto page = pageArea();
     const auto title = [&](const juce::String& t)
@@ -190,35 +203,35 @@ void OnboardingWizard::paint(juce::Graphics& g)
     switch (current)
     {
         case Step::Welcome:
-            title("Welcome to Devil-DJ");
-            text("Two to four decks, a mixer, effects, a sampler, a Beat Maker and a live-coding Code deck - "
+            title(TRANS("Welcome to Devil-DJ"));
+            text(TRANS("Two to four decks, a mixer, effects, a sampler, a Beat Maker and a live-coding Code deck - "
                  "all playable from the keyboard, the mouse or a touchscreen. No controller needed (but MIDI Learn "
-                 "maps one if you have it).",
+                 "maps one if you have it)."),
                  60);
-            text("Three quick steps get you playing:\n"
+            text(TRANS("Three quick steps get you playing:\n"
                  "    2  Sound - where the music goes, and how you hear the next track in your headphones\n"
                  "    3  Music - add your music folder to the library\n"
                  "    4  Keys - the keys that play the decks\n\n"
                  "Everything here can be changed later (Options > Audio settings, Decks > Add music folder, Options > Edit keymap), "
-                 "and Options > Setup guide brings this back.",
+                 "and Options > Setup guide brings this back."),
                  180);
             break;
         case Step::Sound:
             if (audio == nullptr)
             {
-                title("Sound");
-                text("The audio settings aren't available here; open Options > Audio settings later.", 40);
+                title(TRANS("Sound"));
+                text(TRANS("The audio settings aren't available here; open Options > Audio settings later."), 40);
             }
             break;
         case Step::Music:
-            title("Add your music");
-            text("Devil-DJ keeps a library of your tracks: their BPM, beatgrid, key and energy, found once in the "
-                 "background, so loading is instant and the decks can sync. Your files stay where they are.",
+            title(TRANS("Add your music"));
+            text(TRANS("Devil-DJ keeps a library of your tracks: their BPM, beatgrid, key and energy, found once in the "
+                 "background, so loading is instant and the decks can sync. Your files stay where they are."),
                  60);
             page = page.withTop(chooseMusic.getBottom() + 12);
             g.setColour(kDim);
             g.drawFittedText(musicStatus.isNotEmpty() ? musicStatus
-                                                      : juce::String("You can also drag folders or files onto the library later."),
+                                                      : TRANS("You can also drag folders or files onto the library later."),
                              page.removeFromTop(40), juce::Justification::topLeft, 2);
             if (hooks.libraryStatus)
             {
@@ -230,7 +243,7 @@ void OnboardingWizard::paint(juce::Graphics& g)
         {
             g.setColour(kText);
             g.setFont(juce::FontOptions(15.0f));
-            g.drawText("Deck A is on your left hand (red), deck B on your right (blue). Hold Ctrl+/ any time to see this map.",
+            g.drawText(TRANS("Deck A is on your left hand (red), deck B on your right (blue). Hold Ctrl+/ any time to see this map."),
                        page.removeFromTop(26), juce::Justification::centredLeft, true);
             auto list = page.withTop(keymap.getBottom() + 8);
             const int half = (static_cast<int>(starters.size()) + 1) / 2;
@@ -248,15 +261,15 @@ void OnboardingWizard::paint(juce::Graphics& g)
             break;
         }
         case Step::Done:
-            title("You're set");
-            text("Load a track onto each deck (select it in the library, then its Load key), press Play, and bring the "
-                 "other one in with the crossfader. SYNC matches the tempos; the Next Track panel suggests what fits.",
+            title(TRANS("You're set"));
+            text(TRANS("Load a track onto each deck (select it in the library, then its Load key), press Play, and bring the "
+                 "other one in with the crossfader. SYNC matches the tempos; the Next Track panel suggests what fits."),
                  60);
-            text("Worth a look later:\n"
+            text(TRANS("Worth a look later:\n"
                  "    Options > MIDI Learn - map a controller\n"
                  "    Options > Microphone - talk over the music\n"
                  "    Ctrl+Tab - the Beat Maker, the transition editor and the Code deck\n"
-                 "    Options > Setup guide - this guide again",
+                 "    Options > Setup guide - this guide again"),
                  120);
             break;
     }

@@ -162,6 +162,14 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part V — Korean UI, UI size, accessibility (Phase 8, P8-05)
+
+- [ ] **V1** Options > Language > 한국어, then restart. *Expect:* the menus, the setup guide (Options > Setup guide), the audio settings page and the library browser (columns, right-click menus, buttons, tooltips) are in Korean, with Hangul drawn properly. The deck and mixer labels stay CUE / SYNC / TRIM.
+- [ ] **V2** Read the Korean as a Korean speaker. *Expect:* natural wording. Note anything odd, and I'll fix the table (`src/app/lang/ko.txt`).
+- [ ] **V3** Options > Language > English, then restart. *Expect:* English again.
+- [ ] **V4** Options > UI size > 150 %. *Expect:* everything grows at once and stays sharp. 100 % takes it back, and touch mode on top makes it 25 % bigger still.
+- [ ] **V5** Optional, with Windows Narrator (Ctrl+Win+Enter): move over a mixer knob. *Expect:* it reads the knob's name (e.g. "TRIM") and its value as a slider.
+
 ## Part U — Performance (Phase 8, P8-03)
 
 On the laptop you'll play on, plugged in, with the power plan you'll use at a gig:

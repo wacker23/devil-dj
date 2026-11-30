@@ -141,7 +141,7 @@ void KeymapOverlay::paint(juce::Graphics& g)
 
     g.setColour(kPlain);
     g.setFont(juce::FontOptions(18.0f, juce::Font::bold));
-    g.drawText("Keyboard map (hold Ctrl + /)", title, juce::Justification::centredLeft);
+    g.drawText(TRANS("Keyboard map (hold Ctrl + /)"), title, juce::Justification::centredLeft);
     g.setColour(kLegend);
     g.setFont(juce::FontOptions(13.0f));
     g.drawText(status, title, juce::Justification::centredRight);
@@ -189,11 +189,11 @@ void KeymapOverlay::paint(juce::Graphics& g)
 
     g.setFont(juce::FontOptions(13.0f));
     auto legendRow = footer;
-    const std::pair<const char*, juce::Colour> legend[] = {{"key alone", kPlain},
-                                                           {"with Shift", kShift},
-                                                           {"with Ctrl", kCtrl},
-                                                           {"deck A", kDeckA.brighter(0.6f)},
-                                                           {"deck B", kDeckB.brighter(0.8f)}};
+    const std::pair<juce::String, juce::Colour> legend[] = {{TRANS("key alone"), kPlain},
+                                                            {TRANS("with Shift"), kShift},
+                                                            {TRANS("with Ctrl"), kCtrl},
+                                                            {TRANS("deck A"), kDeckA.brighter(0.6f)},
+                                                            {TRANS("deck B"), kDeckB.brighter(0.8f)}};
     for (const auto& [text, colour] : legend)
     {
         g.setColour(colour);

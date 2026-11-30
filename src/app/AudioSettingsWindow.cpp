@@ -25,10 +25,10 @@ struct LayoutInfo
     const char* line;
 };
 const LayoutInfo kLayouts[engine::kNumOutputLayouts] = {
-    {"Speakers only", "Master on outputs 1/2. No headphone cue."},
-    {"4-channel interface", "Master on outputs 1/2 (speakers), cue on outputs 3/4 (headphones)."},
-    {"Split cable", "One stereo output (laptop jack): left ear = master, right ear = cue."},
-    {"Separate headphones", "Speakers = the output device above; headphones = this device:"},
+    {NEEDS_TRANS("Speakers only"), NEEDS_TRANS("Master on outputs 1/2. No headphone cue.")},
+    {NEEDS_TRANS("4-channel interface"), NEEDS_TRANS("Master on outputs 1/2 (speakers), cue on outputs 3/4 (headphones).")},
+    {NEEDS_TRANS("Split cable"), NEEDS_TRANS("One stereo output (laptop jack): left ear = master, right ear = cue.")},
+    {NEEDS_TRANS("Separate headphones"), NEEDS_TRANS("Speakers = the output device above; headphones = this device:")},
 };
 
 void styleBox(juce::ComboBox& b)
@@ -53,7 +53,7 @@ AudioSettingsComponent::LatencyRating AudioSettingsComponent::rateLatency(double
 
 juce::String AudioSettingsComponent::layoutTooltip()
 {
-    return "How the master mix and your headphone cue reach the sound card:\n\n"
+    return TRANS("How the master mix and your headphone cue reach the sound card:\n\n"
            "Speakers only: master on outputs 1/2. No headphone cue.\n\n"
            "4-channel interface: master on outputs 1/2 (speakers), cue on outputs 3/4 (headphones). Needs an "
            "audio interface with at least 4 outputs.\n\n"
@@ -61,7 +61,7 @@ juce::String AudioSettingsComponent::layoutTooltip()
            "headphones only. Left ear = the master (in mono), right ear = the cue (in mono).\n\n"
            "Separate headphones: the master on the output device chosen above (e.g. the laptop speakers), the cue in "
            "stereo on a second device (e.g. the headphone jack when Windows lists it as its own device, or a USB "
-           "headset).";
+           "headset).");
 }
 
 AudioSettingsComponent::AudioSettingsComponent(engine::AudioDeviceService& audioService,
@@ -75,12 +75,12 @@ AudioSettingsComponent::AudioSettingsComponent(engine::AudioDeviceService& audio
         styleBox(*b);
         addAndMakeVisible(b);
     }
-    driver.setTooltip("Windows Audio is the safe choice. 'Exclusive Mode' and 'Low Latency Mode' give a shorter delay "
-                      "but take the sound card for Devil-DJ alone. ASIO drivers appear here if installed.");
-    device.setTooltip("The sound card or audio interface to play through.");
-    rate.setTooltip("48000 Hz is a good default. Higher rates use more CPU.");
-    buffer.setTooltip("Smaller buffer = shorter delay between your hands and the sound, but more CPU. If you hear "
-                      "crackles or the glitch counter goes up, choose a bigger one.");
+    driver.setTooltip(TRANS("Windows Audio is the safe choice. 'Exclusive Mode' and 'Low Latency Mode' give a shorter delay "
+                      "but take the sound card for Devil-DJ alone. ASIO drivers appear here if installed."));
+    device.setTooltip(TRANS("The sound card or audio interface to play through."));
+    rate.setTooltip(TRANS("48000 Hz is a good default. Higher rates use more CPU."));
+    buffer.setTooltip(TRANS("Smaller buffer = shorter delay between your hands and the sound, but more CPU. If you hear "
+                      "crackles or the glitch counter goes up, choose a bigger one."));
 
     driver.onChange = [this]
     {
@@ -108,7 +108,7 @@ AudioSettingsComponent::AudioSettingsComponent(engine::AudioDeviceService& audio
     };
 
     styleBox(cueDeviceList);
-    cueDeviceList.setTooltip("The device your headphones are on (not the one the speakers play through)");
+    cueDeviceList.setTooltip(TRANS("The device your headphones are on (not the one the speakers play through)"));
     cueDeviceList.onChange = [this]
     {
         if (callbacks.setCueDevice && cueDeviceList.getText().isNotEmpty() && callbacks.cueDevice != nullptr &&
@@ -118,7 +118,7 @@ AudioSettingsComponent::AudioSettingsComponent(engine::AudioDeviceService& audio
     };
     addChildComponent(cueDeviceList);
 
-    bufferHint.setText("Start with 256. Crackles? Pick a bigger buffer.", juce::dontSendNotification);
+    bufferHint.setText(TRANS("Start with 256. Crackles? Pick a bigger buffer."), juce::dontSendNotification);
     bufferHint.setColour(juce::Label::textColourId, kDim);
     bufferHint.setFont(juce::FontOptions(13.0f));
     addAndMakeVisible(bufferHint);
@@ -129,7 +129,7 @@ AudioSettingsComponent::AudioSettingsComponent(engine::AudioDeviceService& audio
     for (int i = 0; i < engine::kNumOutputLayouts; ++i)
     {
         auto& b = layoutButtons[static_cast<std::size_t>(i)];
-        b.setButtonText(kLayouts[i].title);
+        b.setButtonText(juce::translate(kLayouts[i].title));
         b.setClickingTogglesState(false);
         b.setColour(juce::TextButton::buttonColourId, kPanel);
         b.setColour(juce::TextButton::buttonOnColourId, kAccent.withAlpha(0.85f));
@@ -146,12 +146,12 @@ AudioSettingsComponent::AudioSettingsComponent(engine::AudioDeviceService& audio
         b->setColour(juce::TextButton::textColourOffId, kText);
         addAndMakeVisible(b);
     }
-    toneSpeakers.setTooltip("A quiet 440 Hz beep on the master (speakers; left ear with a split cable)");
-    toneHeadphones.setTooltip("A quiet 440 Hz beep on the cue (headphones; right ear with a split cable)");
+    toneSpeakers.setTooltip(TRANS("A quiet 440 Hz beep on the master (speakers; left ear with a split cable)"));
+    toneHeadphones.setTooltip(TRANS("A quiet 440 Hz beep on the cue (headphones; right ear with a split cable)"));
     toneSpeakers.onClick = [this] { playTone(engine::Bus::Master); };
     toneHeadphones.onClick = [this] { playTone(engine::Bus::Cue); };
     toneStop.onClick = [this] { stopTone(); };
-    resetGlitches.setTooltip("Start counting glitches (dropouts) from zero");
+    resetGlitches.setTooltip(TRANS("Start counting glitches (dropouts) from zero"));
     resetGlitches.onClick = [this]
     {
         glitchBaseline = status.xruns;
@@ -231,7 +231,7 @@ void AudioSettingsComponent::selectLayout(engine::OutputLayout layout)
 
 void AudioSettingsComponent::showError(const juce::String& error)
 {
-    errorLabel.setText(error.isEmpty() ? juce::String() : "Couldn't change that: " + error, juce::dontSendNotification);
+    errorLabel.setText(error.isEmpty() ? juce::String() : TRANS("Couldn't change that:") + " " + error, juce::dontSendNotification);
 }
 
 void AudioSettingsComponent::playTone(engine::Bus bus)
@@ -325,13 +325,13 @@ void AudioSettingsComponent::paint(juce::Graphics& g)
         g.setFont(juce::FontOptions(17.0f, juce::Font::bold));
         g.drawText(text, line.withTrimmedLeft(8), juce::Justification::centredLeft);
     };
-    heading(section1, "1", "Sound card");
-    heading(section2, "2", "Headphones");
-    heading(section3, "3", "Check");
+    heading(section1, "1", TRANS("Sound card"));
+    heading(section2, "2", TRANS("Headphones"));
+    heading(section3, "3", TRANS("Check"));
 
     g.setColour(kDim);
     g.setFont(juce::FontOptions(14.0f));
-    const char* const labels[] = {"Driver", "Output device", "Sample rate", "Buffer size"};
+    const juce::String labels[] = {TRANS("Driver"), TRANS("Output device"), TRANS("Sample rate"), TRANS("Buffer size")};
     for (int i = 0; i < 4; ++i)
         g.drawText(labels[i], rowLabels[static_cast<std::size_t>(i)], juce::Justification::centredLeft);
 
@@ -347,7 +347,7 @@ void AudioSettingsComponent::paint(juce::Graphics& g)
         auto inner = card.reduced(8, 4);
         g.setColour(kDim);
         g.setFont(juce::FontOptions(12.0f));
-        g.drawFittedText(kLayouts[i].line, inner.removeFromTop(30), juce::Justification::topLeft, 2);
+        g.drawFittedText(juce::translate(kLayouts[i].line), inner.removeFromTop(30), juce::Justification::topLeft, 2);
         g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
         const auto chip = [&g, &inner](const juce::String& text, juce::Colour c)
         {
@@ -364,25 +364,25 @@ void AudioSettingsComponent::paint(juce::Graphics& g)
             inner.removeFromTop(30); // the list
             const auto st = callbacks.cueDevice != nullptr ? callbacks.cueDevice->status() : engine::CueDevice::Status{};
             if (e.outputLayout != engine::OutputLayout::SeparateCueDevice)
-                chip("speakers + headphones", kDim);
+                chip(TRANS("speakers + headphones"), kDim);
             else if (!st.open)
-                chip("no headphone device", kAccent);
+                chip(TRANS("no headphone device"), kAccent);
             else
-                chip(st.playing ? "cue +" + juce::String(juce::roundToInt(st.delayMs)) + " ms" : "starting",
+                chip(st.playing ? TRANS("cue") + " +" + juce::String(juce::roundToInt(st.delayMs)) + " ms" : TRANS("starting"),
                      st.dropouts == 0 ? kCue : kAccent);
             continue;
         }
         if (i == static_cast<int>(engine::OutputLayout::StereoMaster))
-            chip("1/2: master", kGood);
+            chip(TRANS("1/2: master"), kGood);
         else if (i == static_cast<int>(engine::OutputLayout::FourChannel))
         {
-            chip("1/2: master", kGood);
-            chip("3/4: cue", kCue);
+            chip(TRANS("1/2: master"), kGood);
+            chip(TRANS("3/4: cue"), kCue);
         }
         else
         {
-            chip("L: master", kGood);
-            chip("R: cue", kCue);
+            chip(TRANS("L: master"), kGood);
+            chip(TRANS("R: cue"), kCue);
         }
     }
     // Warn when the chosen layout can't reach the headphones on this device.
@@ -390,8 +390,8 @@ void AudioSettingsComponent::paint(juce::Graphics& g)
     {
         g.setColour(kCue);
         g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
-        g.drawText("This device has only " + juce::String(audio.getMaxOutputChannelCount()) +
-                       " outputs: the headphones won't hear the cue. Try Split cable.",
+        g.drawText(TRANS("This device has only") + " " + juce::String(audio.getMaxOutputChannelCount()) + " " +
+                       TRANS("outputs: the headphones won't hear the cue. Try Split cable."),
                    section2.withTrimmedLeft(140).removeFromTop(24), juce::Justification::centredRight);
     }
 
@@ -400,7 +400,7 @@ void AudioSettingsComponent::paint(juce::Graphics& g)
     auto left = r.removeFromLeft(200);
     g.setColour(kDim);
     g.setFont(juce::FontOptions(13.0f));
-    g.drawText("Delay (hands to ears)", left.removeFromTop(18), juce::Justification::centredLeft);
+    g.drawText(TRANS("Delay (hands to ears)"), left.removeFromTop(18), juce::Justification::centredLeft);
     const auto rating = rateLatency(status.totalOutputLatencyMs);
     const auto colour = rating == LatencyRating::Great ? kGood : rating == LatencyRating::Good ? kCue : kAccent;
     g.setColour(status.isOpen ? colour : kDim);
@@ -408,30 +408,30 @@ void AudioSettingsComponent::paint(juce::Graphics& g)
     g.drawText(status.isOpen ? juce::String(status.totalOutputLatencyMs, 1) + " ms" : juce::String("--"),
                left.removeFromTop(42), juce::Justification::centredLeft);
     g.setFont(juce::FontOptions(13.0f));
-    g.drawText(!status.isOpen                   ? "No sound card open"
-               : rating == LatencyRating::Great ? "Great: fine for scratching"
-               : rating == LatencyRating::Good  ? "Good: fine for mixing"
-                                                : "High: try a smaller buffer",
+    g.drawText(!status.isOpen                   ? TRANS("No sound card open")
+               : rating == LatencyRating::Great ? TRANS("Great: fine for scratching")
+               : rating == LatencyRating::Good  ? TRANS("Good: fine for mixing")
+                                                : TRANS("High: try a smaller buffer"),
                left.removeFromTop(18), juce::Justification::centredLeft);
     g.setColour(kDim);
-    g.drawText("buffer " + juce::String(status.bufferMs, 1) + " ms + driver " +
+    g.drawText(TRANS("buffer") + " " + juce::String(status.bufferMs, 1) + " ms + " + TRANS("driver") + " " +
                    juce::String(status.outputLatencyMs, 1) + " ms",
                left.removeFromTop(18), juce::Justification::centredLeft);
 
     auto right = r.withTrimmedLeft(20);
     g.setColour(kDim);
-    g.drawText("Glitches (dropouts)", right.removeFromTop(18).withWidth(200), juce::Justification::centredLeft);
+    g.drawText(TRANS("Glitches (dropouts)"), right.removeFromTop(18).withWidth(200), juce::Justification::centredLeft);
     const int glitches = glitchesSinceReset();
     g.setColour(glitches == 0 ? kGood : kAccent);
     g.setFont(juce::FontOptions(34.0f, juce::Font::bold));
     g.drawText(juce::String(glitches), right.removeFromTop(42).withWidth(100), juce::Justification::centredLeft);
     g.setColour(kDim);
     g.setFont(juce::FontOptions(13.0f));
-    g.drawText(glitches == 0 ? "None. Play a track for a while to be sure." : "Crackles? Pick a bigger buffer.",
+    g.drawText(glitches == 0 ? TRANS("None. Play a track for a while to be sure.") : TRANS("Crackles? Pick a bigger buffer."),
                right.removeFromTop(18), juce::Justification::centredLeft);
-    g.drawText("Audio CPU " + juce::String(juce::roundToInt(100.0 * status.cpuLoad)) + " %    " +
-                   juce::String(juce::roundToInt(status.sampleRate)) + " Hz, " + juce::String(status.bufferSize) +
-                   " samples, " + juce::String(e.outputChannels) + " outputs",
+    g.drawText(TRANS("Audio CPU") + " " + juce::String(juce::roundToInt(100.0 * status.cpuLoad)) + " %    " +
+                   juce::String(juce::roundToInt(status.sampleRate)) + " Hz, " + juce::String(status.bufferSize) + " " +
+                   TRANS("samples") + ", " + juce::String(e.outputChannels) + " " + TRANS("outputs"),
                right.removeFromTop(18), juce::Justification::centredLeft);
 }
 
@@ -440,7 +440,7 @@ void showAudioSettingsWindow(engine::AudioDeviceService& audio, engine::AudioEng
 {
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(new AudioSettingsComponent(audio, engine, std::move(callbacks))); // JUCE takes ownership
-    options.dialogTitle = "Audio settings";
+    options.dialogTitle = TRANS("Audio settings");
     options.componentToCentreAround = parent;
     options.dialogBackgroundColour = kBackground;
     options.escapeKeyTriggersCloseButton = true;

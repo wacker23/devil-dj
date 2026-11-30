@@ -14,12 +14,29 @@ const juce::Colour kText(0xffd8d8e0);
 const juce::Colour kCap(0xffe8e8ee);
 } // namespace
 
+std::unique_ptr<juce::AccessibilityHandler> ValueControl::createAccessibilityHandler()
+{
+    // P8-05: a slider, 0..1 in 1 % steps; a screen reader can read and set it (as dragging would: onChange fires).
+    struct Value final : juce::AccessibilityRangedNumericValueInterface
+    {
+        explicit Value(ValueControl& c) : control(c) {}
+        bool isReadOnly() const override { return false; }
+        double getCurrentValue() const override { return control.getValue(); }
+        void setValue(double v) override { control.setValue(std::clamp(v, 0.0, 1.0), true); }
+        AccessibleValueRange getRange() const override { return {{0.0, 1.0}, 0.01}; }
+        ValueControl& control;
+    };
+    return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions{},
+                                                        juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
+}
+
 ValueControl::ValueControl(juce::String labelText, Style s, double defaultVal)
     : label(std::move(labelText))
     , style(s)
     , defaultValue(defaultVal)
     , value(defaultVal)
 {
+    setTitle(label); // P8-05: the name a screen reader says
     setRepaintsOnMouseActivity(true);
     setMouseCursor(style == Style::HorizontalFader ? juce::MouseCursor::LeftRightResizeCursor
                                                    : juce::MouseCursor::UpDownResizeCursor);

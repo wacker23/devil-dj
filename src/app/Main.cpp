@@ -1,5 +1,6 @@
 #include "AppMenu.h"
 #include "DataDir.h"
+#include "Language.h"
 #include "AudioSettingsWindow.h"
 #include "LibraryBackup.h"
 #include "MainComponent.h"
@@ -83,6 +84,12 @@ public:
 
         settings = std::make_unique<Settings>();
         startup::mark("settings");
+        // P8-05: the language, before any UI exists (every TRANS() reads it).
+        {
+            const auto language = languageFor(settings->get(keys::language), juce::SystemStats::getDisplayLanguage());
+            const int entries = applyLanguage(language);
+            util::logInfo("Language: {} ({} strings)", languageCode(language).toStdString(), entries);
+        }
         util::logInfo("Settings: {}", settings->getFile().getFullPathName().toStdString());
 
         startAudio();
@@ -226,6 +233,24 @@ public:
         menu->onAudioSettings = [this] { showAudioSettingsWindow(*audio, *engine, audioCallbacks(), mainWindow.get()); };
         menu->onSetupGuide = [this] { showSetupGuide(false); }; // P8-02
         menu->onUserGuide = [this] { openUserGuide(); };        // P8-09
+        // P8-05: language (applies at the next start) and UI size (at once).
+        menu->setLanguage(languageCode(languageFor(settings->get(keys::language), juce::SystemStats::getDisplayLanguage())));
+        menu->setUiScale(settings->get(keys::uiScale));
+        menu->onLanguage = [this](const juce::String& code)
+        {
+            settings->set(keys::language, code);
+            menu->setLanguage(code);
+            juce::AlertWindow::showMessageBoxAsync(
+                juce::MessageBoxIconType::InfoIcon, code == "ko" ? juce::String::fromUTF8("\xec\x96\xb8\xec\x96\xb4") : juce::String("Language"),
+                code == "ko" ? juce::String::fromUTF8("Devil-DJ\xeb\xa5\xbc \xeb\x8b\xa4\xec\x8b\x9c \xec\x8b\x9c\xec\x9e\x91\xed\x95\x98\xeb\xa9\xb4 \xed\x95\x9c\xea\xb5\xad\xec\x96\xb4\xeb\xa1\x9c \xeb\xb0\x94\xeb\x80\x9d\xeb\x8b\x88\xeb\x8b\xa4.")
+                             : juce::String("Devil-DJ switches to English the next time it starts."));
+        };
+        menu->onUiScale = [this](double scale)
+        {
+            settings->set(keys::uiScale, scale);
+            menu->setUiScale(scale);
+            applyUiScale();
+        };
         menu->onToggleDebugOverlay = [this] { mainComponent->toggleDebugOverlay(); };
         menu->onToggleTestTone = [this] { mainComponent->toggleTestTone(); };
         menu->onLoadTrack = [this](int deck) { mainComponent->chooseTrackForDeck(static_cast<engine::DeckId>(deck)); };
@@ -237,7 +262,7 @@ public:
         {
             const bool touch = settings->get(keys::touchMode);
             menu->setTouchMode(touch);
-            juce::Desktop::getInstance().setGlobalScaleFactor(touch ? kTouchScale : 1.0f);
+            applyUiScale(); // P8-05: the UI size x touch mode
         }
         {
             const int waves = std::clamp(settings->get(keys::waveLayout), 0, 1);
@@ -338,7 +363,7 @@ public:
         menu->onTouchMode = [this](bool on)
         {
             settings->set(keys::touchMode, on);
-            juce::Desktop::getInstance().setGlobalScaleFactor(on ? kTouchScale : 1.0f);
+            applyUiScale();
         };
         menu->onReloadKeymap = [this] { mainComponent->reloadKeymap(); };
         menu->onEditKeymap = [this] { mainComponent->editKeymap(); };
@@ -399,6 +424,15 @@ public:
         if (!guide.existsAsFile() || !guide.startAsProcess())
             juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "User guide",
                                                    "The user guide isn't installed with this copy of Devil-DJ.");
+    }
+
+    // P8-05: the whole UI's size - the chosen UI size, x 1.25 in touch mode.
+    void applyUiScale()
+    {
+        const double size = std::clamp(settings->get(keys::uiScale), 1.0, 2.0);
+        const float scale = static_cast<float>(size) * (settings->get(keys::touchMode) ? kTouchScale : 1.0f);
+        juce::Desktop::getInstance().setGlobalScaleFactor(scale);
+        util::logInfo("UI scale: {:.2f}", scale);
     }
 
     // The audio settings page's hooks (Options > Audio settings and the setup guide's Sound step).

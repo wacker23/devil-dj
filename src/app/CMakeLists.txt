@@ -1,10 +1,20 @@
 # app_core: app code that tests also use. INTERFACE library = compiled into each executable that links it
 # (JUCE modules can only be compiled once per executable; see src/engine/CMakeLists.txt).
+# P8-05: the Korean UI strings (JUCE LocalisedStrings format), embedded.
+juce_add_binary_data(devildj_lang
+    HEADER_NAME DevilDJLang.h
+    NAMESPACE DevilDJLang
+    SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/lang/ko.txt")
+
 add_library(devildj_app_core INTERFACE)
 add_library(devildj::app_core ALIAS devildj_app_core)
 target_sources(devildj_app_core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/AudioSettingsWindow.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/AudioSettingsWindow.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/AppMenu.cpp" # P8-05: here, so the tests can build the menus too
+    "${CMAKE_CURRENT_SOURCE_DIR}/AppMenu.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Language.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Language.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/LibraryBackup.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Automix.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Automix.h"
@@ -104,7 +114,7 @@ target_link_libraries(devildj_app_core INTERFACE juce::juce_data_structures juce
                                                 juce::juce_audio_devices
                                                 $<$<PLATFORM_ID:Windows>:crypt32> devildj::engine
                                                 devildj::library devildj::matcher
-                                                devildj::codebeat)
+                                                devildj::codebeat devildj_lang)
 
 juce_add_gui_app(DevilDJ
     PRODUCT_NAME "Devil-DJ"
@@ -112,8 +122,6 @@ juce_add_gui_app(DevilDJ
     VERSION ${PROJECT_VERSION})
 
 target_sources(DevilDJ PRIVATE
-    AppMenu.cpp
-    AppMenu.h
     Main.cpp
     MainComponent.cpp
     MainComponent.h

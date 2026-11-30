@@ -38,6 +38,7 @@ public:
         if (text != label)
         {
             label = text;
+            setTitle(text);
             repaint();
         }
     }
@@ -54,6 +55,8 @@ public:
 
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent& e) override;
+    // P8-05: a screen reader sees a slider with the label as its name and the value it shows.
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
     void mouseDrag(const juce::MouseEvent& e) override;
     void mouseUp(const juce::MouseEvent& e) override;
     void mouseDoubleClick(const juce::MouseEvent& e) override;
