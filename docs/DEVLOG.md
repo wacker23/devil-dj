@@ -11,6 +11,12 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · Fix 4: the right Ctrl under the Korean layout (found with the F12 key line)
+- The owner: the left Ctrl works, the right one doesn't (it did before). Their F12 line: the hook saw Ctrl go down, but neither the queue nor the physical state said Ctrl.
+- Cause: with the Korean layout active, Windows turns the key at the right Ctrl position into Hanja (and right Alt into Hangul). So it worked whenever English was the active layout.
+- Fix: the right Ctrl / right Alt positions count by position, as every other key already does. The hook must have seen the key go down at that scan code, and the physical state of what it produced (Ctrl or Hanja, Alt or Hangul) must still be down. A missed release can't leave Ctrl stuck, and a separate Hanja key on a Korean keyboard is not Ctrl.
+- Test "the right Ctrl / Alt positions count under the Korean layout". Suites: Debug 781 of 781; Release: one test failed in the parallel run and passes alone. Right Ctrl on the Korean layout still needs checking on the owner's laptop.
+
 ## 2026-11-30 · Fix 3: Ctrl shortcuts lost on the owner's laptop
 - The owner: no Ctrl shortcut works (Ctrl+/, Ctrl+Enter / Ctrl+. in Code Beat); plain keys and Shift do.
 - On my own instance, Ctrl+/ sent through SendInput (scan codes) shows the map, so the path works there. The owner's laptop (Razer Blade 14) has English, Korean and Persian layouts and Razer Synapse running. The key hook read the modifiers only from `GetKeyState`, the message-queue state, which an input method or a key tool can leave out of step.

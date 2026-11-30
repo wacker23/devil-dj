@@ -706,6 +706,7 @@ struct PhysicalKeyHook::Impl
 
     static inline ModifierReading lastReading{};
     static inline std::uint8_t seenModifiers = 0;
+    static inline bool rightCtrlSeen = false, rightAltSeen = false;
     static inline std::uint16_t lastScan = 0, lastVk = 0;
     static inline bool lastDown = false;
 
@@ -715,6 +716,10 @@ struct PhysicalKeyHook::Impl
                                  : scanCode == scan::LeftShift || scanCode == scan::RightShift ? mods::Shift
                                  : scanCode == scan::LeftAlt || scanCode == scan::RightAlt     ? mods::Alt
                                                                                                 : 0;
+        if (scanCode == scan::RightCtrl)
+            rightCtrlSeen = down;
+        if (scanCode == scan::RightAlt)
+            rightAltSeen = down;
         if (bit != 0)
             seenModifiers = down ? static_cast<std::uint8_t>(seenModifiers | bit)
                                  : static_cast<std::uint8_t>(seenModifiers & ~bit);
@@ -727,9 +732,14 @@ struct PhysicalKeyHook::Impl
             ModifierReading r;
             r.queue = readModifiers([](int vk) { return GetKeyState(vk); });
             r.async = readModifiers([](int vk) { return GetAsyncKeyState(vk); });
+            const auto peek = decode(static_cast<std::uintptr_t>(wParam), static_cast<std::intptr_t>(lParam), 0);
+            if (peek)
+                noteModifierKey(peek->scanCode, peek->down);
+            auto physical = [](int a, int b) { return ((GetAsyncKeyState(a) | GetAsyncKeyState(b)) & 0x8000) != 0; };
+            r.byPosition = byPosition(rightCtrlSeen, physical(VK_RCONTROL, VK_HANJA), rightAltSeen,
+                                      physical(VK_RMENU, VK_HANGUL));
             if (const auto e = decode(static_cast<std::uintptr_t>(wParam), static_cast<std::intptr_t>(lParam), combine(r)))
             {
-                noteModifierKey(e->scanCode, e->down);
                 r.seen = seenModifiers;
                 lastReading = r;
                 lastScan = e->scanCode;
@@ -749,9 +759,9 @@ std::string PhysicalKeyHook::lastKeyDescription()
         return "Keys: none seen yet";
     auto yesNo = [](std::uint8_t m, std::uint8_t bit) { return (m & bit) != 0 ? "yes" : "no"; };
     char text[200];
-    std::snprintf(text, sizeof text, "Key: scan 0x%X vk 0x%X %s | Ctrl queue %s async %s seen %s | Shift %s/%s",
+    std::snprintf(text, sizeof text, "Key: scan 0x%X vk 0x%X %s | Ctrl queue %s async %s seen %s position %s | Shift %s/%s",
                   Impl::lastScan, Impl::lastVk, Impl::lastDown ? "down" : "up", yesNo(Impl::lastReading.queue, mods::Ctrl),
-                  yesNo(Impl::lastReading.async, mods::Ctrl), yesNo(Impl::lastReading.seen, mods::Ctrl),
+                  yesNo(Impl::lastReading.async, mods::Ctrl), yesNo(Impl::lastReading.seen, mods::Ctrl), yesNo(Impl::lastReading.byPosition, mods::Ctrl),
                   yesNo(Impl::lastReading.queue, mods::Shift), yesNo(Impl::lastReading.async, mods::Shift));
     return text;
 }

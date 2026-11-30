@@ -152,8 +152,20 @@ public:
         std::uint8_t queue = 0; // GetKeyState
         std::uint8_t async = 0; // GetAsyncKeyState
         std::uint8_t seen = 0;  // modifier keys this hook saw go down and not up (diagnostics only)
+        // The right Ctrl / right Alt keys held by position. The Korean layout turns them into Hanja / Hangul
+        // (the owner's right Ctrl stopped working there), so Windows never says Ctrl or Alt is down for them.
+        std::uint8_t byPosition = 0;
     };
-    static std::uint8_t combine(const ModifierReading& r) noexcept { return r.queue | r.async; }
+    static std::uint8_t combine(const ModifierReading& r) noexcept { return r.queue | r.async | r.byPosition; }
+    // The right Ctrl / right Alt positions held: the hook saw the key go down at that scan code (and not up) and
+    // the physical state of what it produced (Ctrl / Hanja, Alt / Hangul) is still down, so a release the hook
+    // missed (another window had the keyboard) never leaves a modifier stuck.
+    static std::uint8_t byPosition(bool rightCtrlSeen, bool rightCtrlPhysical, bool rightAltSeen,
+                                   bool rightAltPhysical) noexcept
+    {
+        return static_cast<std::uint8_t>((rightCtrlSeen && rightCtrlPhysical ? mods::Ctrl : 0) |
+                                         (rightAltSeen && rightAltPhysical ? mods::Alt : 0));
+    }
     // The last key the hook saw, for the F12 overlay: "Key: scan 0x35 vk 0xBF down | Ctrl queue no, async yes".
     static std::string lastKeyDescription();
 

@@ -321,3 +321,17 @@ TEST_CASE("Hook modifiers: queue or physical state", "[ui][keys]")
     CHECK(PhysicalKeyHook::combine(r) == mods::None);
     CHECK_FALSE(PhysicalKeyHook::lastKeyDescription().empty());
 }
+
+// Owner, 2026-11-30: the right Ctrl stopped working. With the Korean layout active, the key at the right Ctrl
+// position is Hanja (and right Alt is Hangul), so Windows never reports Ctrl / Alt for it. Keys go by position.
+TEST_CASE("Hook modifiers: the right Ctrl / Alt positions count under the Korean layout", "[ui][keys]")
+{
+    PhysicalKeyHook::ModifierReading r; // Windows says nothing is down (Hanja held)
+    r.byPosition = PhysicalKeyHook::byPosition(true, true, false, false);
+    CHECK(PhysicalKeyHook::combine(r) == mods::Ctrl);
+    CHECK(PhysicalKeyHook::byPosition(false, false, true, true) == mods::Alt);
+    // A release the hook missed (another window had the keyboard): physically up, so not stuck.
+    CHECK(PhysicalKeyHook::byPosition(true, false, true, false) == mods::None);
+    // Hanja held but not at the right Ctrl position (a separate Hanja key on a Korean keyboard): not Ctrl.
+    CHECK(PhysicalKeyHook::byPosition(false, true, false, true) == mods::None);
+}
