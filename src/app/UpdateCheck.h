@@ -16,6 +16,9 @@ namespace devildj::app::updates
 
 // The project's releases. DEVILDJ_UPDATE_URL overrides the API address (tests, a local file:// for smoke tests).
 inline constexpr const char* kReleaseApiUrl = "https://api.github.com/repos/wacker23/devil-dj/releases/latest";
+// P8-11: a pre-release build (1.0.0-rc.1) reads the newest releases instead, pre-releases included, so testers are
+// offered the next release candidate as well as the final release.
+inline constexpr const char* kReleasesApiUrl = "https://api.github.com/repos/wacker23/devil-dj/releases?per_page=20";
 // Links from the reply are only opened when they point into the project (the reply is data from the network).
 inline constexpr const char* kTrustedPrefix = "https://github.com/wacker23/devil-dj/";
 inline constexpr double kCheckIntervalSeconds = 24.0 * 60.0 * 60.0; // the automatic check: once a day
@@ -58,8 +61,13 @@ struct Result
     juce::String error;
 };
 
-// What a reply from the releases API means for this build (no network: tests feed it replies).
+// What a reply from the releases API means for this build (no network: tests feed it replies). The reply is one
+// release (/releases/latest) or a list (/releases); from a list the newest non-draft release is taken. Pre-releases
+// count only for a pre-release build (current.pre not empty).
 Result evaluate(int httpStatus, const juce::String& body, const Version& current);
+
+// The address to ask: the latest final release, or the release list for a pre-release build.
+juce::String apiUrlFor(const Version& current);
 
 // Is the automatic check due? (enabled, and never checked or last checked a day ago or more, or the clock moved back)
 bool isDue(bool enabled, double nowSeconds, double lastCheckSeconds);

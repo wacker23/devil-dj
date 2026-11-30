@@ -99,7 +99,30 @@ Result evaluate(int httpStatus, const juce::String& body, const Version& current
                                                                             : "GitHub answered " + juce::String(httpStatus));
         return r;
     }
-    const auto json = juce::JSON::parse(body);
+    auto json = juce::JSON::parse(body);
+    const bool testing = current.pre.isNotEmpty(); // a pre-release build is offered pre-releases too
+    if (const auto* list = json.getArray()) // /releases: the newest usable one
+    {
+        juce::var best;
+        std::optional<Version> bestVersion;
+        for (const auto& entry : *list)
+        {
+            if (!entry.isObject() || static_cast<bool>(entry["draft"]) || (!testing && static_cast<bool>(entry["prerelease"])))
+                continue;
+            const auto v = Version::parse(entry["tag_name"].toString());
+            if (v && (!bestVersion || *bestVersion < *v))
+            {
+                best = entry;
+                bestVersion = v;
+            }
+        }
+        if (!bestVersion)
+        {
+            r.status = Result::Status::noReleases;
+            return r;
+        }
+        json = best;
+    }
     if (!json.isObject())
     {
         r.error = "the reply from GitHub couldn't be read";
@@ -112,7 +135,7 @@ Result evaluate(int httpStatus, const juce::String& body, const Version& current
         r.error = "the latest release has no version number (" + tag.substring(0, 40) + ")";
         return r;
     }
-    if (static_cast<bool>(json["draft"]) || static_cast<bool>(json["prerelease"]) || !(current < *version))
+    if (static_cast<bool>(json["draft"]) || (!testing && static_cast<bool>(json["prerelease"])) || !(current < *version))
     {
         r.status = Result::Status::upToDate;
         r.release.version = *version;
@@ -144,6 +167,11 @@ Result evaluate(int httpStatus, const juce::String& body, const Version& current
         rel.downloadUrl = rel.pageUrl;
     r.status = Result::Status::available;
     return r;
+}
+
+juce::String apiUrlFor(const Version& current)
+{
+    return current.pre.isNotEmpty() ? kReleasesApiUrl : kReleaseApiUrl;
 }
 
 bool isDue(bool enabled, double nowSeconds, double lastCheckSeconds)
@@ -191,7 +219,7 @@ Checker::Checker(Version currentVersion, Fetch f, juce::String address, Post p)
     : current(std::move(currentVersion))
     , fetch(f ? std::move(f) : Fetch(&Checker::httpFetch))
     , url(address.isNotEmpty() ? std::move(address)
-                               : juce::SystemStats::getEnvironmentVariable("DEVILDJ_UPDATE_URL", kReleaseApiUrl))
+                               : juce::SystemStats::getEnvironmentVariable("DEVILDJ_UPDATE_URL", apiUrlFor(current)))
     , post(p ? std::move(p) : Post([](std::function<void()> job) { juce::MessageManager::callAsync(std::move(job)); }))
 {
 }

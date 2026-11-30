@@ -11,6 +11,10 @@
 #ifndef AppVersion
   #define AppVersion "0.1.0"
 #endif
+; P8-11: Windows' file version must be numbers only ("1.0.0-rc.1" -> "1.0.0").
+#ifndef NumericVersion
+  #define NumericVersion AppVersion
+#endif
 #ifndef BuildDir
   #define BuildDir "..\build\windows-x64"
 #endif
@@ -23,7 +27,7 @@ AppName=Devil-DJ
 AppVersion={#AppVersion}
 AppVerName=Devil-DJ {#AppVersion}
 AppPublisher=Devil-DJ
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
 VersionInfoProductName=Devil-DJ
 DefaultDirName={localappdata}\Programs\Devil-DJ
 DefaultGroupName=Devil-DJ

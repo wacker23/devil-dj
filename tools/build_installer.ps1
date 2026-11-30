@@ -6,8 +6,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $root 'build\windows-x64'
 
-# The version: project(DevilDJ VERSION x.y.z) in CMakeLists.txt.
-$version = (Select-String -Path (Join-Path $root 'CMakeLists.txt') -Pattern 'project\(DevilDJ VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+# The version: project(DevilDJ VERSION x.y.z) plus DEVILDJ_PRERELEASE in CMakeLists.txt ("1.0.0-rc.1").
+$version = & (Join-Path $PSScriptRoot 'version.ps1')
+$numeric = ($version -split '-')[0]
 
 if (-not $SkipBuild) {
     cmake --build --preset windows-x64-release
@@ -25,6 +26,6 @@ $iscc = @(
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 is not installed (winget install JRSoftware.InnoSetup)' }
 
-& $iscc "/DAppVersion=$version" "/DBuildDir=$build" (Join-Path $root 'installer\DevilDJ.iss')
+& $iscc "/DAppVersion=$version" "/DNumericVersion=$numeric" "/DBuildDir=$build" (Join-Path $root 'installer\DevilDJ.iss')
 if ($LASTEXITCODE -ne 0) { throw 'ISCC failed' }
 Get-Item (Join-Path $build "installer\Devil-DJ-$version-setup.exe")

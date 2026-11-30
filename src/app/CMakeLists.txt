@@ -129,7 +129,7 @@ target_compile_definitions(DevilDJ PRIVATE
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:DevilDJ,JUCE_PRODUCT_NAME>"
-    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:DevilDJ,JUCE_VERSION>")
+    JUCE_APPLICATION_VERSION_STRING="${DEVILDJ_VERSION_STRING}") # P8-11: with the pre-release label
 
 devildj_copy_inference_dlls(DevilDJ) # onnxruntime.dll and DirectML.dll next to the program (P6-01)
 

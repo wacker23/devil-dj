@@ -4,7 +4,22 @@ cmake_minimum_required(VERSION 3.25)
 # Visual C++ Redistributable. Must match the vcpkg triplet (x64-windows-static) and be set before project().
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# P8-11: Release builds write a PDB too (the exe stays the same size; the PDB is kept per release, docs/RELEASE.md,
+# to read crash files from testers - P8-10).
+set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,Release>:ProgramDatabase>")
+
 project(DevilDJ VERSION 0.1.0 LANGUAGES C CXX)
+# P8-11: the pre-release label ("rc.1", "rc.2", ...; "" for a final release). The app, the installer and the git tag
+# read the version from these two lines (tools/version.ps1, docs/RELEASE.md).
+set(DEVILDJ_PRERELEASE "")
+if(DEVILDJ_PRERELEASE)
+    set(DEVILDJ_VERSION_STRING "${PROJECT_VERSION}-${DEVILDJ_PRERELEASE}")
+else()
+    set(DEVILDJ_VERSION_STRING "${PROJECT_VERSION}")
+endif()
+if(MSVC)
+    add_link_options($<$<CONFIG:Release>:/DEBUG> $<$<CONFIG:Release>:/OPT:REF> $<$<CONFIG:Release>:/OPT:ICF>)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

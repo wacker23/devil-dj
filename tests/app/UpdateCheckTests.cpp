@@ -232,3 +232,39 @@ TEST_CASE("Updates: a local file stands in for GitHub (smoke tests)", "[updates]
     file.deleteFile();
     CHECK(Checker::httpFetch(juce::URL(file).toString(false), "x").status == 404);
 }
+
+TEST_CASE("Updates: release candidates are offered to release-candidate builds only", "[updates]")
+{
+    // /releases: newest first as GitHub lists them, but the order mustn't matter.
+    const auto list = R"([
+        {"tag_name":"v1.0.0-rc.2","prerelease":true,"html_url":"https://github.com/wacker23/devil-dj/releases/tag/v1.0.0-rc.2"},
+        {"tag_name":"v1.1.0","draft":true},
+        {"tag_name":"v0.9.0","prerelease":false},
+        {"tag_name":"v1.0.0-rc.1","prerelease":true},
+        {"tag_name":"not-a-version"}
+    ])";
+    const auto rc = evaluate(200, list, v("1.0.0-rc.1"));
+    REQUIRE(rc.status == Result::Status::available);
+    CHECK(rc.release.version.toString() == "1.0.0-rc.2");
+    CHECK(rc.release.pageUrl.endsWith("/v1.0.0-rc.2"));
+
+    CHECK(evaluate(200, list, v("1.0.0-rc.2")).status == Result::Status::upToDate);
+    // A final build ignores pre-releases (and the draft): 0.9.0 is the newest it sees.
+    const auto final = evaluate(200, list, v("0.8.0"));
+    REQUIRE(final.status == Result::Status::available);
+    CHECK(final.release.version.toString() == "0.9.0");
+    CHECK(evaluate(200, list, v("0.9.0")).status == Result::Status::upToDate);
+
+    // The final release reaches the testers too.
+    const auto done = evaluate(200, R"([{"tag_name":"v1.0.0-rc.2","prerelease":true},{"tag_name":"v1.0.0"}])", v("1.0.0-rc.2"));
+    REQUIRE(done.status == Result::Status::available);
+    CHECK(done.release.version.toString() == "1.0.0");
+    // /releases/latest answering a pre-release to an rc build: offered.
+    CHECK(evaluate(200, R"({"tag_name":"v1.0.0-rc.3","prerelease":true})", v("1.0.0-rc.2")).status == Result::Status::available);
+
+    CHECK(evaluate(200, "[]", v("1.0.0-rc.1")).status == Result::Status::noReleases);
+    CHECK(evaluate(200, R"([{"tag_name":"v2.0.0-rc.1","prerelease":true}])", v("1.0.0")).status == Result::Status::noReleases);
+
+    CHECK(apiUrlFor(v("1.0.0")) == kReleaseApiUrl);
+    CHECK(apiUrlFor(v("1.0.0-rc.1")) == kReleasesApiUrl);
+}

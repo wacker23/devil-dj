@@ -11,6 +11,16 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-11-30 · P8-11 Release candidate (the process; the beta itself is the owner's)
+- What changed:
+  - `DEVILDJ_PRERELEASE` beside `project(... VERSION)`, so the app shows `1.0.0-rc.1`. `tools/version.ps1` reads both for the installer (`Devil-DJ-1.0.0-rc.1-setup.exe`; Windows' file version stays numeric) and the tag.
+  - Release builds now write a PDB (`/Zi`, `/DEBUG /OPT:REF /OPT:ICF`), so testers' crash files can be read.
+  - The update check of an rc build reads `/releases` and takes the newest non-draft release, pre-releases included. A final build still reads `/releases/latest`, so it never sees a pre-release.
+  - `tools/make_release.ps1`: clean tree, Release build, tests (failed ones rerun alone), installer, then `build/release/<version>/` with the setup, symbols zip, SHA256SUMS and draft notes.
+  - `docs/RELEASE.md` (versions, the fix-only `release/1.0` branch, publishing on GitHub, the beta, 1.0.0) and `docs/BETA.md` (for testers).
+- Tests / measurements: `[updates]` gained "release candidates are offered to release-candidate builds only".
+- Notes / follow-ups: the 2-week beta, rc.2+ and the `v1.0.0` tag wait on the owner. The 1.0 gate still needs P8-07 signing (owner's choice) and the TESTPLAN run.
+
 ## 2026-11-30 · P8-10 Crash reporting (to GitHub issues, the owner's choice)
 - What changed: `app/CrashReport`. At start, dumps newer than the last one dealt with lead to "Devil-DJ closed unexpectedly" (Send a report... / Don't ask again / Not now); old dumps beyond 5 are deleted. Send writes a zip (the dump, the crashed session's log with the Windows user folder and name taken out, report.txt) to Documents\Devil-DJ\Crash reports, shows it in Explorer and opens a pre-filled GitHub issue where the person drags it in. Options > Report a problem... does the same at any time.
 - Tests / measurements: 5 `[crashreport]` cases (finding / counting / pruning dumps, the log that names the dump, scrubbing, the zip's entries and contents, the issue URL and the question's text).
