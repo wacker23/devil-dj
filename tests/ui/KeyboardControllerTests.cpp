@@ -91,6 +91,11 @@ TEST_CASE("Default keymap matches KEYMAP.md for the core keys", "[ui][keys]")
     is(scan::F12, mods::None, globalCommand(GA::DebugOverlay));
     is(scan::Escape, mods::None, globalCommand(GA::Panic));
     CHECK_FALSE(k.lookup({scan::Space, mods::None}, KeyContext::Main)); // deliberately unbound
+    // P8-12: the vocal fade and its length.
+    is(scan::V, mods::Alt, deckCommand(0, DA::VocalFade));
+    is(scan::Slash, mods::Alt, deckCommand(1, DA::VocalFade));
+    is(scan::V, mods::Alt | mods::Shift, deckCommand(0, DA::VocalFadeBars));
+    is(scan::Slash, mods::Alt | mods::Shift, deckCommand(1, DA::VocalFadeBars));
 }
 
 TEST_CASE("Commands: names, keys and the full list", "[ui][keys]")

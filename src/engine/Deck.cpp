@@ -655,8 +655,46 @@ void Deck::setStemLevel(int stem, float level) noexcept
 {
     if (stem < 0 || stem >= kStems)
         return;
+    stemFades[static_cast<std::size_t>(stem)] = {};
     stemSettings[static_cast<std::size_t>(stem)].level = std::clamp(level, 0.0f, 1.0f);
     updateStemTargets();
+}
+
+void Deck::fadeStemLevel(int stem, float level, double seconds) noexcept
+{
+    if (stem < 0 || stem >= kStems)
+        return;
+    const double total = seconds * sampleRate;
+    if (!(total >= 1.0))
+    {
+        setStemLevel(stem, level);
+        return;
+    }
+    auto& f = stemFades[static_cast<std::size_t>(stem)];
+    f.from = std::sqrt(stemSettings[static_cast<std::size_t>(stem)].level);
+    f.to = std::sqrt(std::clamp(level, 0.0f, 1.0f));
+    f.done = 0.0;
+    f.total = total;
+}
+
+void Deck::advanceStemFades(int numSamples) noexcept
+{
+    bool changed = false;
+    for (std::size_t i = 0; i < static_cast<std::size_t>(kStems); ++i)
+    {
+        auto& f = stemFades[i];
+        if (f.total <= 0.0)
+            continue;
+        f.done += numSamples;
+        const auto t = static_cast<float>(std::min(1.0, f.done / f.total));
+        const float position = f.from + (f.to - f.from) * t;
+        stemSettings[i].level = std::clamp(position * position, 0.0f, 1.0f);
+        if (t >= 1.0f)
+            f = {};
+        changed = true;
+    }
+    if (changed)
+        updateStemTargets();
 }
 
 void Deck::setStemMute(int stem, bool on) noexcept
@@ -686,6 +724,7 @@ void Deck::setStemFx(int stem, bool on) noexcept
 void Deck::resetStems() noexcept
 {
     stemSettings.fill(StemSetting{});
+    stemFades.fill(StemFade{});
     mainGain.fill(1.0f);
     dryGain.fill(0.0f);
     updateStemTargets();
@@ -975,6 +1014,7 @@ void Deck::render(float* left, float* right, float* dryLeft, float* dryRight, in
         lastSwapSounding = swap;
         return;
     }
+    advanceStemFades(numSamples); // P8-12: the levels at this block's end (the stem ramps glide to them)
     const auto at = [](float* p, int offset) { return p != nullptr ? p + offset : nullptr; };
 
     // A loop (P3-03): split the block at the sample the playhead reaches its end, wrap, go on.

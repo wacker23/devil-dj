@@ -102,6 +102,7 @@ target_sources(DevilDJTests PRIVATE
     engine/FourDeckTests.cpp
     engine/MicTests.cpp
     engine/StemPlaybackTests.cpp
+    engine/VocalFadeTests.cpp
     engine/DrumSwapTests.cpp
     engine/SlipTests.cpp
     engine/ReverseTests.cpp
@@ -162,6 +163,7 @@ target_sources(DevilDJTests PRIVATE
     ui/TouchTests.cpp
     ui/WaveformViewTests.cpp
     ui/StemStripTests.cpp
+    ui/VocalFaderTests.cpp
     ui/CareViewTests.cpp
     ui/ThemeTests.cpp
     util/BeatgridTests.cpp

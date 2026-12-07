@@ -83,6 +83,8 @@ struct SetStem
     std::uint8_t stem = 0;
     StemParam param = StemParam::Level;
     float value = 0.0f;
+    // P8-12: Level only - over this many seconds (the vocal fade); 0 = at once.
+    float seconds = 0.0f;
 };
 
 // Drum Swap (P6-05): a loop for one of a deck's 8 slots (`beats` long; nullptr empties it). Owned by the

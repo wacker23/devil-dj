@@ -56,7 +56,9 @@ public:
     juce::File folderFor(const std::string& contentHash) const;
     bool ready(const std::string& contentHash) const;
 
-    void enqueue(StemRequest request); // once per track (repeats ignored); already separated tracks are skipped
+    // Once per track (repeats ignored); already separated tracks are skipped. first: ahead of the queue (P8-12: a
+    // track just loaded on a deck; one already queued moves to the front).
+    void enqueue(StemRequest request, bool first = false);
     void cancelAll();
 
     struct Status
