@@ -18,6 +18,7 @@ Template:
   - Keys: Alt+V / Alt+/ (A / B) fade and Alt+Shift+V / Alt+Shift+/ set the length.
   - App: a track loaded on a deck without stems is separated at once (Fast), ahead of the queue (`StemService::enqueue(r, first)`). The fader says "separating n %", "waiting to separate" or "no stem model" until its stems load.
 - Tests / measurements: `[vocalfade]` covers the deck fade (square law at half way, exact end, fully silent after, no steps, stopped by hand / reset / zero time), the engine command and state, the fader's clicks, drag, double-click, fade out / back / turn round, the bars, nothing without stems, the bars-to-seconds timing, and the new keys.
+- The owner tried it in the app: "Sounds good" (2026-12-07).
 - Notes / follow-ups: the model stays on the owner's PC only (owner, 2026-12-07). How clean the vocal is at 0 % is the separation's (HTDemucs Fast), not the fader's: TESTPLAN Y5 collects the tracks where some is left. "Quality" separation is still in the library's right-click menu.
 
 ## 2026-11-30 · P8-11 Release candidate (the process; the beta itself is the owner's)
