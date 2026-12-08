@@ -450,7 +450,10 @@ void AudioEngine::apply(const SetStem& command) noexcept
     switch (command.param)
     {
         case StemParam::Level:
-            deck.setStemLevel(stem, command.value);
+            if (command.seconds > 0.0f)
+                deck.fadeStemLevel(stem, command.value, command.seconds); // P8-12
+            else
+                deck.setStemLevel(stem, command.value);
             break;
         case StemParam::Mute:
             deck.setStemMute(stem, on);
@@ -2600,11 +2603,13 @@ void AudioEngine::publish(int numChannels, int numSamples, double elapsedSeconds
         s.hotCuePreview = slot.hotCuePreview;
         s.stemsLoaded = d.stems() != nullptr; // P6-04
         s.stemsId = slot.stemsId;
-        s.stemMute = s.stemSolo = s.stemFx = 0;
+        s.stemMute = s.stemSolo = s.stemFx = s.stemFading = 0;
         for (int st = 0; st < Deck::kStems; ++st)
         {
             s.stemLevel[static_cast<std::size_t>(st)] = d.stemLevel(st);
             const auto bit = static_cast<std::uint8_t>(1u << st);
+            if (d.stemFading(st))
+                s.stemFading |= bit;
             if (d.stemMuted(st))
                 s.stemMute |= bit;
             if (d.stemSoloed(st))

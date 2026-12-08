@@ -162,6 +162,14 @@ Needs any USB MIDI controller (pads and knobs).
 - [ ] **K5** SAVE... a mapping file, Preset > "Generic: pad controller", then LOAD... your file. *Expect:* your mapping is back. Restart the app: the mapping is kept.
 - [ ] **K6** Unplug the controller while holding a pad (Cue). *Expect:* deck A's cue preview stops; plug it back in: it works again without restarting.
 
+## Part Y — Vocal fade (P8-12, from 1.0.0-rc.2; needs the stem model)
+
+- [ ] **Y1** Load a track with singing onto deck A (with the stem model in `Documents\Devil-DJ\Models`). *Expect:* the VOCAL fader under the pads says "separating n %", then fills (100 %) when the stems are ready.
+- [ ] **Y2** Play it, press **FADE** (or Alt+V). *Expect:* over 2 bars the singer fades smoothly to nothing ("OUT"); the music stays. Press again: the singer comes back over 2 bars.
+- [ ] **Y3** Set BARS to 8, FADE, and press FADE again half way. *Expect:* the fade turns round from where it was, no jump.
+- [ ] **Y4** Drag the VOCAL fader during a fade. *Expect:* your hand wins at once. Double-click: 100 %.
+- [ ] **Y5** Listen at 0 %: is any of the singer left? Note the tracks where some is (that's the separation, not the fader).
+
 ## Part X — Crash reports (Phase 8, P8-10)
 
 - [ ] **X1** Start the app with the Debug menu: `Devil-DJ.exe --debug-menu` (or run the Debug build), then Debug > Crash test (UI thread). Start Devil-DJ again. *Expect:* after a few seconds, "Devil-DJ closed unexpectedly" with **Send a report... / Don't ask again / Not now**.

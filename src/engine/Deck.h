@@ -184,6 +184,11 @@ public:
     void setStemSolo(int stem, bool on) noexcept;
     void setStemFx(int stem, bool on) noexcept;
     void resetStems() noexcept; // every stem back to its default (a new track does this)
+    // P8-12 (the vocal fade): a stem's level moves to `level` over `seconds` while the deck renders, along a
+    // fader's square law (the fader's position moves evenly, the gain is its square), so a fade out sounds even
+    // to the end. setStemLevel, resetStems and a new track stop it; seconds <= 0 is setStemLevel.
+    void fadeStemLevel(int stem, float level, double seconds) noexcept;
+    bool stemFading(int stem) const noexcept { return stemFades[static_cast<std::size_t>(stem)].total > 0.0; }
     float stemLevel(int stem) const noexcept { return stemSettings[static_cast<std::size_t>(stem)].level; }
     bool stemMuted(int stem) const noexcept { return stemSettings[static_cast<std::size_t>(stem)].mute; }
     bool stemSoloed(int stem) const noexcept { return stemSettings[static_cast<std::size_t>(stem)].solo; }
@@ -279,6 +284,13 @@ private:
     };
     std::array<StemSetting, kStems> stemSettings{};
     const StemBuffer* stemBuffer = nullptr;
+    struct StemFade // P8-12; total 0 = none
+    {
+        float from = 0.0f, to = 0.0f; // fader positions (sqrt of the level)
+        double done = 0.0, total = 0.0; // samples
+    };
+    std::array<StemFade, kStems> stemFades{};
+    void advanceStemFades(int numSamples) noexcept;
     // Gains per stem into the main (FX) output and the dry one: where they are now, where they're going, and
     // this part's start / end (the ramp along it).
     std::array<float, kStems> mainGain{1.0f, 1.0f, 1.0f, 1.0f}, dryGain{};

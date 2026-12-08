@@ -1099,6 +1099,9 @@ void MainComponent::registerActions()
                     [this, d, toggle] { toggle(engine::StemParam::Fx, engine.readState().decks[d].stemFx); });
         }
         onPress(cmd(DA::StemReset), [this, d] { engine.send(engine::SetStem{d, 0, engine::StemParam::Reset, 0.0f}); });
+        // The vocal fade (P8-12).
+        onPress(cmd(DA::VocalFade), [this, d] { deckView(d).vocalFade(); });
+        onPress(cmd(DA::VocalFadeBars), [this, d] { deckView(d).vocalFader().cycleBars(1); });
         // Mix points (P6-08): at the bar nearest the playhead.
         onPress(cmd(DA::MixInHere), [this, d] { setMixPoint(d, false, engine.readState().decks[d].positionSamples); });
         onPress(cmd(DA::MixOutHere), [this, d] { setMixPoint(d, true, engine.readState().decks[d].positionSamples); });
@@ -4557,6 +4560,7 @@ void MainComponent::showStemProgress()
         util::logInfo("Stems: {} done in {:.0f} s", s.lastDone.toStdString(), s.lastSeconds);
     if (s.failed != stemsFailed)
         util::logError("Stems: {}", s.lastError.toStdString());
+    showVocalStatus(); // P8-12
     const bool finished = s.done != stemsDone;
     stemsDone = s.done;
     stemsFailed = s.failed;
@@ -4576,11 +4580,60 @@ void MainComponent::loadStemsFor(engine::DeckId deck, const engine::TrackBuffer&
     if (stemService == nullptr || hash.empty() || !stemService->ready(hash))
     {
         stemLoader->cancel(deck); // no stems: the buttons stay dimmed
+        separateForDeck(deck, track); // P8-12: made now, so the VOCAL fader is ready in a few minutes
         return;
     }
     stemLoader->request(deck, registry.find(&track), stemService->folderFor(hash));
     if (deck < engine::kMaxDecks && deckGrids[deck].trackId != 0)
         refreshVocals({{deckGrids[deck].trackId, hash}}); // P6-09: its vocal presence on the waveform
+}
+
+// P8-12: a track loaded on a deck without stems is separated at once, ahead of other stem jobs (when the model is
+// there; Fast quality - about the track's own length on the CPU). The stems load onto the deck when done.
+void MainComponent::separateForDeck(engine::DeckId deck, const engine::TrackBuffer& track)
+{
+    if (stemService == nullptr || deck >= engine::kMaxDecks || !StemService::defaultModel().existsAsFile() ||
+        track.contentHash.isEmpty() || !track.file.existsAsFile())
+        return;
+    StemRequest r;
+    r.trackId = deckGrids[deck].trackId;
+    r.file = track.file;
+    r.contentHash = track.contentHash.toStdString();
+    r.title = track.file.getFileNameWithoutExtension();
+    r.quality = analysis::StemSeparator::Quality::Fast;
+    if (r.trackId == 0) // not in the library (a file opened from outside): Separate stems from the library instead
+        return;
+    util::logInfo("Stems: deck {} - separating {} for the VOCAL fader", engine::deckLetter(deck), r.title.toStdString());
+    stemService->enqueue(std::move(r), true);
+}
+
+// P8-12: what each deck's VOCAL fader says while it has no stems.
+void MainComponent::showVocalStatus()
+{
+    if (stemService == nullptr)
+        return;
+    const auto s = stemService->status();
+    const bool model = StemService::defaultModel().existsAsFile();
+    const auto& state = engine.readState();
+    for (engine::DeckId d = 0; d < engine::kMaxDecks; ++d)
+    {
+        const auto& ds = state.decks[d];
+        juce::String text;
+        if (ds.loaded && !ds.stemsLoaded)
+        {
+            const auto t = registry.get(ds.bufferId);
+            const auto hash = t != nullptr ? t->contentHash.toStdString() : std::string();
+            if (!model)
+                text = "no stem model";
+            else if (s.running && !hash.empty() && s.running->contentHash == hash)
+                text = "separating " + juce::String(juce::roundToInt(s.progress * 100.0)) + " %";
+            else if (!hash.empty() && stemService->ready(hash))
+                text = "loading stems";
+            else
+                text = "waiting to separate";
+        }
+        deckView(d).vocalFader().setStatus(text);
+    }
 }
 
 void MainComponent::loadMissingStems()

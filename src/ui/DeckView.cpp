@@ -245,10 +245,24 @@ DeckView::DeckView(engine::AudioEngine& audioEngine, engine::DeckId deckId, Trac
     stems.onStem = [this](int stem, engine::StemParam param, float value) // P6-04
     { engine.send(engine::SetStem{deck, static_cast<std::uint8_t>(stem), param, value}); };
     addAndMakeVisible(stems);
+    vocal.onLevel = [this](float level) // P8-12
+    { engine.send(engine::SetStem{deck, 3, engine::StemParam::Level, level}); };
+    vocal.onFade = [this](float target, int bars)
+    {
+        const auto seconds = static_cast<float>(barsSeconds(engine.readState().decks[deck], bars));
+        engine.send(engine::SetStem{deck, 3, engine::StemParam::Level, target, seconds});
+    };
+    addAndMakeVisible(vocal);
     refresh();
 }
 
 DeckView::~DeckView() = default;
+
+double DeckView::barsSeconds(const engine::DeckState& s, int bars) noexcept
+{
+    const double bpm = s.hasGrid && s.gridBpm > 0.0 ? s.gridBpm * (1.0 + s.tempoPercent / 100.0) : 120.0;
+    return std::max(1, bars) * 4.0 * 60.0 / std::clamp(bpm, 30.0, 300.0);
+}
 
 void DeckView::refresh()
 {
@@ -287,6 +301,7 @@ void DeckView::refresh()
     sync.setToggleState(state.synced, juce::dontSendNotification);
     refreshPads();
     stems.setState(state);
+    vocal.setState(state); // P8-12
     // The loop row: the auto-loop size, on while a loop plays; IN lit while it waits for OUT.
     {
         auto& autoLoop = loopButton(LoopButton::Auto);
@@ -353,8 +368,21 @@ void DeckView::resized()
     area.removeFromTop(gap);
     auto buttons = area.removeFromBottom(buttonsH);
     area.removeFromBottom(margin);
-    stems.setBounds(area.removeFromBottom(stemsH)); // stems (P6-04)
-    area.removeFromBottom(margin);
+    {
+        auto stemRow = area.removeFromBottom(stemsH); // stems (P6-04)
+        area.removeFromBottom(margin);
+        if (compact) // 4 decks: the VOCAL fader beside the stems
+        {
+            vocal.setBounds(stemRow.removeFromRight(stemRow.getWidth() * 45 / 100));
+            stemRow.removeFromRight(4);
+        }
+        else // its own, bigger row (P8-12)
+        {
+            vocal.setBounds(area.removeFromBottom(stemsH + 6));
+            area.removeFromBottom(margin);
+        }
+        stems.setBounds(stemRow);
+    }
     {
         auto loopRow = area.removeFromBottom(loopH); // loops (P3-03)
         area.removeFromBottom(margin);

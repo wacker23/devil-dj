@@ -50,6 +50,8 @@ Implemented so far (P1-16): cue, play, pitch bend, tempo steps, filter sweep / r
 | Stems: solo drums / bass / other / vocals | Alt+Shift+Q / W / E / R | Alt+Shift+U / I / O / P |
 | Stems: FX send on / off (off: the stem skips the deck's effects) | Alt+A / Alt+S / Alt+D / Alt+F | Alt+J / Alt+K / Alt+L / Alt+; |
 | Stems: all back to normal | Alt+Z | Alt+M |
+| Vocal fade (P8-12): the vocal out over the VOCAL fader's bars, or back in | Alt+V | Alt+/ |
+| Vocal fade length: 1 / 2 / 4 / 8 bars | Alt+Shift+V | Alt+Shift+/ |
 | Mix points (P6-08): MIX IN / MIX OUT at the bar nearest the playhead (Automix and Auto use them; also right-click the waveform) | Alt+X / Alt+C | Alt+, / Alt+. |
 | Mix points: clear MIX IN / MIX OUT | Alt+Shift+X / Alt+Shift+C | Alt+Shift+, / Alt+Shift+. |
 

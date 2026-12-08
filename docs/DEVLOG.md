@@ -11,6 +11,20 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-12-09 · P8-11: 1.0.0-rc.2 (with the vocal fade)
+- The owner asked for the new version on GitHub, so `main` (P8-12, the vocal fade) was merged into `release/1.0`, as an exception to its fixes-only rule and at the owner's choice. The version is now `1.0.0-rc.2`.
+- Testers get the VOCAL fader but no separation: the stem model isn't in the installer (it stays on the owner's PC), so their fader says "no stem model". The release notes say so.
+
+## 2026-12-07 · P8-12 Vocal fade (the owner's request; on main)
+- What changed:
+  - Engine: `SetStem` gains `seconds`, so Level with a time is a fade. `Deck::fadeStemLevel` moves a stem's level once per block, with the fader position linear in time and the gain its square, so the fade sounds even to the end. The existing 20 ms ramps make it smooth inside each block. A hand-set level, a reset or a new track stops a fade. `DeckState::stemFading`.
+  - UI: `ui::VocalFader` on each deck. In full size it has its own row above the stem buttons; with 4 decks it sits beside them. It has the level fader, FADE (out, or back to the level before, turning round mid-fade) and BARS (1 / 2 / 4 / 8, 2 by default). Seconds come from the deck's tempo (`DeckView::barsSeconds`), or 120 BPM without a grid.
+  - Keys: Alt+V / Alt+/ (A / B) fade and Alt+Shift+V / Alt+Shift+/ set the length.
+  - App: a track loaded on a deck without stems is separated at once (Fast), ahead of the queue (`StemService::enqueue(r, first)`). The fader says "separating n %", "waiting to separate" or "no stem model" until its stems load.
+- Tests / measurements: `[vocalfade]` covers the deck fade (square law at half way, exact end, fully silent after, no steps, stopped by hand / reset / zero time), the engine command and state, the fader's clicks, drag, double-click, fade out / back / turn round, the bars, nothing without stems, the bars-to-seconds timing, and the new keys.
+- The owner tried it in the app: "Sounds good" (2026-12-07).
+- Notes / follow-ups: the model stays on the owner's PC only (owner, 2026-12-07). How clean the vocal is at 0 % is the separation's (HTDemucs Fast), not the fader's: TESTPLAN Y5 collects the tracks where some is left. "Quality" separation is still in the library's right-click menu.
+
 ## 2026-11-30 · P8-11 Release candidate (the process; the beta itself is the owner's)
 - What changed:
   - `DEVILDJ_PRERELEASE` beside `project(... VERSION)`, so the app shows `1.0.0-rc.1`. `tools/version.ps1` reads both for the installer (`Devil-DJ-1.0.0-rc.1-setup.exe`; Windows' file version stays numeric) and the tag.

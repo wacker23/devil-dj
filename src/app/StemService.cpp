@@ -88,7 +88,7 @@ bool StemService::ready(const std::string& contentHash) const
     return folder.getChildFile("stems.json").existsAsFile();
 }
 
-void StemService::enqueue(StemRequest request)
+void StemService::enqueue(StemRequest request, bool first)
 {
     if (request.contentHash.empty() || ready(request.contentHash))
         return;
@@ -97,10 +97,21 @@ void StemService::enqueue(StemRequest request)
         state.modelMissing = !model.existsAsFile();
         if (state.running && state.running->trackId == request.trackId)
             return;
-        for (const auto& q : queue)
-            if (q.trackId == request.trackId)
+        for (auto it = queue.begin(); it != queue.end(); ++it)
+            if (it->trackId == request.trackId)
+            {
+                if (first && it != queue.begin()) // to the front
+                {
+                    auto moved = std::move(*it);
+                    queue.erase(it);
+                    queue.push_front(std::move(moved));
+                }
                 return;
-        queue.push_back(std::move(request));
+            }
+        if (first)
+            queue.push_front(std::move(request));
+        else
+            queue.push_back(std::move(request));
         state.queued = static_cast<int>(queue.size());
     }
     worker->notify();

@@ -13,6 +13,8 @@ target_sources(devildj_ui INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/DeckView.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/StemStrip.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/StemStrip.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/VocalFader.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/VocalFader.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/FxPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/FxPanel.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/CodeChannelStrip.cpp"

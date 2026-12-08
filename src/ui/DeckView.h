@@ -4,6 +4,7 @@
 #include "engine/TrackBuffer.h"
 #include "ui/PadModes.h"
 #include "ui/StemStrip.h"
+#include "ui/VocalFader.h"
 #include "ui/TrackDropTarget.h"
 #include "util/MusicalKey.h"
 
@@ -90,6 +91,11 @@ public:
     void setBeatPadNames(const std::array<juce::String, 8>& names, bool recording); // P4-11
     juce::TextButton& padModeButton() noexcept { return modeButton; }
     StemStrip& stemStrip() noexcept { return stems; } // P6-04: the stem buttons (and the WAVE toggle)
+    VocalFader& vocalFader() noexcept { return vocal; } // P8-12: the VOCAL fader
+    // P8-12: FADE - the vocal out (or back) over the fader's bars at the deck's tempo (Alt+V / Alt+/).
+    void vocalFade() { vocal.fade(); }
+    // How long `bars` bars last at this deck's tempo now (4 beats a bar; 120 BPM without a grid).
+    static double barsSeconds(const engine::DeckState& state, int bars) noexcept;
     // Memory cues (P3-02): MEM opens the list; their positions (buffer samples) and colours for the overview.
     std::function<void()> onMemoryPanel;
     // Loops (P3-03): the loop row's buttons; the app sends the engine commands (auto loop size, export, ...).
@@ -179,6 +185,7 @@ private:
     std::vector<std::pair<double, std::uint32_t>> memoryCues;
     std::array<juce::TextButton, 7> loopButtons;
     StemStrip stems;
+    VocalFader vocal;
     static juce::String beatsText(double beats); // "1/4", "4", "32" 
     void refreshPads();
     void dropHoverChanged() override { repaint(); }

@@ -477,6 +477,8 @@ private:
     // the track on it finishes).
     std::unique_ptr<StemDeckLoader> stemLoader;
     void loadStemsFor(engine::DeckId deck, const engine::TrackBuffer& track);
+    void separateForDeck(engine::DeckId deck, const engine::TrackBuffer& track); // P8-12
+    void showVocalStatus();                                                       // P8-12
     void loadMissingStems(); // decks whose track has stems now but none loaded
     int stemsDone = 0, stemsFailed = 0;
     void separateStems(const std::vector<std::int64_t>& trackIds, bool quality);

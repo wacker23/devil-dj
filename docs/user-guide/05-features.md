@@ -26,6 +26,10 @@ A tour of the rest of Devil-DJ. Each feature is a key or a right-click away. The
   RENDER TO LIBRARY makes it a new track; the original is never changed.
 - **Stems**: right-click tracks > Separate stems, and the deck can then mute, solo or keep out of the FX each of drums, bass, other and vocals.
   - Stems need a separation model, which doesn't come with Devil-DJ. It goes in `Documents\Devil-DJ\Models`.
+- **VOCAL fader**: the singer's level on its own control, under the deck's pads. With the model in place, a track is separated as soon as you load it; the fader says "separating n %" until then (about as long as the track lasts).
+  - Drag the fader to set the vocal level; double-click is 100 %.
+  - **FADE** (Alt+V on deck A, Alt+/ on deck B) fades the vocal out over the bars shown, in time with the track. Press it again to bring the vocal back to where it was; pressed during a fade, it turns round.
+  - **BARS** sets the fade length: 1, 2, 4 or 8 bars (click: longer, right-click: shorter; Alt+Shift+V / Alt+Shift+/).
   - In Drum Swap pad mode, a deck's drums can be swapped for captured or Beat Maker drums, in time.
 
 ## Mixer and effects
