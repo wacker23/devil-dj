@@ -22,12 +22,16 @@ try {
     cmake --build --preset windows-x64-release
     if ($LASTEXITCODE -ne 0) { throw 'The Release build failed' }
     if (-not $SkipTests) {
-        ctest --preset windows-x64-release --timeout 1500 -j4 --output-on-failure
+        # ctest prints "Errors while running CTest" on stderr when a test fails; under 'Stop' Windows PowerShell 5.1
+        # turns that into a terminating error before the rerun, so the exit code is checked by hand here.
+        $ErrorActionPreference = 'Continue'
+        ctest --preset windows-x64-release --timeout 1500 -j4 --output-on-failure 2>&1 | Out-Host
         if ($LASTEXITCODE -ne 0) {
             Write-Host 'Some tests failed; running the failed ones again alone (timing tests fail under load)...'
-            ctest --preset windows-x64-release --timeout 1500 --rerun-failed --output-on-failure
+            ctest --preset windows-x64-release --timeout 1500 --rerun-failed --output-on-failure 2>&1 | Out-Host
             if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
         }
+        $ErrorActionPreference = 'Stop'
     }
     & (Join-Path $PSScriptRoot 'build_installer.ps1') -SkipBuild | Out-Null
 
