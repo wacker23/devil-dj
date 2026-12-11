@@ -40,7 +40,7 @@ struct LayoutSizes
 {
     int mixerPreferredWidth = 372;
     int mixerMinimumHeight = 330, mixerPreferredHeight = 430;
-    int deckMaxHeight = 326;
+    int deckMaxHeight = 402;          // ui::DeckView::kPreferredHeight
     int panelHeight = 96;
     int verticalWaveWidth = 120;
     int compactDeckHeight = 224;     // ui::DeckView::kCompactHeight (P7-01)

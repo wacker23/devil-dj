@@ -218,5 +218,8 @@ TEST_CASE("Stems: cancelling stops the job and leaves no folder", "[app][stems]"
     CHECK(s.lastError.isEmpty());
     CHECK(!service.ready("c1"));
     CHECK(!service.ready("c2"));
-    CHECK(t.dir.getChildFile("stems").findChildFiles(juce::File::findFilesAndDirectories, false).isEmpty());
+    const auto left = t.dir.getChildFile("stems").findChildFiles(juce::File::findFilesAndDirectories, true);
+    for (const auto& f : left)
+        UNSCOPED_INFO("left: " << f.getFullPathName().toStdString()); // seen once under load (parallel ctest)
+    CHECK(left.isEmpty());
 }

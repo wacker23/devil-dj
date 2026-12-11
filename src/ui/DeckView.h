@@ -133,6 +133,10 @@ public:
     void setCompact(bool on);
     bool isCompact() const noexcept { return compact; }
     static constexpr int kCompactHeight = 224;
+    // Full size: the rows plus an overview of kOverviewHeight (the track's whole waveform with the cue flags). A
+    // shorter deck puts VOCAL beside the stems before the overview drops under kOverviewMinimum.
+    static constexpr int kOverviewHeight = 80, kOverviewMinimum = 56;
+    static constexpr int kPreferredHeight = 322 + kOverviewHeight;
     // The keyboard's hand plays this deck (4-deck layers): an accent outline. Off in 2-deck mode.
     void setKeyFocus(bool on);
     bool hasKeyFocus() const noexcept { return keyFocus; }

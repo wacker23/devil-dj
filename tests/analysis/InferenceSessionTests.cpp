@@ -83,3 +83,13 @@ TEST_CASE("Inference: errors - no model, a broken model, wrong inputs", "[analys
     CHECK_FALSE(s.value()->run({Tensor{{1, 8}, {1.0f, 2.0f}}}));        // values don't fill the shape
     CHECK_FALSE(s.value()->run({Tensor{{1, 4}, {1.0f, 2.0f, 3.0f, 4.0f}}})); // the wrong shape for the model
 }
+
+TEST_CASE("Inference: a background model leaves two cores to the UI and the audio", "[analysis][inference]")
+{
+    using devildj::analysis::backgroundThreads;
+    CHECK(backgroundThreads(16) == 6); // 8 cores, two threads each (the owner's laptop)
+    CHECK(backgroundThreads(8) == 2);
+    CHECK(backgroundThreads(4) == 1);
+    CHECK(backgroundThreads(2) == 1);
+    CHECK(backgroundThreads(0) == 1); // unknown
+}

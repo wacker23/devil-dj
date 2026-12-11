@@ -11,6 +11,12 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-12-11 · Fix (beta, rc.2): the deck overview was a thin line; waveforms stuttered while a track was separated
+- The owner's report on rc.2: the overview (the whole track with the hot cues) had become a thin line, and the moving waveforms lagged.
+- Overview: rc.2's VOCAL row took its height from the overview, which gets what's left of a deck capped at 326 px (~4 px remained). Decks now grow to `DeckView::kPreferredHeight` (402 px: an 80 px overview), which fits under the mixer's preferred height; a shorter deck puts VOCAL beside the stems before the overview drops under 56 px. Test: the overview's height at both sizes; screenshot `docs/images/rc3-deck-overview.png`.
+- Lag: since rc.2 a track is separated as soon as it's loaded, and ONNX Runtime ran on every core with spinning threads, so the UI lost frames. Background models now get the physical cores less two (`analysis::backgroundThreads`, 6 on the owner's 8-core laptop) and their threads sleep when idle. A 25 s piece still separates in 16.6 s (0.67x real time, as before). Test for the thread count.
+- Not checked in the app: the owner's Devil-DJ was running, so no instance of mine. The cancel-stems test failed once under parallel load (a file left in the folder); it now names what was left.
+
 ## 2026-12-09 · P8-11: 1.0.0-rc.2 (with the vocal fade)
 - The owner asked for the new version on GitHub, so `main` (P8-12, the vocal fade) was merged into `release/1.0`, as an exception to its fixes-only rule and at the owner's choice. The version is now `1.0.0-rc.2`.
 - Testers get the VOCAL fader but no separation: the stem model isn't in the installer (it stays on the owner's PC), so their fader says "no stem model". The release notes say so.

@@ -3,7 +3,9 @@
 #include <onnxruntime_cxx_api.h>
 #include <dml_provider_factory.h>
 
+#include <algorithm>
 #include <numeric>
+#include <thread>
 
 namespace devildj::analysis
 {
@@ -23,6 +25,12 @@ std::int64_t elements(const std::vector<std::int64_t>& shape)
     return std::accumulate(shape.begin(), shape.end(), std::int64_t{1}, [](std::int64_t a, std::int64_t b) { return a * b; });
 }
 } // namespace
+
+int backgroundThreads(unsigned logicalCores) noexcept
+{
+    const int physical = static_cast<int>((std::max)(1u, logicalCores / 2)); // two threads a core on SMT CPUs
+    return (std::max)(1, physical - 2);
+}
 
 struct InferenceSession::Impl
 {
@@ -50,8 +58,10 @@ util::Result<std::unique_ptr<InferenceSession>> InferenceSession::open(const std
         Ort::SessionOptions options;
         options.SetGraphOptimizationLevel(o.fullOptimization ? GraphOptimizationLevel::ORT_ENABLE_ALL
                                                              : GraphOptimizationLevel::ORT_ENABLE_BASIC);
-        if (o.cpuThreads > 0)
-            options.SetIntraOpNumThreads(o.cpuThreads);
+        options.SetIntraOpNumThreads(o.cpuThreads > 0 ? o.cpuThreads
+                                                      : backgroundThreads(std::thread::hardware_concurrency()));
+        options.AddConfigEntry("session.intra_op.allow_spinning", "0"); // idle threads sleep, not spin
+        options.AddConfigEntry("session.inter_op.allow_spinning", "0");
         if (gpu)
         {
             // DirectML wants memory patterns off and sequential execution (its provider's documented needs).

@@ -26,9 +26,14 @@ struct InferenceOptions
 {
     bool preferGpu = true;   // DirectML when it can be used
     int gpuDevice = 0;       // the DirectX adapter (0 = the default one)
-    int cpuThreads = 0;      // 0 = ONNX Runtime's choice
+    int cpuThreads = 0;      // 0 = backgroundThreads(): the model shares the computer with the UI and the audio
     bool fullOptimization = true; // false: only ONNX Runtime's basic graph optimisations (some fusions misbehave on DirectML)
 };
+
+// The CPU threads a background model gets by default: the physical cores less two (the UI and the audio keep a
+// core each; at least one). Its threads also don't spin while they wait, which kept every core busy and made the
+// waveforms stutter while a track was separated (the owner, rc.2).
+int backgroundThreads(unsigned logicalCores) noexcept;
 
 struct Tensor
 {

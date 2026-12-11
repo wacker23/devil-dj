@@ -173,6 +173,23 @@ TEST_CASE("Deck view: empty deck disables transport and paints", "[ui][deckview]
     view.overview().seekToX(10.0f); // nothing loaded: ignored
 }
 
+TEST_CASE("Deck view: the overview keeps its height with the VOCAL row (owner, rc.2)", "[ui][deckview]")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    AudioEngine engine;
+    engine.prepare(kRate, kBlock);
+    DeckView view(engine, 0, [](engine::BufferId) { return nullptr; });
+    // The preferred height: the overview at full height, VOCAL on its own row above the stems.
+    view.setSize(620, DeckView::kPreferredHeight);
+    CHECK(view.overview().getHeight() == DeckView::kOverviewHeight);
+    CHECK(view.vocalFader().getWidth() > 500);
+    // The old height (326): VOCAL moves beside the stems so the overview isn't a thin line.
+    view.setSize(620, 326);
+    CHECK(view.overview().getHeight() >= 40);
+    CHECK(view.vocalFader().getWidth() < 400);
+    CHECK(view.vocalFader().getY() == view.stemStrip().getY());
+}
+
 TEST_CASE("Deck view screenshot", "[.screenshot]")
 {
     Rig rig;
@@ -204,6 +221,24 @@ TEST_CASE("Deck view screenshot", "[.screenshot]")
     const auto out =
         juce::File(juce::String::fromUTF8(DEVILDJ_SOURCE_DIR)).getChildFile("docs/images/p1-13-deck-view.png");
     out.getParentDirectory().createDirectory();
+    out.deleteFile();
+    juce::FileOutputStream stream(out);
+    REQUIRE(stream.openedOk());
+    juce::PNGImageFormat png;
+    REQUIRE(png.writeImageToStream(image, stream));
+}
+
+TEST_CASE("Deck view screenshot at the preferred height (VOCAL row and the overview)", "[.screenshot]")
+{
+    Rig rig;
+    rig.engine.send(engine::Seek{0, 0.4 * rig.track->numSamples()});
+    rig.engine.send(engine::Play{0});
+    rig.run(20);
+    rig.view->setSize(620, DeckView::kPreferredHeight);
+    rig.view->refresh();
+    const auto image = rig.view->createComponentSnapshot(rig.view->getLocalBounds());
+    const auto out =
+        juce::File(juce::String::fromUTF8(DEVILDJ_SOURCE_DIR)).getChildFile("docs/images/rc3-deck-overview.png");
     out.deleteFile();
     juce::FileOutputStream stream(out);
     REQUIRE(stream.openedOk());

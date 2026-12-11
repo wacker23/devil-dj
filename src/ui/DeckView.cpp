@@ -371,12 +371,16 @@ void DeckView::resized()
     {
         auto stemRow = area.removeFromBottom(stemsH); // stems (P6-04)
         area.removeFromBottom(margin);
-        if (compact) // 4 decks: the VOCAL fader beside the stems
+        // The VOCAL fader gets its own, bigger row (P8-12) when the overview keeps its least height; otherwise (and
+        // in 4-deck mode) it sits beside the stems. The rows below the overview: pads, loops, VOCAL, each + margin.
+        const int belowOverview = 2 * padH + gap + margin + loopH + margin + stemsH + 6 + margin;
+        const bool ownRow = !compact && area.getHeight() - belowOverview >= kOverviewMinimum;
+        if (!ownRow)
         {
             vocal.setBounds(stemRow.removeFromRight(stemRow.getWidth() * 45 / 100));
             stemRow.removeFromRight(4);
         }
-        else // its own, bigger row (P8-12)
+        else
         {
             vocal.setBounds(area.removeFromBottom(stemsH + 6));
             area.removeFromBottom(margin);

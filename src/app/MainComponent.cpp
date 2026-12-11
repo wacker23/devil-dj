@@ -5413,6 +5413,7 @@ void MainComponent::resized()
     sizes.mixerMinimumHeight = ui::MixerView::kMinimumHeight;
     sizes.mixerPreferredHeight = ui::MixerView::kPreferredHeight;
     sizes.panelHeight = ui::FxPanel::kPreferredHeight;
+    sizes.deckMaxHeight = ui::DeckView::kPreferredHeight;
     sizes.compactDeckHeight = ui::DeckView::kCompactHeight;
     sizes.mixer4PreferredWidth = ui::MixerView::kPreferredWidth4;
     const auto l = app::computeLayout(getLocalBounds(), waveLayout, browserBig, sizes, showNextTrack, fourDecks);
