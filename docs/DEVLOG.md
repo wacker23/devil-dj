@@ -11,6 +11,10 @@ Template:
 - Notes / follow-ups:
 ```
 
+## 2026-12-11 · P8-11: 1.0.0-rc.3 (the overview and the stutter fixes)
+- The owner asked for rc.3 with the two fixes above. The version is now `1.0.0-rc.3` (`DEVILDJ_PRERELEASE`), built from `release/1.0`.
+- `make_release.ps1` now only refuses when the build's own exe is running, so an installed Devil-DJ can stay open while a release is built.
+
 ## 2026-12-11 · Fix (beta, rc.2): the deck overview was a thin line; waveforms stuttered while a track was separated
 - The owner's report on rc.2: the overview (the whole track with the hot cues) had become a thin line, and the moving waveforms lagged.
 - Overview: rc.2's VOCAL row took its height from the overview, which gets what's left of a deck capped at 326 px (~4 px remained). Decks now grow to `DeckView::kPreferredHeight` (402 px: an 80 px overview), which fits under the mixer's preferred height; a shorter deck puts VOCAL beside the stems before the overview drops under 56 px. Test: the overview's height at both sizes; screenshot `docs/images/rc3-deck-overview.png`.

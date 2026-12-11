@@ -15,7 +15,9 @@ try {
     Write-Host "Devil-DJ $version"
 
     if (-not $AllowDirty -and (git status --porcelain)) { throw 'The working tree has changes: commit them first (or -AllowDirty for a trial run)' }
-    if (Get-Process Devil-DJ -ErrorAction SilentlyContinue) { throw 'Close Devil-DJ first (the build replaces its exe)' }
+    # Only the build's own exe is replaced; an installed Devil-DJ (AppData\Local\Programs) can keep playing.
+    $built = Join-Path $build 'src\app\DevilDJ_artefacts\Release\Devil-DJ.exe'
+    if (Get-Process Devil-DJ -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $built }) { throw "Close the Devil-DJ started from the build ($built) first: the build replaces its exe" }
 
     cmake --preset windows-x64 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
